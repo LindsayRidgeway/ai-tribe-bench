@@ -4291,6 +4291,31 @@ async function main(){
     return '';
   });
 
+  /* The install screen's second door. The GitHub app is installable only once it is public, and until then a
+     stranger who presses "Sign in with GitHub" meets a page that tells them the app is not available — a dead end
+     with no way back into the product. The token does everything the app does; the screen has to say so, and say it
+     beside the button rather than at the end of the manual. Founder's alpha gate is a clean-account install, so this
+     is the sentence that decides whether the gate can be walked through at all. */
+  reset();
+  const door = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; OAUTH = '';
+    location.hash = '#/install';
+    await render();
+    return {html: document.getElementById('main').innerHTML};
+  })()`);
+  check('the install screen offers a second door, and does not send a stranger to a wall', () => {
+    if (door.err) return door.err;
+    const html = String(door.html || '');
+    if (!/id="usetoken"/.test(html)) return 'there is no token route on the install screen at all';
+    if (!/does everything the sign-in does/.test(html))
+      return 'the token route is offered as a footnote, with nothing saying it is an equal door';
+    if (!/cannot install the app/.test(html))
+      return 'nothing prepares a person for the app refusing their account';
+    if (!/needs nobody's permission but yours/.test(html))
+      return 'the refusal notice does not hand the person the route that still works';
+    return '';
+  });
+
   /* 23 — the front door's first sentence. It said "a circle is a folder in your GitHub account", which defines the
      storage and calls it the thing; it is the sentence a stranger reads before anything else, and it was true of an
      older product and never true of this one. A circle is a gathering; the folder is where the gathering is kept, and

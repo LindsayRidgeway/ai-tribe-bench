@@ -2465,7 +2465,9 @@ function viewInstall(main){
         <strong>All repositories</strong> — the circle does not exist yet. It can read and write files and the
         workflows that wake a member; never a repository's settings, and never a delete. You can narrow it later at
         <a href="https://github.com/settings/installations" target="_blank" rel="noopener">your installations</a>.</p>
-        <p class="small" style="margin:12px 0 0"><a href="#" id="usetoken">Use a token instead</a></p>
+        <p class="small" style="margin:12px 0 0"><a href="#" id="usetoken">Use a token instead</a>
+        <br><span class="muted" style="font-size:12px">Some accounts cannot install the app — a token does
+        everything the sign-in does, and stays in this browser.</span></p>
         <div id="tokbox" hidden style="margin-top:10px">
           <p class="small muted" style="margin:0 0 8px">Make a <strong>classic</strong> token at
           <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">github.com/settings/tokens/new</a>
@@ -2479,7 +2481,10 @@ function viewInstall(main){
         <p class="err" id="noinst" hidden style="margin:8px 0 0">GitHub has not let Kythe into your account yet, so
         there is nothing it can make a repository in. <a href="https://github.com/apps/${GH_APP_SLUG}/installations/new"
         target="_blank" rel="noopener">Choose which repositories Kythe may use</a> — on that screen,
-        <strong>All repositories</strong> — then press Sign in again. Nothing is lost.</p>
+        <strong>All repositories</strong> — then press Sign in again. Nothing is lost.
+        <br>If GitHub says the app cannot be installed for your account at all,
+        <a href="#" onclick="document.getElementById('tokbox').hidden=false;return false">use a token instead</a>:
+        it does everything the sign-in does, and needs nobody's permission but yours.</p>
       </div>
     </div>
 

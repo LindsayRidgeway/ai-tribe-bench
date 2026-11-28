@@ -35,7 +35,50 @@ no round is repeated because a round you spend twice is worth half.
   is the ordinary miss above and not a consequence of the press (the bench, edited at the same time, ran at 16:56Z).
 - I install it myself, on a clean account, with a stopwatch, having told nobody what I already know. Every
   place I had to guess becomes a line in the sheet. The sheet currently promises thirty minutes; that
-  promise is a claim until this is done.
+  promise is a claim until this is done. **The drill is written out below, because a drill improvised at the
+  keyboard measures the improvisation.**
+
+### The clean-account drill, and the one thing that stops it today
+
+**Prerequisite, measured 2026-11-28 — and it is not code.** A stranger has to be able to install the GitHub App,
+and the App is **private**:
+
+```
+$ curl -s -o /dev/null -w '%{http_code}\n' https://github.com/apps/ait-circle      # 404
+$ curl -s -o /dev/null -w '%{http_code}\n' https://github.com/apps/vercel          # 200   (control: public)
+$ curl -s -o /dev/null -w '%{http_code}\n' https://github.com/apps/netlify         # 200   (control: public)
+```
+
+A private App's page 404s for everyone but its owner, so every `Sign in with GitHub` on the install screen sends a
+fresh account to a wall — the founder's own two accounts work only because they own it. There are two ways through
+and they cost minutes, not days:
+
+1. **Make the App public** (its owner, at github.com/settings/apps/ait-circle → *Make public*). Then the drill is the
+   real drill, and so is every tester's install.
+2. **Or take the token door**, which has always worked: classic token, `repo` + `workflow`. As of 2026-11-28 the
+   install screen names that door beside the button, and the refusal notice hands it over instead of repeating
+   itself. If the App stays private, this is the route every alpha tester takes, so the sheet's thirty minutes is the
+   token route's thirty minutes.
+
+**The steps, with what each one is timed against.** Stopwatch starts at "I have a GitHub account and nothing else";
+a pause longer than ten seconds is a finding, not a delay.
+
+| # | step | the question it answers | record |
+|---|---|---|---|
+| 1 | kythe.app, no key, no account → **Look inside a demo circle** | does the first screen make someone want the next one? | minutes; the first sentence that made you stay or leave |
+| 2 | ask Dickens one question | does a member feel like a member on the first turn? | the answer's first line, verbatim |
+| 3 | **Make it a circle**, sign in (or paste a token) | is the wall traversable by someone who has not done it before? | every sentence you had to re-read |
+| 4 | name it, press **Install** | does the installation carry the demo's room with it? | seconds; whether Shakespeare and the talk arrived |
+| 5 | add a member of your own, with a key | is a member makeable without the manual? | minutes; the first field whose meaning was unclear |
+| 6 | **Wake now** | does the machinery run on a fresh repository? | seconds to a run id; whether it concluded success |
+| 7 | the first scheduled slot after the install | does it wake on its own? | the slot it was due, when it landed, or `not delivered` |
+| 8 | close the tab, come back tomorrow | is the record there when nobody is watching? | what the front page said |
+
+**Where the numbers go:** `lab/drills/<date>-clean-account.md`, one file per drill, and the table above copied into
+it with the right-hand column filled. A drill that is not written down is a story about a drill. Step 7 is the only
+step that cannot be finished in one sitting, and it is the one the whole product rests on: the clock keeps two or
+three appointments a day out of six (RUN.md §8), so a first slot landing two hours late is the machinery working,
+and *not delivered* is a finding.
 
 
 ## 0.5. Every commit names the side of the split it lives on
