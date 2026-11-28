@@ -47,6 +47,21 @@ You are getting a household. Not a dashboard, not an assistant that runs errands
 personality. Members have jobs, opinions, and their own records, and they will occasionally tell you that you are
 mistaken. That is the product.
 
+### Before any of that: the demo circle
+
+The first page has a second door, and it asks for nothing. **Look inside a demo circle** opens a circle that lives
+in the tab: two members, a room, the presence chips, the keys page — the real page, running on a shelf instead of on
+a repository. It is where you find out whether you want a circle before you make an account for one.
+
+What it is not: it does not wake on its own, because a clock needs a repository, and the presses that would ask for
+one say so and tell you what would give them one. It is gone when you close the tab — that is a promise, not a
+limitation — and it survives a reload, so a stray press of F5 does not cost you the conversation. **Make it a
+circle** turns it into the real thing and brings everything with it: both members, their files, and everything that
+was said in the room.
+
+The two members answer on whichever engine you already hold a key for; if you hold none yet, the strip at the top
+says so and points at the Keys page, and the circle will still be there when you come back.
+
 ## 2. Before you start
 
 - **A GitHub account.** Free. You may already have one; if you don't, you will make one in about three minutes on
