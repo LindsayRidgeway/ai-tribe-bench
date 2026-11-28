@@ -1198,6 +1198,12 @@ async function loadMembers(){
     const vm = (m.voice.match(/^api:\s*(\S+)/m) || [])[1] || '';
     const mm = (m.voice.match(/^model:\s*(\S+)/m) || [])[1] || '';
     m.engine = vm.trim(); m.model = mm.trim();
+    // How long this member answers. Third line of machinery in the voice file, after `api:` and `model:`, because
+    // it is a property of the voice and not of the engine — the same member on a cheaper model should still be as
+    // terse. Dawn's point (2026-11-28) is that a rhetorical instruction beats `max_tokens`: a model told to answer
+    // in one sentence writes a whole sentence, where a model chopped off at 40 tokens writes half of one.
+    const lm = (m.voice.match(/^length:\s*(.*)$/m) || [])[1] || '';
+    m.length = lm.trim().toLowerCase();
     m.place = (m.place.match(/^place:\s*(.*)$/m) || [])[1]?.trim() || '';
     m.wakes = (m.state.match(/Wakes so far:\s*(\d+)/) || [])[1] || '0';
     m.lastWake = (m.state.match(/Last wake:\s*(.*)$/m) || [])[1]?.trim() || 'never';
@@ -1225,6 +1231,54 @@ function firstPara(text, n = 260){
 function keyFor(engine){ return (S.keys[engine] || {}); }
 function modelFor(engine){ const k = keyFor(engine); return k.model || (ENGINES[engine] ? ENGINES[engine].model : ''); }
 
+// Gemini and Anthropic both refuse a payload that ends with a *model* turn: Gemini answers 400 "Requests ending
+// with a model turn are not supported", and Anthropic's messages API must alternate and end with the human. Every
+// other shape here tolerates it, which is why this page could send one for weeks without noticing: a room asks
+// with a single message, but a one-to-one talk hands over the whole thread, and a thread can end with the member's
+// own last sentence — after a wake, after a filed chapter, after a turn whose answer never got a reply.
+//
+// Dawn found it in her preview on 2026-11-28 with a real 400 from Gemini. The fix is hers: collapse adjacent
+// same-role turns into one block, and make sure the payload starts and ends with the person. Applied to those two
+// vendors only — the OpenAI-shaped APIs accept a trailing assistant turn, and rewriting a prompt that already works
+// is how a working conversation acquires a bug nobody can reproduce.
+const CONTINUE_TURN = 'Please continue in character.';
+
+// The speech-length dial, in the member's own file. The four settings a person can choose, and the sentence each
+// one puts in the prompt: what the model is asked changes, what the request costs does not.
+const LENGTHS = [
+  ['single sentence', 'Answer in exactly one sentence. One complete sentence, the best one you have, and stop.'],
+  ['very brief', 'Answer in one or two sentences. Say the thing itself and stop.'],
+  ['concise', 'Answer in one short paragraph of two to four sentences.'],
+  ['moderate', 'Answer in one or two short paragraphs.'],
+  ['free', ''],   // nothing is added: the model answers in whatever length the question deserves
+];
+function lengthLine(m){
+  const want = LENGTHS.find(([k]) => k === String((m && m.length) || '').toLowerCase());
+  if (!want || !want[1]) return '';
+  return '\n\nLength, this time and every time until you are told otherwise: ' + want[1]
+    + ' This is not a limit on what you may say — it is the shape the room wants from you, and a short answer\n'
+    + 'that lands is worth more here than a long one that circles. If you are asked something that genuinely needs\n'
+    + 'more room, take it and say why in a clause.\n';
+}
+function forVendor(messages){
+  const out = [];
+  for (const m of (messages || [])){
+    const role = m.role === 'assistant' ? 'assistant' : 'user';
+    const text = String(m.content || '');
+    const last = out[out.length - 1];
+    if (last && last.role === role){
+      last.content = [last.content, text].filter(Boolean).join('\n\n');
+      // One picture per payload is what the shape below can carry, so a merge keeps the first of them and the
+      // text of both. A page that silently dropped the second picture would be a page that made a member blind
+      // to part of a conversation it was given.
+      if (!last.image && m.image) last.image = m.image;
+    } else out.push({role, content: text, image: m.image || null});
+  }
+  if (!out.length || out[0].role !== 'user') out.unshift({role:'user', content: CONTINUE_TURN});
+  if (out[out.length - 1].role !== 'user') out.push({role:'user', content: CONTINUE_TURN});
+  return out;
+}
+
 async function chatStream(system, messages, engine, onDelta){
   const spec = ENGINES[engine];
   if (!spec) throw new Error(`Kythe does not know the engine "${engine}".`);
@@ -1239,9 +1293,10 @@ async function chatStream(system, messages, engine, onDelta){
 
   if (spec.kind === 'gemini'){
     const url = `${GEN}/v1beta/models/${encodeURIComponent(modelFor(engine))}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+    const turns = forVendor(messages);
     const body = {
       systemInstruction: {parts:[{text:system}]},
-      contents: messages.map(m => ({role: m.role === 'assistant' ? 'model' : 'user',
+      contents: turns.map(m => ({role: m.role === 'assistant' ? 'model' : 'user',
         parts: pic(m) ? [{text:String(m.content || '')},
                          {inline_data: {mime_type: pic(m).mime, data: pic(m).data}}]
                       : [{text:m.content}]})),
@@ -1255,7 +1310,7 @@ async function chatStream(system, messages, engine, onDelta){
 
   if (spec.kind === 'anthropic'){
     const body = {model: modelFor(engine), max_tokens: 2000, stream: true, system,
-                  messages: messages.map(m => ({role: m.role === 'assistant' ? 'assistant' : 'user',
+                  messages: forVendor(messages).map(m => ({role: m.role === 'assistant' ? 'assistant' : 'user',
                     content: pic(m) ? [{type:'image', source:{type:'base64',
                                                              media_type: pic(m).mime, data: pic(m).data}},
                                         {type:'text', text:String(m.content || '')}]
@@ -1416,7 +1471,7 @@ something you cannot check, put the doubt on the fact and not on yourself: "I th
 where the fact is, in the middle of what you are telling, the way anyone does. Do not add a line at the end
 about what kind of thing your words are — this is a conversation, not a report, and a note afterwards saying
 that you were speaking from memory answers nothing that was asked. And you do not invent a memory you were
-not given.
+not given.${lengthLine(m)}
 
 You can look things up on the open web, and you can open your own record. Three lines do it:
 
@@ -4038,10 +4093,17 @@ async function editVoice(name){
   const m = S.members.find(x => x.name === name) || {};
   const engines = engineKeys().map(e =>
     `<option value="${e}" ${e === m.engine ? 'selected' : ''}>${esc(ENGINES[e].label)}${keyFor(e).key ? '' : ' (no key here)'}</option>`).join('');
+  const lengths = LENGTHS.map(([k]) => `<option value="${k}" ${k === (m.length || 'free') ? 'selected' : ''}>${
+    k === 'free' ? 'Free length (whatever the question deserves)' : k[0].toUpperCase() + k.slice(1)}</option>`).join('');
   box.innerHTML = `<div class="grid two">
       <div><label>Engine</label><select id="vengine">${engines}</select></div>
       <div><label>Model</label><input id="vmodel" value="${esc(m.model || '')}" autocapitalize="off" spellcheck="false"></div>
     </div>
+    <div style="margin-top:10px"><label>How long it answers</label><select id="vlength">${lengths}</select></div>
+    <p class="small muted" style="margin:6px 0 0">A fifth setting in the same file, and a sentence in the prompt rather
+    than a limit on the reply: a member told to answer in one sentence writes a whole one, where a reply cut off at
+    forty tokens is half a thought. It sits beside the engine because it is a property of the voice, not of the
+    model — the same member on a cheaper engine is still as terse.</p>
     <p class="small muted" style="margin:8px 0 0">The model name must be one that engine knows; if it does not, the
     engine will say so in the room, in words, and nothing else breaks. Leave the model blank to use the project's
     usual one for that engine.</p>
@@ -4058,6 +4120,7 @@ async function saveVoice(name){
   const typed = (($('vmodel') || {}).value || '').trim();
   if (!engine) return;
   const model = typed || (ENGINES[engine] ? ENGINES[engine].model : '');
+  const length = (($('vlength') || {}).value || 'free').toLowerCase();
   const say = (t) => { if (msg) msg.innerHTML = t; };
   const path = `wake/members/${name}/state/voice.md`;
   say('reading the file as it is…');
@@ -4079,12 +4142,20 @@ async function saveVoice(name){
       };
       set('api', engine);
       set('model', model);
+      set('length', length);
       let body = lines.join('\n');
       if (!/\n$/.test(body)) body += '\n';
       if (body === fresh.text){ say('nothing to change — the voice is already that.'); return; }
+      // What the commit says is what changed. A message that announced a new engine when only the length moved is
+      // the kind of record that makes a person distrust every other line in the log.
+      const before = S.members.find(x => x.name === name) || {};
+      const moved = [];
+      if (before.engine !== engine || before.model !== model) moved.push(`now answers on ${engine} ${model}`);
+      if (String(before.length || 'free') !== length) moved.push(length === 'free' ? 'answers at whatever length it wants' : `answers ${length === 'single sentence' ? 'in one sentence' : length === 'very brief' ? 'in a sentence or two' : length === 'concise' ? 'in one short paragraph' : 'in a paragraph or two'}`);
+      if (!moved.length) moved.push('voice saved');
       try {
         put = await gh(`/repos/${S.repo}/contents/${encodeURI(path)}`,
-          {method:'PUT', body:{message:`voice: ${name} — now answers on ${engine} ${model}`,
+          {method:'PUT', body:{message:`voice: ${name} — ${moved.join(', ')}`,
                                content: b64e(body), sha: fresh.sha, branch: S.branch}});
       } catch(e){
         lastErr = e;
@@ -4094,7 +4165,9 @@ async function saveVoice(name){
     }
     if (!put) throw lastErr || new Error('the file could not be written');
     await loadMembers();
-    say('saved. It answers on ' + esc(engine) + ' ' + esc(model) + ' from the next turn.');
+    const kept = S.members.find(x => x.name === name) || {};
+    say('saved. It answers on ' + esc(engine) + ' ' + esc(model)
+      + (kept.length && kept.length !== 'free' ? ', ' + esc(kept.length) : '') + ', from the next turn.');
     showVoice(name).catch(() => {});
     // A member's page is built from the member list, so the header chip and this card are one edit behind until
     // the whole view is redrawn; redrawing it is what makes the page agree with the file.

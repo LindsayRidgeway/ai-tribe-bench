@@ -4121,6 +4121,79 @@ async function main(){
     return {html: document.getElementById('main').innerHTML};
   })()`);
 
+  /* 24 — a payload that ends with the member's own turn. Dawn hit this as a real 400 from Gemini on 2026-11-28
+     ("Requests ending with a model turn are not supported"); the same shape is refused by Anthropic. The page sends
+     the whole thread in a one-to-one talk, and a thread can end with the member's last sentence. */
+  reset();
+  const ending = enginePosts.length;
+  const vendor = await tryRun(ctx, `(async () => {
+    S.keys = {gemini: {key: 'k-gem'}, anthropic: {key: 'k-ant'}, deepseek: {key: 'k-ds'}};
+    const thread = [
+      {role: 'assistant', content: 'I spoke first, out of turn.'},
+      {role: 'assistant', content: 'And again, in the same breath.'},
+      {role: 'user', content: 'What comes next?'},
+      {role: 'assistant', content: 'An answer nobody followed with a question.'},
+    ];
+    for (const e of ['gemini', 'anthropic', 'deepseek']){
+      try { await chatStream('a system line', thread, e, () => {}); } catch(_){}
+    }
+    return {ok: true};
+  })()`);
+  const postFor = (frag) => (enginePosts.slice(ending).find(p => String(p.url).includes(frag)) || {}).body || {};
+
+  /* 25 — the speech-length dial (Dawn, 2026-11-28): a rhetorical instruction in the prompt rather than a token cut,
+     and a line in the member's own voice file rather than a setting in a browser. */
+  reset();
+  seed('wake/members/Lumi/state/identity.md', '# Lumi\n\nA keeper of small things.\n');
+  seed('wake/members/Lumi/state/voice.md', 'api: deepseek\nmodel: deepseek-flash\nlength: single sentence\n');
+  for (const f of ['state.md', 'journal.md', 'open-items.md', 'place.md', 'memory.md']) seed('wake/members/Lumi/state/' + f, '# ' + f + '\n');
+  const dial = enginePosts.length;
+  const spoke = await tryRun(ctx, `(async () => {
+    S.repo = 'someone/tribe'; S.token = 't'; S.branch = 'main'; S.owner = 'Sam';
+    S.keys = {deepseek: {key: 'k'}}; S.chat = {};
+    const members = await loadMembers();
+    const m = members.find(x => x.name === 'Lumi');
+    await chatStream(systemPrompt(m, ''), [{role: 'user', content: 'What do you keep?'}], 'deepseek', () => {});
+    const free = {...m, length: 'free'};
+    await chatStream(systemPrompt(free, ''), [{role: 'user', content: 'What do you keep?'}], 'deepseek', () => {});
+    return {length: m.length};
+  })()`);
+  const withDial = String(((enginePosts[dial] || {}).body || {}).messages?.[0]?.content || '');
+  const without = String(((enginePosts[dial + 1] || {}).body || {}).messages?.[0]?.content || '');
+
+  check('a member that answers in one sentence is told so, in its own file, and told nothing when it is not', () => {
+    if (spoke.err) return spoke.err;
+    if (spoke.length !== 'single sentence') return `the voice file's length line was read as "${spoke.length}"`;
+    if (!/exactly one sentence/.test(withDial)) return 'the prompt carries no length instruction at all';
+    if (/exactly one sentence/.test(without)) return 'the dial is on every member, so it is not a dial';
+    if (!/Length, this time and every time/.test(withDial)) return 'the instruction is not marked as standing';
+    return '';
+  });
+
+  check('no payload goes out ending on the member\'s own turn, and same-role turns are joined', () => {
+    if (vendor.err) return vendor.err;
+    const gem = postFor('generativelanguage');
+    const ant = postFor('/messages');
+    const oai = postFor('chat/completions');
+    if (!Object.keys(gem).length) return 'the gemini call never reached the wire, so nothing is being checked';
+    if (!Object.keys(ant).length) return 'the anthropic call never reached the wire';
+    const g = (gem.contents || []).map(c => c.role);
+    if (!g.length) return 'the gemini payload has no contents';
+    if (g[0] !== 'user') return `the gemini payload starts on ${g[0]}`;
+    if (g[g.length - 1] !== 'user') return `the gemini payload ends on ${g[g.length - 1]}, which Gemini refuses`;
+    if (g.some((r, i) => i && r === g[i - 1])) return 'two turns of the same role went out side by side';
+    const a = (ant.messages || []).map(m => m.role);
+    if (!a.length) return 'the anthropic payload has no messages';
+    if (a[0] !== 'user') return `the anthropic payload starts on ${a[0]}`;
+    if (a[a.length - 1] !== 'user') return `the anthropic payload ends on ${a[a.length - 1]}`;
+    if (a.some((r, i) => i && r === a[i - 1])) return 'the anthropic payload alternates badly';
+    // The OpenAI-shaped shape accepts a trailing assistant turn, and the fix must not have rewritten it.
+    const o = (oai.messages || []).map(m => m.role);
+    if (!o.length) return 'the openai-shaped call never reached the wire';
+    if (o[o.length - 1] !== 'assistant') return 'a prompt that already worked was rewritten: the openai-shaped call changed';
+    return '';
+  });
+
   check('the first sentence of the product says what a circle is, and not where it is kept', () => {
     if (front.err) return front.err;
     const h = String(front.html || '');

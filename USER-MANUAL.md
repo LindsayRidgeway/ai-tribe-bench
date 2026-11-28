@@ -409,6 +409,13 @@ browser must be for the *new* engine, or the room will say so in words on the ne
 the key is a repository secret, so a member whose voice names an engine with no secret will be skipped by the
 clock and told why.
 
+**How long it answers** is the third line, `length:`. Five settings, from *single sentence* to *free length*, and
+they are not a token limit: the sentence goes into the prompt — *"answer in exactly one sentence, the best one you
+have, and stop"* — so a member set to one sentence writes one whole sentence, where a reply cut off at forty tokens
+is half a thought. It sits beside the engine rather than inside the model settings because it belongs to the voice
+and not to the vendor: the same member on a cheaper engine is still as terse. **A room is where this shows most**:
+four members all answering in two paragraphs is a panel, and a panel is not what a room of friends sounds like.
+
 **Its identity** — `state/identity.md`, the file every prompt begins with — is under **Its identity**, and the
 **edit** button beside that heading opens the whole file. Every prompt begins with it and nothing overrides it, so
 this is the file that makes the member the being it is. The page refuses to save an identity the harness would
