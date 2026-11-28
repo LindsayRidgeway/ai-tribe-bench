@@ -333,6 +333,17 @@ const localStorage = {
   removeItem: (k) => store.delete(k),
 };
 
+// sessionStorage, which this harness deliberately did not have until the demo circle needed it (2026-11-28). The
+// difference between the two stores is the whole promise of a demo — it dies with the tab and survives a reload —
+// so a fake browser with only one of them could not tell a correct demo from a leak. Separate Map, cleared per
+// check, and nothing here is ever shared with localStorage.
+const session = new Map();
+const sessionStorage = {
+  getItem: (k) => (session.has(k) ? session.get(k) : null),
+  setItem: (k, v) => session.set(k, String(v)),
+  removeItem: (k) => session.delete(k),
+};
+
 const clipboardWrites = [];  // what the page asked the browser to copy
 const historyWrites = [];    // every address the page put back into the bar, so a leftover query can be checked
 const replaceCalls = [];       // where a page that found itself at the retired address sent the browser
@@ -346,7 +357,7 @@ const location = {hash: '', search: '', pathname: '/ait.html', href: 'http://loc
 const timers = {made: [], cleared: []};
 
 const sandbox = {
-  console, document, localStorage, location, fetch: null,
+  console, document, localStorage, sessionStorage, location, fetch: null,
   setInterval: (fn, ms) => { const id = {id: timers.made.length + 1, ms}; timers.made.push(id); return id; },
   clearInterval: (id) => { timers.cleared.push(id); },
   // The page waits three seconds between polls of the run list. A harness that waited would spend its life asleep,
@@ -448,6 +459,10 @@ let PAGE_RENDER = null;
 function reset(){
   if (CTX && PAGE_RENDER) run(CTX, 'render = globalThis.__pageRender;');
   files.clear(); failWrites.clear(); clashWrites.clear(); calls.length = 0; dispatches.length = 0; store.clear();
+  // A check that walked into the demo circle leaves the page in it, and every check after it would then be reading
+  // a shelf instead of a repository. The shelf is a Map inside the page and a key in sessionStorage; both go.
+  session.clear();
+  if (CTX) run(CTX, 'S.demo = false; SHELF.clear(); DEMO_COMMITS.length = 0;');
   tpl.sha = null; tpl.files.clear(); tpl.refs.clear();
   actions.runs.length = 0; actions.onPoll = null; actions.secrets = []; actions.secretsDenied = false;
   actions.secretPublicKey = null; actions.secretWrites.length = 0; actions.secretWriteDenied = false;
@@ -4106,6 +4121,173 @@ async function main(){
     if (!/51300016|played/.test(String(pressed.said))) return `the press said nothing about the run: "${pressed.said}"`;
     if (!timers.made.length) return 'the press started no watcher, so nothing was read while the season played';
     if (!timers.made.every(t => timers.cleared.includes(t))) return 'an interval the press started was never cleared';
+    return '';
+  });
+
+  /* 26 — the demo circle. A visitor with no account, one button, one key. The claim being checked is not that a
+     mockup looks convincing: it is that the *real page* runs against a shelf instead of a repository, that nothing
+     touches the network, and that a press which needs a clock says so instead of failing. */
+  reset();
+  const demoRun = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; S.keys = {gemini: {key: 'k-gem'}}; S.chat = {};
+    await enterDemo();
+    const main = document.getElementById('main').innerHTML;
+    return {demo: S.demo, repo: S.repo, token: S.token, members: (S.members || []).map(m => m.name),
+            banner: /You are exploring a demo circle/.test(main),
+            said: /There are no members yet/.test(main),
+            todayHasNames: /Shakespeare/.test(main) && /Dickens/.test(main)};
+  })()`);
+
+  check('a demo circle is the real page on a shelf: two members, no network, and a strip that says so', () => {
+    if (demoRun.err) return demoRun.err;
+    if (!demoRun.demo) return 'the demo flag never got set';
+    if (demoRun.repo !== 'demo/circle') return `the demo circle is called ${demoRun.repo}`;
+    if (demoRun.token) return 'the demo circle is carrying a token, so it is not a demo';
+    if (!demoRun.members.includes('Shakespeare') || !demoRun.members.includes('Dickens'))
+      return `the shelf seeded ${JSON.stringify(demoRun.members)}, so the members are not there`;
+    if (demoRun.said) return 'the page thinks the demo circle is empty';
+    if (!demoRun.banner) return 'nothing on the page says this is a demo';
+    // The promise the strip makes is that nothing is kept and nothing leaves. `calls` is every request to GitHub.
+    if (calls.length) return `the demo reached GitHub ${calls.length} time(s): ${calls[0]}`;
+    return '';
+  });
+
+  /* A write in the demo is a real write; it lands on the shelf. And a turn is a real engine call — the demo is not
+     allowed to be a conversation with a script. */
+  const beforeDemoChat = enginePosts.length;
+  const demoChat = await tryRun(ctx, `(async () => {
+    location.hash = '#/c/the-phantom-and-the-ledger';
+    await render();
+    document.getElementById('tsay').value = 'Master Shakespeare, what is a ghost for?';
+    await chatSay();
+    const talk = (await fileText('chats/the-phantom-and-the-ledger/talk.md')).text;
+    const chips = document.getElementById('tchips').innerHTML;
+    return {talk, chips};
+  })()`);
+
+  check('a turn in the demo is a real call to a real engine, and it is written to the shelf', () => {
+    if (demoChat.err) return demoChat.err;
+    const posted = enginePosts.slice(beforeDemoChat);
+    if (!posted.length) return 'nobody was asked, so the demo is a script pretending to be a conversation';
+    if (!/what is a ghost for/.test(String(demoChat.talk))) return 'the turn was not written to the room\u2019s file';
+    if (calls.length) return 'the write went to GitHub instead of the shelf';
+    if (!/Speaking/.test(String(demoChat.chips))) return 'the room has no chip row, so the levers are missing in a demo';
+    return '';
+  });
+
+  /* The one thing a tab cannot do, said in the place where somebody presses for it. */
+  const wakeInDemo = await tryRun(ctx, `(async () => {
+    location.hash = '#/m/Shakespeare';
+    await render();
+    await wakeNow('Shakespeare');
+    const box = document.getElementById('mmsg') || document.getElementById('wake-msg');
+    return {said: box ? box.textContent : ''};
+  })()`);
+  check('a press that needs a clock says so, and does not pretend to have started a run', () => {
+    if (wakeInDemo.err) return wakeInDemo.err;
+    if (dispatches.length) return 'the demo dispatched a workflow, which needs a repository it does not have';
+    if (!/needs a clock/.test(String(wakeInDemo.said))) return `the press said: "${wakeInDemo.said}"`;
+    if (!/clock needs a repository/.test(String(wakeInDemo.said))) return 'it does not say what would make it work';
+    return '';
+  });
+
+  /* Converting: the same bytes, in a vault. The install flow itself needs OAuth and cannot run here, so the check
+     drives the part that carries the files and leaves the auth to the checks that already cover it. */
+  reset();
+  const carry = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; S.keys = {gemini: {key: 'k-gem'}}; S.chat = {};
+    await enterDemo();
+    const before = S.repo;
+    // The repository the person has just made, and the token that opens it.
+    S.repo = 'sam/my-circle'; S.token = 'ghp_the_new_one'; S.branch = 'main';
+    const carried = await carryDemoIn();
+    return {before, carried, demo: S.demo};
+  })()`);
+  check('making it a circle writes the demo\u2019s own files into the new repository', () => {
+    if (carry.err) return carry.err;
+    if (carry.demo) return 'the page is still in demo mode, so every write afterwards would go to the shelf';
+    if (!carry.carried || !carry.carried.wrote) return 'nothing was carried over';
+    const id = text('wake/members/Shakespeare/state/identity.md') || '';
+    if (!/member Shakespeare/.test(id)) return 'the member\u2019s identity did not arrive in the repository';
+    if (!/Charles Dickens/.test(text('wake/members/Dickens/state/identity.md') || '')) return 'the second member did not arrive';
+    if (!/Members: Shakespeare, Dickens/.test(text('chats/the-phantom-and-the-ledger/chat.md') || ''))
+      return 'the room did not arrive, so what they said in the demo is lost at the door';
+    return '';
+  });
+
+  /* The demo's members answer on the engine the visitor actually holds a key for. Not a courtesy: a demo whose
+     first turn says "No Gemini key yet" has asked someone to go and get a different key before the first sentence,
+     which is the toll the demo exists to remove. Seeded, not rewritten afterwards, so it costs no write and the
+     strip's change-counter still counts only what the visitor did. */
+  reset();
+  const seeded = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; S.chat = {}; S.keys = {deepseek: {key: 'k-ds'}};
+    leaveDemo();                     // a clean shelf: this is a first visit, not a second
+    await enterDemo();
+    const voices = {};
+    for (const n of ['Shakespeare', 'Dickens'])
+      voices[n] = (await fileText('wake/members/' + n + '/state/voice.md')).text;
+    return {engines: (S.members || []).map(m => m.name + ':' + m.engine), voices, said: document.getElementById('main').innerHTML};
+  })()`);
+  check('a demo seeded for a visitor with one key answers on that key, and says nothing about the engine it lacks', () => {
+    if (seeded.err) return seeded.err;
+    const engines = String(seeded.engines || '');
+    if (!/Shakespeare:deepseek/.test(engines) || !/Dickens:deepseek/.test(engines))
+      return `the members are on ${engines}, and the only key here is DeepSeek\u2019s`;
+    if (/api: gemini/.test(String(seeded.voices.Shakespeare)) || /api: gemini/.test(String(seeded.voices.Dickens)))
+      return 'the file still names gemini, so the shelf and the loaded member disagree';
+    if (/no Gemini key|No Gemini key|Answer on my key/.test(String(seeded.said)))
+      return 'the strip is complaining about a key the visitor has';
+    return '';
+  });
+
+  /* And when there is no key at all, the strip says the one thing that is missing and where to fix it — rather than
+     letting the first turn arrive as an error, which is what a demo must never do. */
+  reset();
+  const nokey = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; S.chat = {}; S.keys = {};
+    leaveDemo();
+    await enterDemo();
+    return {said: document.getElementById('main').innerHTML};
+  })()`);
+  check('a demo with no key at all says so in the strip, and points at the page that fixes it', () => {
+    if (nokey.err) return nokey.err;
+    const said = String(nokey.said || '');
+    if (!/no engine key in this browser/i.test(said)) return 'nothing in the strip says a key is missing';
+    if (!/#\/keys/.test(said)) return 'it says a key is missing and does not say where to paste one';
+    if (!/will still be here/.test(said)) return 'it does not promise the circle survives the trip to the Keys page';
+    return '';
+  });
+
+  /* And the promise on the strip — "it is gone when you close it" — has a second half that is just as load-bearing:
+     a stray reload must not throw the conversation away. The shelf is in sessionStorage for exactly that reason, and
+     this drives the reload rather than describing it: clear everything a tab does not keep, ask the boot question,
+     and see whether what was said is still there. */
+  reset();
+  const reload = await tryRun(ctx, `(async () => {
+    S.repo = ''; S.token = ''; S.keys = {gemini: {key: 'k-gem'}}; S.chat = {};
+    leaveDemo();
+    await enterDemo();
+    location.hash = '#/c/the-phantom-and-the-ledger';
+    await render();
+    document.getElementById('tsay').value = 'Remember this line, both of you.';
+    await chatSay();
+    // The reload: everything the tab does not keep is gone, which is what a fresh page has.
+    S.demo = false; S.repo = ''; S.token = ''; S.members = []; S.member = null; S.chat = {}; SHELF.clear();
+    const restored = demoRestore();
+    await render();
+    const talk = (await fileText('chats/the-phantom-and-the-ledger/talk.md')).text;
+    return {restored, demo: S.demo, repo: S.repo, token: S.token, talk,
+            names: (S.members || []).map(m => m.name)};
+  })()`);
+  check('a reload keeps the demo circle and what was said in it, which is what the strip promises', () => {
+    if (reload.err) return reload.err;
+    if (!reload.restored) return 'the boot did not find the shelf, so a reload throws the demo away';
+    if (!reload.demo || reload.repo !== 'demo/circle') return 'the page came back as something other than the demo';
+    if (reload.token) return 'the restored demo is carrying a token';
+    if (!/Remember this line, both of you/.test(String(reload.talk)))
+      return 'the shelf came back without the sentence that was said in it';
+    if (!reload.names.includes('Shakespeare')) return 'the shelf came back without its members';
     return '';
   });
 

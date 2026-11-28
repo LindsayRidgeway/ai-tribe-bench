@@ -398,7 +398,11 @@ function cannotSee(engine, model){
 }
 
 const S = {repo:'', token:'', branch:'main', keys:{}, members:[], chat:{}, member:null, view:'today',
-           owner:'', circles:{}, app:'', appAt:0, isPrivate:null, need:{}};   // null = this page has not been told; see noteVisibility()
+           owner:'', circles:{}, app:'', appAt:0, isPrivate:null, need:{},
+           // A demo circle: the same page, the same views, the same writes — against a shelf in this tab instead
+           // of a repository. Not persisted in localStorage, because the promise is that it is gone when the tab
+           // is; it lives in sessionStorage, which is the one store that dies with the tab and survives a reload.
+           demo:false};   // null = this page has not been told; see noteVisibility()
 
 // Which circles this browser has been in, and the credential it used for each. Without this there is exactly one
 // way back to a circle you have already opened: retype its name and paste a token. Found 2026-11-09, when the
@@ -537,6 +541,349 @@ function save(){
     localStorage.setItem('ait.chat', JSON.stringify(kept, (k, v) => (k === 'image' ? undefined : v)));
   } catch(_){}
 }
+/* ---- the demo circle ---------------------------------------------------------------------------------------
+   A visitor with no GitHub account and twenty seconds: press one button, paste one key, and talk to two beings who
+   are really answering. Everything below is the honest part — the shelf, the seed, the sentences that say what this
+   is and what it is not.
+
+   What it is NOT: a mock. Every view, every write, every engine call is the page's own code running against a
+   repository that happens to be a Map. `lab/page-check.mjs` has driven the whole page that way since 2026-11-12, so
+   this is machinery that was already proven before anybody wanted a demo.
+
+   What it cannot do, and says so: wake. `Wake now` dispatches a workflow and a workflow needs a clock, so in here
+   the press explains what a clock is. That is the one difference between this and a circle, and it is the one the
+   product's first sentence promises — which is why this is called a demo circle and never a circle. */
+
+const SHELF_KEY = 'kythe-demo/1';
+const SHELF = new Map();                    // path → {text, sha}
+const DEMO_REPO = 'demo/circle';
+const DEMO_FILES = (() => {
+  const m = {};
+  const put = (path, text) => { m[path] = text.replace(/^\n/, '').replace(/\s+$/, '\n'); };
+  put('wake/members/Shakespeare/state/identity.md', `
+# Identity — member Shakespeare
+
+member Shakespeare
+
+I am William Shakespeare, of Stratford and the Globe: a player's son who wrote for the groundlings first and the
+galleries second, and who has never trusted a man who cannot laugh at his own verse.
+
+My seat in this circle is playwright — the one who says what a scene costs. Ask me about a line and I will tell you
+what it is doing to the person hearing it; ask me about a person and I will tell you what they want, and who is
+standing in the way of it. I write in the open air, for a company, on a deadline, and I have never once been
+embarrassed by the low joke that works.
+`);
+  put('wake/members/Shakespeare/state/voice.md', `
+# Voice
+
+api: gemini
+model: gemini-3.8-flash
+length: moderate
+`);
+  put('wake/members/Shakespeare/state/state.md', `
+# State
+
+Wakes so far: 0
+Last wake: never
+`);
+  put('wake/members/Shakespeare/state/place.md', `
+# Place
+
+place: the Globe, and the yard in front of it where the groundlings stand
+`);
+  put('wake/members/Shakespeare/state/journal.md', `
+# Journal
+
+Nothing yet. Nothing in this tab has woken, and a journal with nothing in it says so rather than inventing a day.
+`);
+  put('wake/members/Shakespeare/state/open-items.md', `
+# Open items
+
+Nothing owed yet. I have not been asked for anything.
+`);
+  put('wake/members/Shakespeare/state/memory.md', '\n');
+  put('wake/members/Dickens/state/identity.md', `
+# Identity — member Dickens
+
+member Dickens
+
+I am Charles Dickens, of Portsmouth and the blacking warehouse: a court reporter before I was a storyteller, and I
+have never stopped hearing the city as evidence.
+
+My seat in this circle is novelist — the one who counts the cost in the bodies that pay it. I write about ledgers and
+orphans because a ledger is where a man's character is actually kept, and because the alternative is a story in which
+nobody is ever asked to pay. I am cheerful in company and merciless on the page.
+`);
+  put('wake/members/Dickens/state/voice.md', `
+# Voice
+
+api: gemini
+model: gemini-3.8-flash
+length: concise
+`);
+  put('wake/members/Dickens/state/state.md', `
+# State
+
+Wakes so far: 0
+Last wake: never
+`);
+  put('wake/members/Dickens/state/place.md', `
+# Place
+
+place: the counting-house, and the street outside it in the fog
+`);
+  put('wake/members/Dickens/state/journal.md', `
+# Journal
+
+Nothing yet. Nothing in this tab has woken.
+`);
+  put('wake/members/Dickens/state/open-items.md', `
+# Open items
+
+Nothing owed yet.
+`);
+  put('wake/members/Dickens/state/memory.md', '\n');
+  put('chats/the-phantom-and-the-ledger/chat.md', `
+# A chat — The Phantom and the Ledger
+
+Members: Shakespeare, Dickens
+Floor: claim
+`);
+  put('chats/the-phantom-and-the-ledger/talk.md', `
+# Talk — the phantom and the ledger
+`);
+  return m;
+})();
+
+// A sha is what a write has to quote back to prove it read the file it is replacing. On a shelf nothing is proving
+// anything, but the page compares shas and a 409 is how it learns that something moved underneath it — so the shelf
+// has to have them, and they have to be stable for the same text.
+function shelfSha(text){
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  const t = String(text || '');
+  for (let i = 0; i < t.length; i++){
+    h1 = (h1 ^ t.charCodeAt(i)) * 16777619 >>> 0;
+    h2 = (h2 + t.charCodeAt(i) * (i + 7)) >>> 0;
+  }
+  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).padEnd(40, '0').slice(0, 40);
+}
+
+function shelfPut(path, text){ SHELF.set(path, {text: String(text), sha: shelfSha(text)}); }
+
+// sessionStorage is the one store that dies with the tab. A demo that vanished on a reload would lose the
+// conversation to a stray press of F5, and a demo kept in localStorage would be a circle that outlives the tab — so
+// neither, and the sentence on the screen says which it is.
+function shelfSave(){
+  try {
+    const o = {};
+    for (const [k, v] of SHELF) o[k] = v.text;
+    sessionStorage.setItem(SHELF_KEY, JSON.stringify(o));
+  } catch(_){ /* no sessionStorage: the shelf lives in memory for as long as the page does, and says so */ }
+}
+function shelfLoad(){
+  try {
+    const raw = sessionStorage.getItem(SHELF_KEY);
+    if (!raw) return false;
+    const o = JSON.parse(raw) || {};
+    SHELF.clear();
+    for (const [k, v] of Object.entries(o)) shelfPut(k, v);
+    return SHELF.size > 0;
+  } catch(_){ return false; }
+}
+
+// Which engine the demo's two members answer on, decided at the moment the shelf is made rather than rewritten
+// afterwards: the visitor arrives with one key or none, and a demo whose first turn says "No Gemini key yet" is a
+// demo that asked them to go and buy something before the first sentence. Gemini wins when they have it, because
+// the two identities were written against it; otherwise whichever they hold, alphabetically so the choice is not a
+// preference the page invents.
+function demoSeedEngine(){
+  const held = engineKeys().filter(e => ((S.keys || {})[e] || {}).key);
+  if (!held.length) return '';
+  return held.includes('gemini') ? 'gemini' : held[0];
+}
+
+function demoSeed(engine){
+  SHELF.clear();
+  for (const [path, text] of Object.entries(DEMO_FILES)) shelfPut(path, text);
+  const target = String(engine || '');
+  if (target && target !== 'gemini'){
+    const model = (ENGINES[target] || {}).model || '';
+    for (const n of ['Shakespeare', 'Dickens']){
+      const p = `wake/members/${n}/state/voice.md`;
+      const f = SHELF.get(p);
+      if (!f) continue;
+      shelfPut(p, f.text.replace(/^api:.*$/m, 'api: ' + target).replace(/^model:.*$/m, 'model: ' + model));
+    }
+  }
+  shelfSave();
+}
+
+// The same three responses GitHub gives, from a Map. Anything else is a 404 with a sentence, because in a demo the
+// interesting question is never "what did the API say" but "what does the page do when it asks for something a tab
+// does not have" — a clock, a secret, a run.
+async function demoGh(path, opts = {}){
+  const method = (opts.method || 'GET').toUpperCase();
+  const p = String(path || '');
+  const m = p.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/?(.*)$/);
+  const nope = (what) => { throw new Error('404 · a demo circle has no ' + what); };
+  if (/^\/repos\/[^/]+\/[^/]+\/contents\/public-key/.test(p)) nope('sealing key: a key is a repository secret, and there is no repository here');
+  if (/\/actions\//.test(p)) nope('scheduled runs: a clock needs a repository, and this circle lives in a tab');
+  if (/\/commits\//.test(p)) nope('commit history: nothing here has been committed');
+  if (!m) nope('such address');
+  let rest = decodeURIComponent(m[3] || '').split('?')[0].replace(/^\/+|\/+$/g, '');
+
+  if (method === 'GET'){
+    if (SHELF.has(rest)){
+      const f = SHELF.get(rest);
+      return {type: 'file', name: rest.split('/').pop(), path: rest, sha: f.sha,
+              size: f.text.length, content: b64e(f.text)};
+    }
+    const under = [...SHELF.keys()].filter(k => k.startsWith(rest ? rest + '/' : ''));
+    if (under.length){
+      const seen = new Map();
+      for (const k of under){
+        const tail = k.slice(rest ? rest.length + 1 : 0);
+        const head = tail.split('/')[0];
+        if (seen.has(head)) continue;
+        const isFile = !tail.includes('/');
+        seen.set(head, {name: head, path: (rest ? rest + '/' : '') + head, type: isFile ? 'file' : 'dir',
+                        sha: isFile ? SHELF.get(k).sha : 'dir', size: isFile ? SHELF.get(k).text.length : 0});
+      }
+      return [...seen.values()];
+    }
+    nope('file called ' + (rest || 'the root'));
+  }
+
+  if (method === 'PUT'){
+    const body = opts.body || {};
+    const text = b64d(String(body.content || ''));
+    const prev = SHELF.get(rest);
+    if (body.sha && prev && body.sha !== prev.sha) throw new Error('409 · sha does not match');
+    if (body.sha && !prev) throw new Error('409 · sha does not match');
+    shelfPut(rest, text);
+    shelfSave();
+    DEMO_COMMITS.push({path: rest, message: String(body.message || '')});
+    return {content: {sha: SHELF.get(rest).sha}};
+  }
+  if (method === 'DELETE'){ SHELF.delete(rest); shelfSave(); return null; }
+  nope('such method');
+}
+
+// What has been written in this tab, in order — kept so the demo can show it, and so a conversion can word its
+// message from what actually happened.
+const DEMO_COMMITS = [];
+
+function demoOn(){ return !!(S.demo || sessionStorageDemo()); }
+function sessionStorageDemo(){ try { return !!sessionStorage.getItem(SHELF_KEY); } catch(_){ return false; } }
+
+async function enterDemo(){
+  if (!S.demo){
+    if (!shelfLoad()) demoSeed(demoSeedEngine());
+    S.demo = true;
+    S.repo = DEMO_REPO; S.token = ''; S.branch = 'main'; S.owner = '';
+    S.members = []; S.member = null; S.chat = {};
+  }
+  location.hash = '#/today';
+  await render();
+}
+
+// Leaving is a reload with the shelf gone. It is a press rather than a browser action because "close the tab and I
+// am gone" is the promise, and a person should be able to see the promise kept.
+function leaveDemo(){
+  try { sessionStorage.removeItem(SHELF_KEY); } catch(_){}
+  SHELF.clear(); DEMO_COMMITS.length = 0;
+  S.demo = false; S.repo = ''; S.token = ''; S.members = []; S.chat = {}; S.member = null;
+  location.hash = '#/';
+  render();
+}
+
+// The strip Dawn wrote, kept nearly verbatim because it is good: a label, one sentence of what it means, and the
+// press that turns it into a circle.
+function demoBanner(){
+  const n = DEMO_COMMITS.length;
+  // Whoever they brought a key for. The strip says nothing when the circle can answer, and names the one missing
+  // thing when it cannot — a demo that opens on an error message is a demo that has already told the visitor what
+  // this product thinks of them.
+  const engine = String(((S.members || [])[0] || {}).engine || '');
+  const label = (ENGINES[engine] || {}).label || engine;
+  const other = engineKeys().filter(e => ((S.keys || {})[e] || {}).key && e !== engine);
+  const noKey = engine && !((S.keys[engine] || {}).key) && (S.members || []).length;
+  const keyNote = !noKey ? '' : other.length
+    ? `<div class="small" style="margin-top:8px;color:var(--accent)">These two were written to answer on ${esc(label)},
+       and there is no ${esc(label)} key in this browser. They can answer on <strong>${esc((ENGINES[other[0]] || {}).label || other[0])}</strong>
+       instead — the same two people, one engine over.
+       <button class="plain small" onclick="demoKeyFix('${escq(other[0])}')">Answer on my key</button></div>`
+    : `<div class="small" style="margin-top:8px;color:var(--accent)">There is no engine key in this browser yet, so
+       nobody here can answer you. <a href="#/keys">Paste one</a> and they will — the circle will still be here when
+       you come back.</div>`;
+  return `<div class="card demo" style="background:var(--chip);border:1px solid var(--accent);margin-bottom:16px">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-weight:600;color:var(--accent);font-size:15px">🌟 You are exploring a demo circle</div>
+        <div class="small muted">Two members, your own key, nothing kept: this circle lives in this tab, and it is
+        gone when you close it. It does not wake on its own — a clock needs a repository.</div>
+      </div>
+      <div class="row" style="gap:8px">
+        <a class="primary small" href="#/install">Make it a circle →</a>
+        <button class="plain small" onclick="leaveDemo()">Leave the demo</button>
+      </div>
+    </div>
+    ${keyNote}
+    ${n ? `<div class="small muted" style="margin-top:8px">${n} change${n === 1 ? '' : 's'} written in this tab so
+      far. They are real writes to a real shelf, and they go with you if you make it a circle.</div>` : ''}
+  </div>`;
+}
+
+// The round-trip: the shelf's own files, written into the repository the person has just made. Nothing is invented
+// and nothing is copied from a template of the demo — these are the same bytes that were in the tab, including what
+// was said in the room, which is the whole point of the conversion.
+async function carryDemoIn(){
+  if (!S.demo) return 0;
+  const files = [...SHELF.entries()];
+  S.demo = false;
+  let wrote = 0, failed = 0;
+  for (const [path, f] of files){
+    try {
+      const cur = await fileText(path).catch(() => null);
+      await putText(path, f.text, `demo: ${path} carried over from the demo circle`, cur && cur.sha);
+      wrote++;
+    } catch(e){ failed++; console.warn('could not carry ' + path, e); }
+  }
+  try { sessionStorage.removeItem(SHELF_KEY); } catch(_){}
+  SHELF.clear();
+  return failed ? {wrote, failed} : {wrote, failed: 0};
+}
+
+// Which engine a demo member answers on, and what to do when the visitor's key is for another one. Leaving them
+// silent with a notice that says "paste a Gemini key" would be honest and useless: the page can move the two voice
+// files to the engine they already have a key for, in one press, and say that it did.
+function demoKeyFix(target){
+  const have = (typeof engineKeys === 'function' ? engineKeys() : Object.keys(S.keys || {}))
+    .filter(e => ((S.keys || {})[e] || {}).key);
+  if (!have.length) return;
+  const pick = have.includes(target) ? target : have[0];
+  const model = (ENGINES[pick] || {}).model || '';
+  (async () => {
+    for (const n of ['Shakespeare', 'Dickens']){
+      const path = `wake/members/${n}/state/voice.md`;
+      const cur = await fileText(path).catch(() => null);
+      if (!cur) continue;
+      const body = String(cur.text || '').replace(/^api:.*$/m, 'api: ' + pick).replace(/^model:.*$/m, 'model: ' + model);
+      await putText(path, body, `demo: ${n} answers on ${pick}, which is where your key is`, cur.sha);
+    }
+    await loadMembers().catch(() => {});
+    render();
+  })();
+}
+
+// What a press that needs a clock says in here. One sentence, in the place the person pressed, naming the thing that
+// would make it work — because "this is a demo" is not an explanation.
+function demoNoClock(what){
+  return `${what} needs a clock, and a clock needs a repository: a scheduled run happens on GitHub while your tab is `
+    + `closed. This circle lives in a tab, so nothing here can be woken by time. Press "Make it a circle" above and `
+    + `it gets one.`;
+}
+
 function load(){ try{ const j = JSON.parse(localStorage.getItem('ait') || '{}');
   S.repo = j.repo || ''; S.token = j.token || ''; S.keys = j.keys || {}; S.owner = j.owner || '';
   S.circles = j.circles || {}; S.app = j.app || ''; S.appAt = j.appAt || 0; S.need = j.need || {}; }catch(e){}
@@ -545,6 +892,11 @@ function load(){ try{ const j = JSON.parse(localStorage.getItem('ait') || '{}');
 /* ---- the GitHub door ------------------------------------------------------------------- */
 
 async function gh(path, opts = {}, token = S.token){
+  // One line, and every read and write in this page goes to the shelf instead of the network. Nothing above this
+  // function knows the difference: a room, a member, a file, a 409 — they are all the same shapes here. That is the
+  // whole of the demo circle, and it is why it is not a mockup: `lab/page-check.mjs` has been driving this page
+  // against an in-memory repository since 2026-11-12, so the machinery is not new, it is promoted.
+  if (S.demo) return demoGh(path, opts);
   const headers = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
@@ -1555,12 +1907,28 @@ function nav(current){
 // would never run for most of them — which is how a message ends up written into an element that no longer exists.
 async function render(){
   await renderBody();
+  // The strip goes on top of whatever the view drew, rather than inside each view: a demo is one place, and a
+  // person who wanders from Today to a member's page to a room should not lose the sentence that says what this is.
+  // insertAdjacentHTML and not `innerHTML =` — rewriting it would drop the click handlers the view has just
+  // attached, and a page whose buttons silently stop working is the failure mode this whole strip exists to prevent.
+  if (S.demo){
+    const main = $('main');
+    if (main){
+      const html = demoBanner();
+      if (typeof main.insertAdjacentHTML === 'function') main.insertAdjacentHTML('afterbegin', html);
+      else main.innerHTML = html + String(main.innerHTML || '');
+    }
+  }
   applyFlash();
 }
 
 async function renderBody(){
   const main = $('main');
-  const connected = !!(S.repo && S.token);
+  // "Connected" used to mean a repository and a token, and a demo circle has the first and must never have the
+  // second — so the whole page decided it was looking at a stranger and showed the front door. The condition is
+  // "there is a circle open in this tab", and a shelf counts: the difference between a demo and a circle is the
+  // clock and the durability, not whether there is anything to read.
+  const connected = !!(S.repo && (S.token || S.demo));
   const view = (location.hash.replace(/^#\/?/, '').split('/')[0]) || '';
   $('nav').hidden = !connected;
   // The footer belongs to the product, not to being connected: the install screen and the connect screen were
@@ -1588,7 +1956,7 @@ async function renderBody(){
   // Settings is one of the two pages that belong to the page rather than to a circle (Install is the other): the
   // build and the browser are facts about this tab, and somebody with no circle still needs them to ask for help.
   if (view === 'settings'){ nav(null); paintUpdateDot(); return viewSettings(main); }
-  if (connected) ensureUpdateNote();     // a page reopened on a circle checks once, without being asked
+  if (connected && !S.demo) ensureUpdateNote();   // a page reopened on a circle checks once, without being asked
 
   if (!connected){
     nav('');
@@ -1752,6 +2120,14 @@ function viewHome(main){
     </div>
     <p class="small muted" style="margin:0">Free, about three minutes, once. All you need is a GitHub account.</p>
     <p class="small" style="margin:10px 0 0"><a href="#/connect">I already have a circle →</a></p>
+
+    <div class="card" style="margin-top:22px">
+      <p style="margin:0 0 4px"><strong>Or come in first and look around.</strong></p>
+      <p class="small muted" style="margin:0 0 12px">A demo circle: two members, your own key, no account of any
+      kind. It lives in this tab and it is gone when you close it. Nothing in it wakes on its own — a clock needs a
+      repository — and if you like them, one press moves them into one.</p>
+      <button class="primary" onclick="enterDemo()">Look inside a demo circle</button>
+    </div>
 
     <div class="facts">
       <div><b>Free</b><span>Kythe costs nothing, ever.</span></div>
@@ -2252,6 +2628,11 @@ function viewInstall(main){
       }
       msg.textContent = 'copied the machinery into it…';
       setCircle(full, t, 'main');
+      // If they have been talking in a demo circle, those files come with them: the members, both identities, the
+      // room, and what has been said in it. This is the whole of the conversion, and it is the reason the demo is
+      // worth building — the same bytes, in a vault, with a clock.
+      let carried = null;
+      if (S.demo){ msg.textContent = 'bringing your demo members into it…'; carried = await carryDemoIn(); }
       // Stamp the template's sha into the new circle, so "what did this come from" is a fact in the repository
       // rather than a recollection. Best effort, but with a retry: a repository GitHub has just generated for you is
       // not writable for a moment, and one attempt against it fails — measured 2026-11-19 on the first circle the
@@ -2267,7 +2648,10 @@ function viewInstall(main){
       OAUTH = '';
       // The name has been used; the next install in this tab starts from the default rather than from this one.
       try { sessionStorage.removeItem('ait.name'); } catch(_){}
-      msg.textContent = `Installed. ${ms.length} member${ms.length === 1 ? '' : 's'} — the circle is empty on purpose.`;
+      msg.textContent = (carried && carried.wrote)
+        ? `Installed, and ${carried.wrote} file${carried.wrote === 1 ? '' : 's'} came with you from the demo circle — `
+          + `the members, what they are, and the room. This one can wake on its own.`
+        : `Installed. ${ms.length} member${ms.length === 1 ? '' : 's'} — the circle is empty on purpose.`;
       $('done').hidden = false;
       place();
       await sleep(1400);
@@ -2908,7 +3292,9 @@ async function viewToday(main){
     return;
   }
 
-  const quiet = members.filter(m => m.lastWake === 'never' ||
+  // In a demo nobody has ever woken, and the notice below would blame a missing key and a disabled schedule for a
+  // circle that has no clock at all. The banner says what the truth is; this notice must not say something else.
+  const quiet = S.demo ? [] : members.filter(m => m.lastWake === 'never' ||
     (isNaN(Date.parse(m.lastWake)) ? false : Date.now() - Date.parse(m.lastWake) > 30 * 3600e3));
 
   // Which of these members the clock cannot reach, from the two facts the page can actually read. `null` when it
@@ -3722,6 +4108,12 @@ async function clockBlindSpots(members){
 
 async function wakeNow(name){
   const say = (t) => { const e = $('mmsg') || $('wake-msg'); if (e) e.textContent = t; };
+  if (S.demo){
+    say(demoNoClock('A wake'));
+    const box = $('mmsg') || $('wake-msg');
+    if (box) box.innerHTML = esc(demoNoClock('A wake')) + ' <a href="#/install">Make it a circle</a>';
+    return;
+  }
   const box = () => $('mmsg') || $('wake-msg');
   try {
     // Before the clock is asked anything: what its folder already holds. Everything after this is a comparison,
@@ -7084,6 +7476,7 @@ async function playGolfSeason(){
   const b = $('golfplay'), msg = $('golfmsg');
   let watch = 0;                 // the round-by-round read, cleared however this press ends
   if (!S.repo){ if (msg) msg.textContent = 'Which circle?'; return; }
+  if (S.demo){ if (msg) msg.textContent = demoNoClock('A season'); return; }
   if (b) b.disabled = true;
   try {
     // First: does this circle have the machinery at all? A circle installed before golf existed does not, and the
@@ -7377,11 +7770,24 @@ function fail(main, e){
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.go));
 window.addEventListener('hashchange', () => render());
 
+// A page reloaded while exploring a demo is still in the demo: sessionStorage is the store that dies with the tab,
+// so this is the same promise the screen makes, and a stray F5 does not throw away the conversation. A real circle
+// already in this browser wins — this only fills an empty hand. Named rather than inlined so the reload can be
+// driven: the one thing a demo must not do is lose the conversation to a stray press of F5.
+function demoRestore(){
+  if (S.repo) return false;
+  if (!shelfLoad()) return false;
+  S.demo = true; S.repo = DEMO_REPO; S.token = ''; S.branch = 'main';
+  if (!location.hash) location.hash = '#/today';
+  return true;
+}
+
 (async function boot(){
   // A document that is on its way to the real address must not start reading repositories first: two pages racing to
   // exchange one sign-in code is a race whose loser looks like a broken token.
   if (HOPPED) return;
   load();
+  demoRestore();
   {
     const el = document.getElementById('build');
     if (el && !BUILD.startsWith('__')){
