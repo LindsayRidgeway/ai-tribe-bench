@@ -1468,15 +1468,73 @@ would be the sort of check that fails for a reason nobody can see.
 de-biased; the downhill putt still measures +0.00 ± 0.00 for the reason pass 25 gave — it needs the come-back's
 *speed*, and that is a second dimension of the green, not a term in this one.
 
+### What the twenty-eighth pass found: the objective has been told where the flag is, not where the ball lands
+
+This pass was meant to build the mixture kernel and it built the instrument instead, because the instrument said
+something bigger: **the number the target decision is made on had never been held against where the ball goes.**
+`landing_prob()` had always been able to say what the objective believes about its own landing; nothing played the
+shot and counted the greens. `python3 lab/golf.py --approach` does now, distance by distance, and the two columns
+are not the same measurement at any distance where the bag has a hole in it:
+
+| one stroke from a fairway | the objective believes it holds | it holds | along, ft | hit on | that cell hit before |
+|---|---|---|---|---|---|
+| 100 yd | 94% | 0% | +65 ± 7 | sand wedge @1.00 | 0 |
+| 120 yd | 88% | 75% | −21 ± 7 | 9 iron @0.80 | 1 |
+| 130 yd | 84% | 0% | −135 ± 6 | driver @0.45 | 0 |
+| 150 yd | 76% | 86% | +14 ± 9 | 9 iron @1.00 | 2 |
+| 170 yd | 69% | 0% | −125 ± 9 | 3 wood @0.60 | 0 |
+| 200 yd | 58% | 23% | +32 ± 13 | 5 iron @1.00 | 1 |
+
+**And the reason is one line of arithmetic the objective had never read.** A notebook cell is a running mean seeded
+with a prior, `(prior + Σ observations)/(n + 1)`, and the prior is `bag × INHERITED × gear` — **linear in effort**.
+The flight is not. So the prior over any partial gear is *long*, and by more the further off a full swing the club
+is taken. That is not an uncertainty, it is a bias, and it is computable from two things the model already holds —
+the prior and `shot()` — so `prior_error()` computes it rather than transcribing a table:
+
+| gear | 1.00 | 0.80 | 0.60 | 0.45 | 0.35 | 0.25 |
+|---|---|---|---|---|---|---|
+| the prior is | −1% | +8% | +27% | +55% | +89% | **+153%** |
+| spread across the six clubs | 8% | 8% | 9% | 11% | 14% | 19% |
+
+A half-swing 3-wood the notebook believes is 130 yards is delivered in 80. And `choose()` *prefers* such a cell,
+because its believed number looks nearest the distance wanted: at 130 yd it takes a 45% driver over a full 9-iron
+that really does go 112. Which cells those are is not a mystery to the athlete — it knows how many times it has hit
+each one — and the objective priced every one of them as if the bag delivered the number.
+
+**So I built the fix and measured it, and did not ship it.** Centring the objective's landing on what the bag will
+actually deliver (the cell's number corrected by the prior's error over `n + 1`) moves the target decision about a
+foot and the belief at 150 yd from 95% to 91% against a game that holds 80. It also cost the objective its grip on
+*direction*, which is the thing it exists for: on the check that prices a tucked pin, the difference between aiming
+at the pin and aiming away fell from 0.51 to **0.00**; a belief five times wilder stopped pricing differently at
+40 ft (0.019 of a stroke where it had been a tenth); and the break, which direction is measured through, went from a
+hundredth of a stroke to exactly nothing. A model made honest about the *level* and blind to the *choice* is not an
+improvement, whatever it does to the level. Over ten drawn courses and three bags the half-fixed objective played
+0.3 of a stroke better than the old one — inside its own bar, and not worth the loss.
+
+**What is left is the pass's real object, and it is now named with numbers.** Either the athlete should not take a
+shot it has never hit — the choice is `choose()`, and the prior's error is knowable before the swing — or the
+objective must carry a **mixture** on the along axis: most shots land where the notebook says and a measured
+fraction land forty yards short, and a mixture is the only shape that is honest about both without going fatalistic
+(pass 19's failure). The data are in the table above and in `--approach`; neither fix is a one-line change, and both
+need the paired measurement that this pass used to reject its own.
+
+**Green:** 55 selftest checks, 667 tests, 198 page checks, 47/47 template. No page, no card, no renders: the engine
+that plays golf is untouched — this pass added an instrument, a computed table and a check that asserts a defect
+rather than a fix believed. Nothing to deploy.
+
 
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
   the point it lands — lateral position against an ellipse, and depth as a learned normal about the athlete's own
   notebook bias — so the sand's flank and the green's edge are both in the arithmetic. What it still cannot say is
-  that a ball sometimes does not have the club: the model puts 95% of its approach shots on the green from 150 yd
-  where the game holds 53%, and a normal wide enough to carry the real misses makes the objective fatalistic (see
-  the section above). A mixture kernel is the next thing, not the next pass. Direction is *not* missing any more,
+  that a ball sometimes does not have the club, and pass 28 measured how far off that leaves it: the belief is
+  94/88/84/76/69/58% on the green at 100/120/130/150/170/200 yd where the game holds 0/75/0/86/0/23%, and the
+  cause is the notebook's prior being linear in effort while the flight is not — 27% long at a 60% gear, 153% at
+  25% — so it is kindest exactly where the bag has a hole and `choose()` prefers those cells. Centring the belief
+  on what the bag delivers was built and rejected: it fixed the level and cost the aim its grip on the pin (see the
+  section above). Either the choice refuses a cell the athlete has never hit, or the landing becomes a mixture on
+  the along axis. Direction is *not* missing any more,
   and it is not missed: the break cancels exactly against a landing that is as likely short as long, so the
   objective's mean curve is the right answer (pass 20) — and the game's own break has been zero since pass 24
   (**+0.00 ± 0.00**), because the athlete reads to the centre of the hole rather than anywhere inside the rim

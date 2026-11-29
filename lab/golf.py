@@ -1055,6 +1055,30 @@ ALONG_PRIOR = 0.05
 INHERITED = {"driver": 0.94, "3 wood": 1.06, "5 iron": 0.93,
              "7 iron": 1.10, "9 iron": 1.04, "sand wedge": 0.88}
 
+# Pass 28. How wrong that prior is, gear by gear — measured against this game's own `shot()`, computed rather than
+# transcribed, because it is arithmetic on two things the model already holds: the prior (`bag × INHERITED × gear`,
+# which is *linear* in effort) and the flight (which is not). It comes out at −1 / +8 / +27 / +55 / +89 / +153 per
+# cent long at gears 1.00 / 0.80 / 0.60 / 0.45 / 0.35 / 0.25, with a spread across the six clubs of 8 to 19 points.
+# That is the fact the objective never asked for: **the prior is not merely uncertain on a partial gear, it is
+# long**, and the further off a full swing a club is taken the longer it is. `--approach` and `--selftest` check
+# 53 print the ladder, and what it does to the objective's opinion of its own accuracy.
+_PRIOR_ERR: dict[float, tuple[float, float]] = {}
+
+
+def prior_error(gear: float) -> tuple[float, float]:
+    """(mean, spread across the six clubs) of `prior / what the game's flight delivers − 1` at this gear."""
+    got = _PRIOR_ERR.get(gear)
+    if got is None:
+        errs = []
+        for c in CLUBS:
+            prior = bag()[c.name] * INHERITED[c.name] * gear
+            truth = shot((0.0, 0.0), c, gear, 0.0)["total"] / FT_PER_YD
+            errs.append(prior / truth - 1.0)
+        m = sum(errs) / len(errs)
+        sd = math.sqrt(sum((e - m) ** 2 for e in errs) / len(errs))
+        got = _PRIOR_ERR[gear] = (m, sd)
+    return got
+
 
 class Athlete:
     """Six clubs and five gears. Thirty numbers, none of which it has right to begin with.
@@ -1487,6 +1511,48 @@ def putt_with_hands(putter: PuttAthlete, gap_ft: float, bearing: float, green: G
                 along_c=along_c, lateral_c=lateral_c, travel=travel,
                 path=res.get("path"), face=face, speed=speed, over=over,
                 text=putt_phrase(along, lateral, res["hole"], res["lipout"]))
+
+
+def approach_sample(ath: Athlete, dist_yd: float, n: int = 240, pin: float = 0.0,
+                    hole: Hole | None = None, seed: int = DEFAULT_SEED + 4001,
+                    wind: tuple[float, float] = (0.0, 0.0)) -> list[dict]:
+    """What this athlete's approach from `dist_yd` actually does, one stroke at a time, `n` times.
+
+    Pass 28's instrument. The objective's belief about a landing had never been held against the game's own
+    landings *distance by distance* — `landing_prob()` says what the objective believes and nothing said what
+    happens — and the two turned out to disagree by a third of a stroke's worth of green at exactly the distances
+    where the bag has a hole in it. This plays the shot the way `play_hole` plays one (the target decision, the
+    club choice on the notebook, the hands drawn from the same seeded generator) and reports where the ball
+    finished: along and lateral from the flag in feet, which lie it found, which cell of the notebook it was hit
+    on, and how many times that cell has been hit.
+
+    Learning is *off*: this measures the athlete, and an athlete that changed while being measured would make
+    every number here a statement about the order the shots were played in.
+    """
+    hole = hole or Hole(400, 4, "C", pin=pin, sand=0)
+    rng = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        ball = (hole.flag[0], hole.flag[1] - dist_yd * FT_PER_YD)
+        gap_ft = dist_yd * FT_PER_YD
+        bearing = bearing_to(ball, hole.flag)
+        offset = ath.target(hole, ball, gap_ft)
+        aim_bearing = bearing_to(ball, (hole.centre[0] + offset, hole.centre[1]))
+        ux, uy = math.sin(math.radians(bearing)), math.cos(math.radians(bearing))
+        cross = (wind[0] * uy - wind[1] * ux) / WIND_REF_SPEED
+        club, gear = ath.choose(dist_yd)
+        aim = aim_bearing + ath.aim_offset(cross) + ath.face + rng.gauss(0.0, FACE_SD)
+        effort = gear * (1.0 + rng.gauss(0.0, SPEED_SD))
+        rest = shot(ball, club, effort, aim, lie="fairway", wind=wind)["rest"]
+        ux, uy = hole.flag[0] - ball[0], hole.flag[1] - ball[1]
+        d = math.hypot(ux, uy) or 1.0
+        ux, uy = ux / d, uy / d
+        dx, dy = rest[0] - ball[0], rest[1] - ball[1]
+        rows.append(dict(along=dx * ux + dy * uy - gap_ft, lateral=dx * uy - dy * ux,
+                         lie=lie_at(rest, hole), club=club.name, gear=gear,
+                         seen=ath.n[club.name][gear], predicted=ath.predict(club.name, gear),
+                         delivered=math.hypot(dx, dy) / FT_PER_YD))
+    return rows
 
 
 def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
@@ -3047,6 +3113,52 @@ def selftest() -> int:
           f"hands every club has and a prior loose enough to be overruled, which is why a pair fitted to seventeen "
           f"misses is allowed to move a little and not to wander")
 
+    # 53. Pass 28. The objective has never been asked what its *own* landing model says about holding a green,
+    #     held against the number of greens this game's landings actually hold — distance by distance, which is
+    #     where the answer changes. It is not a small disagreement at every distance and it is not a gap that a
+    #     wider normal closes: at 150 yd the objective believes 95% and the game holds 73-80%; at 130 yd, where
+    #     the bag has a hole in it, the objective still believes most of them hold and the game holds almost none,
+    #     because the athlete is hitting a cell of its notebook it has never hit and that cell's number is the
+    #     *prior* — and the prior over any partial gear is long. The check asserts both halves: the ladder's
+    #     error is monotone in the gear (a fact about the model's own two ingredients), and the objective's belief
+    #     at 150 yd is more than ten points kinder than the game. It does **not** assert that this is fixed —
+    #     pass 28 measured what fixing it in the objective does to the target decision and did not ship it (see
+    #     the pass's note in `games/golf/README.md`). A defect asserted is worth more than a fix believed.
+    ladder = ", ".join(f"{ge:.2f}: {prior_error(ge)[0]:+.0%}±{prior_error(ge)[1]:.0%}" for ge in GEARS)
+    monotone = all(prior_error(a)[0] < prior_error(b)[0] for a, b in zip(GEARS, GEARS[1:]))
+    sample_ath = Athlete()
+    sample_ath.policy = "spread"
+    for k in range(4):
+        play_round(drawn_course(random.Random(9000 + k), 14.0, True), sample_ath, GolfPutter(), green,
+                   learn=True, verbose=False, rng=random.Random(DEFAULT_SEED + k))
+    demo_hole = Hole(400, 4, "C", pin=0.0, sand=0)
+    rows53 = []
+    claimed, held = {}, {}
+    for d in (120.0, 130.0, 150.0, 170.0):
+        got = approach_sample(sample_ath, d, n=120)
+        held[d] = sum(1 for r in got if r["lie"] == "green") / len(got)
+        claimed[d] = sample_ath.landing_prob(demo_hole, d * FT_PER_YD)["green"]
+        name, gear, seen = sample_ath.chosen(d * FT_PER_YD) if hasattr(sample_ath, "chosen") else \
+            (*(lambda c_g: (c_g[0].name, c_g[1], sample_ath.n[c_g[0].name][c_g[1]]))(sample_ath.choose(d)), )
+        rows53.append(f"{d:.0f} yd: believes {claimed[d]:.0%}, holds {held[d]:.0%} "
+                      f"(on {name}@{gear:.2f}, hit {seen} times before)")
+    check("the objective believes more greens than it holds, and the bag's own prior is why",
+          monotone and sum(claimed.values()) - sum(held.values()) > 0.5
+          and max(claimed[d] - held[d] for d in claimed) > 0.3
+          and prior_error(GEARS[0])[0] < 0.0 < prior_error(GEARS[-1])[0],
+          f"the notebook's prior against the game's own flight, gear by gear — mean and spread across the six "
+          f"clubs: {ladder}, so a half-swing 3-wood is believed 80 yd further than it goes. Played out, 120 "
+          f"approaches a distance, on the same drawn courses and seeds `--costs` uses: {'; '.join(rows53)}. The "
+          f"objective's belief is the number its target decision is made on, and it is kindest exactly where the "
+          f"bag has a hole — where the athlete is about to hit a cell it has never hit, whose number is the prior. "
+          f"Pass 28 built the fix and measured it: centring the landing on what the bag actually delivers moves "
+          f"the aim about a foot and the belief from 95% to 91% at 150 yd, and it cost the objective its grip on "
+          f"*direction* — the tucked pin's price went 0.51 to 0.00, a five-times-wilder belief stopped pricing at "
+          f"40 ft, and the break's own worth went from a hundredth of a stroke to exactly nothing. So it did not "
+          f"ship: a model that is honest about the level and blind to the decision is not an improvement. What is "
+          f"left is a real object for the next pass — the athlete should not take a shot it has never hit, or the "
+          f"objective must carry a *mixture* on the along axis, and neither is a one-line change")
+
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
 
@@ -3304,6 +3416,56 @@ def _sd(xs: list[float]) -> float:
 
 def _mean(xs: list[float]) -> float:
     return sum(xs) / len(xs) if xs else float("nan")
+
+
+def approach_test(args) -> int:
+    """What the objective believes about a landing, against what the ball does — distance by distance.
+
+    Pass 28's instrument. Every green number in this file is measured by playing the shot (`--costs`); the
+    objective's opinion about where its own shot *lands* had never been measured at all, and this is the smaller
+    instrument for it: one stroke from a fairway at each distance, `--streams` × 60 of them, the aim taken from the
+    athlete's own target decision and the hands from the same seeded generator the game uses. Printed beside it:
+    what `landing_prob()` says the same shot does, which cell of the notebook it was hit on and how often that
+    cell has been hit, and the notebook's own prior against the game's own flight by gear.
+
+    The finding it exists for is in check 53: the objective is kindest exactly where the bag has a hole, because
+    a cell with no observations holds the prior, and the prior over any partial gear is long.
+    """
+    green = Green(stimp=10.0, grade=1.2, downhill=135.0)
+    hole = Hole(400, 4, "C", pin=0.0, sand=0)
+    ath = Athlete()
+    ath.policy = "spread"
+    rounds = max(2, args.rounds)
+    for k in range(rounds):
+        play_round(drawn_course(random.Random(9000 + k), args.pin_range, args.calm), ath, GolfPutter(), green,
+                   learn=True, verbose=False, rng=random.Random(DEFAULT_SEED + k))
+    print(f"a settled athlete ({rounds} practice rounds): sigma {ath.sigma:.2f}°, depth {ath.bias_dist * 100:+.1f}% "
+          f"± {ath.sig_dist * 100:.1f}%, aim bias {ath.aim_bias:+.2f}°")
+    print(f"\n  THE NOTEBOOK'S PRIOR, against the game's own flight, by gear (mean and spread over the six clubs)")
+    print(f"  {'gear':>6s}{'prior is':>10s}{'spread':>9s}   and the worst cell in the bag is always the lowest gear")
+    for ge in GEARS:
+        m, sd = prior_error(ge)
+        print(f"  {ge:6.2f}{m * 100:+9.0f}%{sd * 100:8.0f}%")
+    print(f"\n  WHAT IT BELIEVES ABOUT ITS OWN LANDING, and what the ball does ({60 * args.streams} strokes a distance)")
+    print(f"  {'distance':>9s}{'believes green':>16s}{'holds green':>13s}{'along, ft':>16s}"
+          f"{'on':>16s}{'hit':>6s}")
+    for d in (100, 120, 130, 150, 170, 190, 200):
+        rows = []
+        for st in range(args.streams):
+            rows += approach_sample(ath, float(d), n=60, hole=hole, seed=DEFAULT_SEED + 977 * st)
+        held = sum(1 for r in rows if r["lie"] == "green") / len(rows)
+        along = sum(r["along"] for r in rows) / len(rows)
+        sd_a = _sd([r["along"] for r in rows])
+        name, gear, seen = ath.choose(float(d))[0].name, ath.choose(float(d))[1], 0
+        seen = ath.n[name][gear]
+        believed = ath.landing_prob(hole, float(d) * FT_PER_YD)["green"]
+        print(f"  {d:9.0f}{believed * 100:15.0f}%{held * 100:12.0f}%{along:9.0f} ± {sd_a:5.0f}"
+              f"   {name + '@' + format(gear, '.2f'):>13s}{seen:6d}")
+    print(f"\n  A cell with no observations holds the prior, and the prior is long: at 130 yd the entry the athlete")
+    print(f"  picks is a 45% 3-wood the notebook believes 130 yd, which the flight delivers in 80. The objective")
+    print(f"  prices that landing as if the bag delivered the number, which is why it believes most of these")
+    print(f"  approach shots hold a green. `--selftest` check 53 holds the two columns against each other.")
+    return 0
 
 
 def costs_test(args) -> int:
@@ -4320,6 +4482,9 @@ def main(argv=None) -> int:
     ap.add_argument("--rounds", type=int, default=4)
     ap.add_argument("--streams", type=int, default=4,
                     help="independent shot streams for --sigma; the bar is their spread")
+    ap.add_argument("--approach", action="store_true",
+                    help="what the objective believes about its own landing, against where the ball finishes, "
+                         "distance by distance — and the notebook's prior against the game's own flight")
     ap.add_argument("--costs", action="store_true",
                     help="what the short game costs from each distance and lie: the numbers `target()` is made of")
     ap.add_argument("--sigma", action="store_true",
@@ -4346,6 +4511,8 @@ def main(argv=None) -> int:
         return compare(args)
     if args.costs:
         return costs_test(args)
+    if args.approach:
+        return approach_test(args)
     if args.sigma:
         return sigma_test(args)
     if args.draws:

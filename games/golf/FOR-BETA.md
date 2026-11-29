@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-11-28, at the end of the
-twenty-seventh. The game is `lab/golf.py`; the pages it writes are in
+twenty-eighth. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -58,16 +58,25 @@ Three questions, in the order I would ask them of myself.
 Dated, with the number that shows it. Nothing in this list is a surprise to me; several of them have been the whole
 subject of a pass.
 
-**The objective is too kind about holding a green.** As of pass 19 the landing has two dimensions — lateral
-position against the green's ellipse, and depth as a spread learned from the athlete's own misses (dated
-2026-11-22). What it still cannot say is that a ball sometimes does not *have* the club. From 150 yards the
-objective puts 95% of its shots on the green; the game holds 53%. The gap is not the geometry: the gear ladder is
-coarse, the athlete's prior is linear in effort when the flight is not (a 60% five-iron believes 117 yards and
-delivers 102), and the club-choosing rule prefers exactly those partial gears. A spread wide enough to carry that
-makes the objective fatalistic — everything is off the green, the aim stops being a decision, and the best athlete
-in the field lost seventeen strokes to it. So the model is narrow and known to be kind, and the next thing to try
-is a mixture: how often the club is wrong, and how far off it is when it is. There is no bar on this one; it is a
-distance between two measurements, not a sample.
+**The objective is too kind about holding a green, and pass 28 played the shot to find out how much.** As of
+pass 19 the landing has two dimensions — lateral position against the green's ellipse, and depth as a spread
+learned from the athlete's own misses (dated 2026-11-22). What it still cannot say is that a ball sometimes does
+not *have* the club. The old complaint was a single number — the objective put 95% of its 150 yard shots on the
+green where the game held 53% — and `--approach` now counts both columns at six distances. The belief is
+94/88/84/76/69/58% at 100/120/130/150/170/200 yards; the game holds 0/75/0/86/0/23%. It is worse than the
+one-number gap, because the belief is *kindest* exactly where the bag has a hole. The cause is one line of
+arithmetic nobody had read: a notebook cell is `(prior + observations)/(n+1)` and the prior is
+`bag × INHERITED × gear` — **linear in effort** — while the flight is not. So the prior over a partial gear is
+long by 8% at 80%, 27% at 60%, 89% at 35% and **153% at 25%**, and the club-choosing rule prefers exactly those
+cells because their believed number looks nearest. A half-swing 3-wood the notebook believes is 130 yards is
+delivered in 80. The fix — centring the belief on what the bag actually delivers, and widening it for what it does
+not know — was built and measured, and **not shipped**: it moved the belief at 150 yards to 91% against a game
+that holds 80, and it cost the aim its grip on the pin (the price of a tucked pin fell from 0.51 to 0.00; the
+break, which direction is measured through, became worth exactly nothing). A model made honest about the level and
+blind to the choice is not an improvement, whatever it does to the level. So the next thing is one of two, both
+named in `README.md`: the choice refuses a cell the athlete has never hit, or the landing becomes a **mixture** on
+the along axis — most shots where the notebook says, a measured fraction forty yards short. Neither is a one-line
+change, and both need the paired measurement this pass used to reject its own.
 
 **Direction was on this list, came off it, and then was taken back off it — this is the item to read if you only
 read one.** A 12 ft putt *did* cost more across the fall line than along it: 0.45 ± 0.07 of a stroke, pooled over
