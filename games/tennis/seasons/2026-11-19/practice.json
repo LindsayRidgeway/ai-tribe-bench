@@ -95,7 +95,7 @@
    ]
   },
   "Colette": {
-   "balls": 84,
+   "balls": 114,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -153,6 +153,24 @@
      "shots": 34,
      "surface": "hard",
      "when": "2026-11-26T13:54:27Z",
+     "with": [
+      "Gwen"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1795958705228,
+     "competition": true,
+     "control": 0.678,
+     "in_play": 16,
+     "longest": 7,
+     "mean_rally": 2.9,
+     "mode": "rally",
+     "of": 30,
+     "reach": 0.754,
+     "shots": 30,
+     "surface": "grass",
+     "when": "2026-11-29T13:25:08Z",
      "with": [
       "Gwen"
      ]
@@ -261,7 +279,7 @@
    ]
   },
   "Gwen": {
-   "balls": 133,
+   "balls": 161,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -357,6 +375,24 @@
      "when": "2026-11-28T12:59:47Z",
      "with": [
       "Ada"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1795958705228,
+     "competition": true,
+     "control": 0.756,
+     "in_play": 17,
+     "longest": 7,
+     "mean_rally": 2.9,
+     "mode": "rally",
+     "of": 28,
+     "reach": 0.817,
+     "shots": 28,
+     "surface": "grass",
+     "when": "2026-11-29T13:25:08Z",
+     "with": [
+      "Colette"
      ]
     }
    ]
