@@ -1,4 +1,9 @@
 {
+ "closed": {
+  "by": "the schedule",
+  "when": "2026-11-30T15:28:18Z",
+  "why": "the plan's sessions are all played: the season is complete"
+ },
  "members": {
   "Ada": {
    "balls": 62,
@@ -178,7 +183,7 @@
    ]
   },
   "Dmitri": {
-   "balls": 139,
+   "balls": 180,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -274,6 +279,24 @@
      "when": "2026-11-27T13:53:08Z",
      "with": [
       "Bo"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796052492844,
+     "competition": true,
+     "control": 0.78,
+     "in_play": 32,
+     "longest": 11,
+     "mean_rally": 4.3,
+     "mode": "rally",
+     "of": 41,
+     "reach": 0.837,
+     "shots": 41,
+     "surface": "hard",
+     "when": "2026-11-30T15:28:18Z",
+     "with": [
+      "Remy"
      ]
     }
    ]
@@ -398,7 +421,7 @@
    ]
   },
   "Remy": {
-   "balls": 79,
+   "balls": 124,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -456,6 +479,24 @@
      "shots": 33,
      "surface": "grass",
      "when": "2026-11-25T14:23:18Z",
+     "with": [
+      "Dmitri"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796052492844,
+     "competition": true,
+     "control": 0.697,
+     "in_play": 27,
+     "longest": 11,
+     "mean_rally": 4.3,
+     "mode": "rally",
+     "of": 45,
+     "reach": 0.769,
+     "shots": 45,
+     "surface": "hard",
+     "when": "2026-11-30T15:28:18Z",
      "with": [
       "Dmitri"
      ]

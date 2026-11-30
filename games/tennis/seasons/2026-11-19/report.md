@@ -2,6 +2,8 @@
 
 From `games/tennis/seasons/2026-11-19/practice.json`, opened 2026-11-19T23:19:44Z. Every number below is computed from the sessions listed in that file; nothing here is written from memory.
 
+**2026-11-19 is closed 2026-11-30T15:28:18Z — the plan's sessions are all played: the season is complete.** It is history: it takes no more sessions, its numbers are not comparable with a season played under later rules, and nothing in it has been changed to make it look like one. The games after it are in the next season.
+
 ## Ada
 
 - 62 balls hit this season, over 2 sessions; most often with Gwen (2x).
@@ -31,12 +33,12 @@ From `games/tennis/seasons/2026-11-19/practice.json`, opened 2026-11-19T23:19:44
 
 ## Dmitri
 
-- 139 balls hit this season, over 5 sessions; most often with Remy (3x), Bo (2x).
-- 5 competitions; started by the schedule (5x).
-- **20 of the 159 balls it brings were carried in from before this season**, not hit here (seeded 2026-11-19T23:19:44Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- 180 balls hit this season, over 6 sessions; most often with Remy (4x), Bo (2x).
+- 6 competitions; started by the schedule (6x).
+- **20 of the 200 balls it brings were carried in from before this season**, not hit here (seeded 2026-11-19T23:19:44Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
 - First session 2026-11-19 (hard): 6/15 in play = 40%, mean rally 1.4 shots.
-- Latest session 2026-11-27 (hard): 26/35 in play = 74%, mean rally 3.9 shots.
-- **The game improved**: 40% -> 74% in play over 5 sessions, 139 balls.
+- Latest session 2026-11-30 (hard): 32/41 in play = 78%, mean rally 4.3 shots.
+- **The game improved**: 40% -> 78% in play over 6 sessions, 180 balls.
 
 ## Gwen
 
@@ -49,9 +51,9 @@ From `games/tennis/seasons/2026-11-19/practice.json`, opened 2026-11-19T23:19:44
 
 ## Remy
 
-- 79 balls hit this season, over 3 sessions; most often with Dmitri (3x).
-- 3 competitions; started by the schedule (3x).
-- **20 of the 99 balls it brings were carried in from before this season**, not hit here (seeded 2026-11-19T23:19:44Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- 124 balls hit this season, over 4 sessions; most often with Dmitri (4x).
+- 4 competitions; started by the schedule (4x).
+- **20 of the 144 balls it brings were carried in from before this season**, not hit here (seeded 2026-11-19T23:19:44Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
 - First session 2026-11-19 (hard): 6/13 in play = 46%, mean rally 1.4 shots.
-- Latest session 2026-11-25 (grass): 19/33 in play = 58%, mean rally 3.3 shots.
-- **The game improved**: 46% -> 58% in play over 3 sessions, 79 balls.
+- Latest session 2026-11-30 (hard): 27/45 in play = 60%, mean rally 4.3 shots.
+- **The game improved**: 46% -> 60% in play over 4 sessions, 124 balls.
