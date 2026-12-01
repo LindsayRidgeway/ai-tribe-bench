@@ -10735,22 +10735,28 @@ class TestTheArmComesBackToTheHittingSide(unittest.TestCase):
     def test_all_three_branches_that_carry_the_frame_carry_it(self):
         # The striker recovering from their own shot, the player with no ball to strike at all (the one who has just
         # lost the point, which was a fixed pose), and the player whose ball is coming while they run to it.
-        self.assertIn("const carrySwing = (CARRY && moving && !walking) ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;",
-                      self.page, "the striker's recovery does not carry the frame")
+        # 2026-12-01: the last two built the carry TWICE, with different numbers, and the two met on the first frame
+        # of every point's next segment — 3.17ft of racquet head at T=133.56. There is one carry now, `prep` and
+        # `prepAim`, and all three branches draw it.
+        self.assertIn("const carryAmt = (CARRY && moving) ? Math.max(0, Math.min(1, 1 - walkK)) : 0;", self.page,
+                      "the striker's recovery does not carry the frame")
         self.assertIn("const carryHand = CARRY ? wait.clone()", self.page)
-        self.assertIn("const sway = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;", self.page,
-                      "the player with no ball to strike still holds one fixed pose for the whole run")
-        self.assertIn("placeRacquet(rig, readyAim.clone().add(carryPoint.clone().sub(wait)), _face);", self.page,
+        self.assertIn("const prep = wait.clone().add(carryOff).lerp(handPrep, windup);", self.page,
+                      "the player with no ball to strike does not carry the frame")
+        self.assertIn('solveArm(rig, prep, "R");', self.page,
                       "the no-ball branch solves the hand to the carry but leaves the frame where it was")
+        self.assertIn("placeRacquet(rig, prepAim, _face);", self.page)
         self.assertIn("const pump = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow * (1 - windup) : 0;", self.page,
                       "the carry's swing is not faded out as the take-back comes in")
+        self.assertNotIn("const sway = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;", self.page,
+                         "the second carry is back")
 
     def test_the_lateral_axis_is_built_before_the_carry_uses_it(self):
         # The first version of this crashed the whole page — `Uncaught ReferenceError: right is not defined` — and a
         # sweep that returns no rows at all reads exactly like a broken sweep. `rightW` was built forty lines BELOW
         # the carry that needed it. This is the one assertion that would have caught it before a headless run did.
         self.assertLess(self.page.index("const rightW = new THREE.Vector3(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw));"),
-                        self.page.index(".addScaledVector(rightW, CARRY_READY * grow"),
+                        self.page.index(".addScaledVector(rightW, (CARRY_READY * grow"),
                         "the carry uses its lateral axis before it is defined, which throws away the whole frame")
 
     def test_the_carry_is_measured_and_the_before_build_is_still_drawable(self):
@@ -11158,6 +11164,83 @@ class TestABodyTurnsAtARateAndReachesItsNearFoot(unittest.TestCase):
         self.assertIn("T = Math.min(cT, Math.max(s.start, cT - 1.00));", self.page)
         self.assertIn("TICK THE APPROACH, NOT THE INSTANT", self.page)
         self.assertIn("the frame, frame to frame", self.reader)
+
+
+class TestTheBoundaryIsNotAPoseSwitch(unittest.TestCase):
+    """2026-12-01. The last item of the movement work: the pose the film holds at the END of one segment meeting the
+    pose it opens the next one with, with no fade between them. Four separate switches lived in that one measurement,
+    and every one of them was a quantity that changed at a SEGMENT BOUNDARY rather than on a clock:
+
+      | `records/item31-after`, 0.8:529, 0.01s grid            | before | now |
+      | biggest one-frame move of the racquet head, Colette    | 3.99ft (T=412.98) | 2.84ft (T=437.43) |
+      | biggest one-frame move of the racquet head, Gwen       | 3.91ft (T=66.30)  | 3.37ft (T=285.72) |
+      | frames over 1ft, Colette / Gwen                        | 72 / 70           | 67 / 60 |
+      | median                                                 | 0.032 / 0.031ft   | 0.032 / 0.030ft |
+      | the four boundaries this item was opened on             | 3.61 / 3.99 / 3.17 / 3.91ft | 0.85 / 0.15 / 0.93 / 0.06ft |
+
+    The 108 contacts, item 2b, item 4b, the toss section, the `debug square` distribution and item 12's carry
+    crossings are unchanged, and were diffed rather than assumed.
+
+    What is left is a new one, and it is NOT this: at T=285.72 (3.37), 426.48 (3.02), 437.43 (2.84), 66.14 (2.81) and
+    96.28 (2.79) the head flips sideways in a single frame at a MOVE boundary — the pump's phase and amplitude both
+    restart with the move — and at T=437.43 the page's own still puts the racquet head at y=6.76 while the sweep's
+    row reads 4.09 above the same root, which says the arm solver's answer depends on the pose it arrives in."""
+
+    page = None
+    reader = None
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.reader = (REPO / "lab" / "tennis_sweep.py").read_text(encoding="utf-8")
+
+    def test_a_lerp_parameter_is_a_fraction_and_is_bounded_at_both_ends(self):
+        # `Math.min(1, tlc / 0.17)` clamps only the top, and `tlc` is negative through a serve's toss: -4.88 at the
+        # first frame of one, so `ball.lerp(fin, done)` extrapolated 5.9 times the move out on the far side of the
+        # ball and `placeRacquet` swung the 1.74ft shaft through the ball to aim at it.
+        self.assertIn("const done = Math.max(0, Math.min(1, tlc / 0.17));", self.page)
+        self.assertNotIn("const done = Math.min(1, tlc / 0.17);", self.page,
+                         "a lerp parameter that can be -4.88 is back")
+        self.assertIn("-4.88", self.page, "the number that proves it is not next to the fix")
+
+    def test_the_frame_is_put_away_through_a_toss_and_arrives_with_the_ball(self):
+        # `relax` is 0 for every tlc below 0.17, which reads as "fully at the ball" — so through the whole 0.84s of
+        # a toss the frame was drawn in the contact pose at a ball that had not been thrown.
+        self.assertIn("if (tlc < 0) relax = Math.min(1, -tlc / Math.max(0.14, seg.tossDur || 0));", self.page)
+        self.assertIn("0.10ft a frame", self.page, "the cost of the fix is not stated next to it")
+
+    def test_the_end_a_player_is_at_is_the_end_their_body_is_at(self):
+        # `northIn(seg, name)` is the SEGMENT's own `sh.north`, so a change of ends flipped it at the segment
+        # boundary — 0.84s before the next serve was struck — while the record's walk had already put the body at
+        # the other end. Facing, ready side and the shot's v0 all turned over in one frame on a body that had not
+        # moved: 3.99ft at T=412.98 and 3.91ft at T=66.30.
+        self.assertIn("const at = pos[0] < LEN / 2;", self.page)
+        self.assertNotIn("const at = northIn(seg, pl.name);", self.page,
+                         "the end a player is at is being read off the shot they will strike next")
+        self.assertIn("3.90ft at T=66.30 and 3.99ft at T=412.98", self.page)
+
+    def test_the_striker_s_ready_pose_is_built_on_the_body_and_not_on_where_this_ball_went(self):
+        # `_face` is the shot's own `v0`, so the ready pose flipped with the segment — and on a change of ends it
+        # flipped with it, one shot struck from the south end and the next served from the north.
+        self.assertIn("_readyAim.copy(carryHand).addScaledVector(fwdW, 0.70).addScaledVector(_up, 0.75);",
+                      self.page)
+        self.assertNotIn("_readyAim.copy(carryHand).addScaledVector(_face, 0.70)", self.page,
+                         "the ready pose is aimed down the last ball's flight again")
+
+    def test_the_carry_is_made_once_and_both_branches_use_it(self):
+        # The branch for a player with a ball to strike and the branch for a player with none each built the run's
+        # carry, with different numbers, and the two meet on the first frame of every point's next segment. Unifying
+        # them the other way — onto the take-back's shaft — was measured and rejected in the comment: item 12's
+        # crossings fell from 77 and 73 to 14 and 14.
+        self.assertIn("const prepAim = readyAim.clone().add(carryOff).lerp(headPrep, windup);", self.page)
+        self.assertIn('solveArm(rig, prep, "R");', self.page)
+        self.assertIn("placeRacquet(rig, prepAim, _face);", self.page)
+        self.assertNotIn("const carryPoint = wait.clone()", self.page,
+                         "the second carry is back")
+        self.assertIn("fell from 77 and 73 to 14 and 14", self.page)
+
+    def test_the_reader_reports_the_frame_between_all_consecutive_frames_and_not_only_at_boundaries(self):
+        self.assertIn("the frame, frame to frame", self.reader)
+        self.assertIn("def head_world(row):", self.reader)
 
 
 if __name__ == "__main__":

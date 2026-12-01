@@ -1593,8 +1593,19 @@ function tick(now) {
     const rig = rigs[pl.body];
     if (!rig) continue;
     // the end this player is at *now*, from the record, not the end they began the film at
-    const at = northIn(seg, pl.name);
     const { pos, moving, travelled, dir, swapped, mStart, mLen, local, lastDir } = whereAt(pl.name, T);
+    // ...AND IT IS THEIR BODY'S END, NOT THE END OF THE SHOT THEY WILL STRIKE NEXT (2026-12-01). This was
+    // `northIn(seg, name)`, which is the segment's own `sh.north` — so it changed at the SEGMENT boundary, and the
+    // segment boundary is the first frame of the next serve's toss, 0.84s before that serve is struck. The record's
+    // own change of ends has already walked them to the other end by then (its `settle`, and later the swap in the
+    // plan), so for the last several seconds of every change of ends this read: body at [2,13.5] at the north end,
+    // facing the net's yaw for the SOUTH end, ready racquet 0.55ft out on the wrong side, and the shot's `v0`
+    // pointing the wrong way down the court. All of it flipped in one frame at the boundary — the racquet head
+    // moved 3.90ft at T=66.30 and 3.99ft at T=412.98, both on the frame a serve's toss began, both on a body that
+    // had not moved. Where the body is IS where it is at; `LEN/2` is the net, and the record never puts anybody on
+    // it. A walk that crosses it turns the ready pose over mid-stride, which is invisible because the walk's own
+    // carry has the arm (see the `walkK` block at the end of this loop).
+    const at = pos[0] < LEN / 2;
     // Between points one of them may be walking rather than playing, and at a change of ends they walk past each
     // other. `seg.settle` is the record's account of that walk; nothing here invents a route or a time.
     let walking = false, walkK = 0, dpass = null, otherPos = null;
@@ -2015,10 +2026,18 @@ function tick(now) {
       // terms — and this vector pointed at -z. The founder saw it on the run before any number did.
       // It is built HERE because the carry needs it too, and the carry is solved before the finish is placed.
       const rightW = new THREE.Vector3(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw));
-      const carrySwing = (CARRY && moving && !walking) ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
+      // A WALK AND A CARRY ARE THE SAME HAND IN TWO POSES, SO THE HANDOFF IS THE WALK'S OWN FADE (2026-12-01). The
+      // carried frame and the walk's stroll are drawn from the same `wait` point, but the carry adds
+      // CARRY_READY*grow out to the hitting side and 1.05*CARRY_READY*grow of drop — 0.75ft at full grow — and it
+      // was switched on by `!walking`, a boolean that flips on the frame the walk ends. `walkK` is already the
+      // fractional version of that same boolean, ramped in and out on the walk's own clock, so the carry is weighted
+      // by 1 - walkK and the offset arrives as the walk leaves. Measured at the same boundary: 0.75ft of hand in
+      // the one frame the flag dropped, which is what was left of the 3.61ft once the toss was fixed.
+      const carryAmt = (CARRY && moving) ? Math.max(0, Math.min(1, 1 - walkK)) : 0;
+      const carrySwing = carryAmt > 0 ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
       const carryHand = CARRY ? wait.clone()
-        .addScaledVector(rightW, CARRY_READY * grow * (back ? -0.55 : 0.85) + carrySwing)
-        .addScaledVector(_up, -1.05 * CARRY_READY * grow) : wait.clone();
+        .addScaledVector(rightW, (CARRY_READY * grow * (back ? -0.55 : 0.85) + carrySwing) * carryAmt)
+        .addScaledVector(_up, -1.05 * CARRY_READY * grow * carryAmt) : wait.clone();
       solveArm(rig, onGrip.lerp(carryHand, rest), lead);
       if (sh.hand === "back") solveArm(rig, butt.lerp(wait, rest), "R");   // the butt hand
       // The swing does not stop at the ball and drift home. It finishes: the racquet carries on up and across the
@@ -2032,11 +2051,28 @@ function tick(now) {
         .addScaledVector(rightW, back ? 1.05 : 0.80)
         .addScaledVector(fwdW, back ? 0.45 : 0.55);
       fin.y = chestW.y + (back ? 1.05 : 1.45);
-      const done = Math.min(1, tlc / 0.17);                                 // into the finish
+      // A LERP PARAMETER IS A FRACTION OF A MOVE, AND A FRACTION OF A MOVE CANNOT BE -4.88. `tlc` is negative
+      // through a serve's toss — the segment begins at the throw, 0.84s before the contact — and `Math.min(1, ...)`
+      // clamps only the top. At the first frame of a toss this was -4.88, so `ball.lerp(fin, done)` extrapolated
+      // 5.9 times the ball-finish distance out on the far side of the ball, and `placeRacquet` aims the 1.74ft
+      // shaft at whatever point it is handed: the shaft swung through the ball to a point behind it, in one frame.
+      // Measured on `records/item31-after` at T=363.59 (shot 74's backhand into shot 75's serve): the racquet head
+      // moved 3.61ft in 0.01s while the body moved 0.03ft. Bounded at both ends, the frame is AT the ball before
+      // the strike and stays there, which is what a swing waiting to start looks like.
+      const done = Math.max(0, Math.min(1, tlc / 0.17));                     // into the finish
       // ...and back out of it by the END OF THIS SHOT, not half a second after it. The relax used to take 0.5s,
       // which the old 0.55s beat between shots hid; with the beat gone the arm was still up in the finish when the
       // next shot began, and the frame dropped 1.5ft between one frame and the next.
       let relax = Math.max(0, Math.min(1, (tlc - 0.17) / Math.max(0.14, seg.dur - (seg.tossDur || 0) - 0.17)));
+      // ...AND BEFORE A SERVE'S STRIKE THERE IS NO STROKE TO RELAX FROM, SO THE FRAME IS PUT AWAY ON THE TOSS'S OWN
+      // CLOCK (2026-12-01). `relax` is 0 for every `tlc` below 0.17, which reads as "fully at the ball" — so for
+      // the whole 0.84s of a toss the frame was drawn in the contact pose at a ball that had not been thrown yet,
+      // and the frame before it was drawn in the ready pose: 3.61ft of racquet head in one 0.01s frame at T=363.59.
+      // It is 1 on the first frame of the throw and 0 at the contact, so the frame leaves the ready pose as the
+      // ball leaves the hand and arrives on the ball with the toss, on the same clock the arm is already on (`k` is
+      // symmetric in `tlc`). A serve's rise is 5.5ft over 0.84s — 0.10ft a frame, slower than the worst foot in the
+      // film — rather than the same 5.5ft in the one frame the toss used to be handed over in.
+      if (tlc < 0) relax = Math.min(1, -tlc / Math.max(0.14, seg.tossDur || 0));
       // ITEM 12 (2026-11-27): A PLAYER WHO HAS TO RUN CANNOT HOLD THE FINISH. The relax above spreads the return to
       // the ready pose over whatever is left of the shot, which on a two-second segment is two seconds — so a striker
       // recovering to the middle stood in the finish, motionless, for the whole run, and the frame never went to the
@@ -2051,7 +2087,16 @@ function tick(now) {
       // The pose it relaxes into is the ready pose, the same one the other player is standing in: hand at `wait`,
       // frame 0.70ft in front of it and 0.75ft up. It used to relax the frame onto `wait` itself, i.e. held straight
       // above the hand, which is not a pose anybody stands in.
-      _readyAim.copy(carryHand).addScaledVector(_face, 0.70).addScaledVector(_up, 0.75);
+      // THE READY POSE IS BUILT ON THE BODY, NOT ON WHERE THIS BALL WENT (2026-12-01). The 0.70 out in front of the
+      // hand was `_face`, which is the shot's own `v0` — the direction the ball leaves in, correct for a swing and
+      // wrong for a person waiting: `v0` belongs to the SEGMENT, so the ready pose flipped the moment the segment
+      // changed, and on a change of ends it flipped with it (shot 81 struck from the south end, shot 82 served from
+      // the north). Measured: the racquet head went from 0.93ft behind the hand to 1.91ft in front of it in one
+      // frame at T=412.98, 2.86ft; 3.17ft at T=133.56; and it was still 2.79ft at T=430.72 where the YAW was the
+      // only thing left turning. `fwdW` is the chest's own forward — the ready racquet is 0.70ft in front of the
+      // hand and 0.75 up, which is where a person holding a frame in front of them holds it, and it does not care
+      // which shot is about to be played.
+      _readyAim.copy(carryHand).addScaledVector(fwdW, 0.70).addScaledVector(_up, 0.75);
       placeRacquet(rig, ball.clone().lerp(fin, done).lerp(_readyAim, relax), _face);
       if (q.has("debug")) {
         const hR = rig.bones["handR"], hL = rig.bones["handL"], d = v => (v ? v.getWorldPosition(new THREE.Vector3()).distanceTo(ball) : NaN);
@@ -2149,10 +2194,26 @@ function tick(now) {
       // pushing the hand 1.7ft sideways through the quarter second in which the arm is deliberately taking the frame
       // back, which is a wobble in the one part of the stroke a beginner is actually being taught.
       const pump = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow * (1 - windup) : 0;
-      const carryK = CARRY ? Math.max(windup, CARRY_READY * grow) : windup;
+      const carryK = CARRY ? CARRY_READY * grow : 0;
       if (q.has("pumpdebug")) console.log("debug pump", pl.name, T.toFixed(2), "pump", pump.toFixed(3),
         "grow", grow.toFixed(2), "phase", phase.toFixed(2), "moving", moving ? 1 : 0, "walking", walking ? 1 : 0);
-      const prep = wait.clone().lerp(handPrep, carryK).addScaledVector(right, pump);   // a beginner never gets here
+      // THE CARRY IS ONE POSE AND IT IS MADE ONCE (2026-12-01). There were two: this one — the run's carry, the hand
+      // out on the hitting side with the same offset on the frame and the pump on the body's lateral axis — and, in
+      // the branch below for a player with no ball to strike, its own copy with different numbers. A player who has
+      // no ball to strike is EXACTLY the player at the end of a rally, so the two met on the first frame of every
+      // point's next segment, and they met in one frame: 3.17ft of racquet head at T=133.56, 2.84 at T=437.43, 2.81
+      // at T=66.14, 2.79 at T=96.28, on bodies that had not moved. The difference was never the hand — the two
+      // agreed to 0.3ft — it was the SHAFT: this one aims the frame up and forward off a point 0.70ft in front of
+      // the hand, and the take-back aims it out to the side off `prepDir`. Unifying them the other way, onto the
+      // take-back's shaft, was measured and rejected: item 12's crossings fell from 77 and 73 to 14 and 14, because
+      // `prepDir` is nearly horizontal and a frame that starts 1.65ft to the side of the hand cannot cross the
+      // body's centre line. So the run carries the frame THIS way, in both branches, and `windup` — which is zero
+      // until the ball is half a second away — is the only thing that takes it back.
+      const carryOff = new THREE.Vector3()
+        .addScaledVector(right, carryK * (back ? -0.55 : 0.85) + pump)
+        .addScaledVector(_up, -1.05 * carryK);
+      const prep = wait.clone().add(carryOff).lerp(handPrep, windup);   // a beginner never gets here
+      const prepAim = readyAim.clone().add(carryOff).lerp(headPrep, windup);
       if (isReceiver) {
         // When, not whether: the take-back happens in the last half-second of the ball's flight, and the swing
         // from there to the ball in the last of it, ending exactly on the frame the next shot starts on. A rushed
@@ -2164,7 +2225,7 @@ function tick(now) {
         const nxtBall = (recv && recv.rally === sh.rally) ? recv : null;
         let hand = prep.clone().lerp(handTake, upK);
         // The head of the frame travels with the hand, or the racquet's shaft would swing like a metronome.
-        let head = readyAim.clone().lerp(headPrep, carryK).addScaledVector(right, pump).lerp(headTake, upK);
+        let head = prepAim.clone().lerp(headTake, upK);
         // WHERE THE NEXT BALL WILL BE MET, and it has to outlive the block that computes it: the step toward the
         // contact is drawn from here. Declared outside because the same point is needed twice — once for the swing
         // and once for the stride — and the first version of this wrote it as `const at` inside the block, so the
@@ -2224,15 +2285,11 @@ function tick(now) {
         // frame's lateral offset was the SAME to two decimals for the whole of a recovery, while the legs under it
         // ran a full stride pair. The same carry as the striker's — out on the hitting side, swinging with the gait
         // — moves the hand where the arm of a person running moves, and `grow` fades it in and out with the stride.
-        const sway = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
         if (q.has("pumpdebug")) console.log("debug noprep", pl.name, T.toFixed(2), "moving", moving ? 1 : 0,
           "walking", walking ? 1 : 0, "grow", grow.toFixed(2), "pumpGrow", pumpGrow.toFixed(2),
-          "phase", phase.toFixed(2), "sway", sway.toFixed(2), "el", (T - (mStart || -99)).toFixed(2));
-        const carryPoint = wait.clone()
-          .addScaledVector(right, (CARRY ? CARRY_READY * grow * (back ? -0.55 : 0.85) : 0) + sway)
-          .addScaledVector(_up, CARRY ? -1.05 * CARRY_READY * grow : 0);
-        solveArm(rig, carryPoint, "R");
-        placeRacquet(rig, readyAim.clone().add(carryPoint.clone().sub(wait)), _face);
+          "phase", phase.toFixed(2), "pump", pump.toFixed(3), "el", (T - (mStart || -99)).toFixed(2));
+        solveArm(rig, prep, "R");
+        placeRacquet(rig, prepAim, _face);
       }
     }
     if (walkK > 0.001) {

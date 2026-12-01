@@ -1542,6 +1542,74 @@ reader now reports the racquet head's move between ALL consecutive frames: max *
 **0.031ft**, 72 and 70 frames over 1ft. That 3.61ft is the next item, and it is not a turn — it is the held end-of-shot
 pose meeting the next segment's opening pose at a rally boundary, with no cross-fade between them.
 
+### a boundary is not a pose switch — four of them were (DONE 2026-12-01)
+
+The item opened on one number: between the held end-of-shot pose and the next segment's opening pose the racquet
+head moved **3.61ft in one 0.01s frame** (Gwen, T=363.59, shots 74 -> 75) while the root moved 0.03ft. It was not one
+switch. Four quantities changed at a SEGMENT BOUNDARY instead of on a clock, and each had to be found by asking which
+number could only change there.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before | now |
+|---|---|---|
+| the boundary the item was opened on (T=363.59, shots 74 -> 75) | 3.61ft | **0.85ft** |
+| T=412.98, a change of ends meeting a serve's toss | 3.99ft | **0.15ft** |
+| T=66.30, the same on the other player | 3.91ft | **0.06ft** |
+| T=133.56, the receiver's take-back meeting the next serve | 3.17ft | **0.93ft** |
+| T=430.72, the last of the ready-pose flips | 2.79ft | **below 2.4** |
+| biggest one-frame head move anywhere, Colette / Gwen | 3.99 / 3.91ft | **2.84 / 3.37ft** |
+| frames over 1ft of head, Colette / Gwen | 72 / 70 | **67 / 60** |
+| median, Colette / Gwen | 0.032 / 0.031ft | 0.032 / 0.030ft |
+| the 108 contacts (median / p90 / worst) | 0.07 / 0.33 / 0.56ft | **identical** |
+| item 2b, item 4b, the toss section, `debug square`, item 12's crossings | — | **identical** |
+
+The four, in the order they were found:
+
+1. **A lerp parameter is a fraction of a move, and a fraction cannot be -4.88.** `done = Math.min(1, tlc / 0.17)`
+   clamps only the top, and `tlc` is negative through a serve's toss, because a serve's segment begins 0.84s before
+   its contact. At the first frame of a toss it read **-4.88**, so `ball.lerp(fin, done)` extrapolated 5.9 times the
+   ball-to-finish move out on the far side of the ball. `placeRacquet` aims the 1.74ft shaft at whatever point it is
+   given, so the shaft swung through the ball to a point behind it in one frame. Bounded at both ends now.
+2. **Before a serve is struck there is no stroke to relax from.** `relax` is 0 for every `tlc` below 0.17, which
+   reads as "fully at the ball" — so for the whole 0.84s of a toss the frame was drawn in the contact pose at a ball
+   that had not been thrown, and the frame before it was drawn in the ready pose. `relax` is now 1 on the first frame
+   of the throw and 0 at the contact, on the toss's own clock: the frame leaves the ready pose as the ball leaves the
+   hand and arrives on the ball with it. The rise is 5.5ft over 0.84s — **0.10ft a frame**, slower than the worst
+   foot in the film. (The `k` that solves the arm was already symmetric in `tlc` for exactly this reason; the racquet
+   was the half that had not been told.)
+3. **The end a player is at is the end their body is at, not the end of the shot they will strike next.**
+   `at = northIn(seg, name)` is the SEGMENT's own `sh.north`, so at a change of ends it flipped at the segment
+   boundary — the first frame of the next serve's toss — while the record's own walk had already carried the body to
+   the other end. For the last seconds of every change of ends the picture therefore read: body at [2,13.5] at the
+   north end, facing the SOUTH end's net yaw, ready racquet 0.55ft out on the wrong side, and the shot's `v0`
+   pointing back down the court. All of it turned over in one frame. `at = pos[0] < LEN / 2` — the net is the
+   boundary, and the record never puts anybody on it. A walk that crosses it turns the ready pose over mid-stride,
+   which is invisible because the walk's own carry has the arm.
+4. **The ready pose is built on the body, not on where this ball went.** The 0.70ft in front of the hand was `_face`,
+   which is the shot's `v0`. `v0` belongs to the segment, so the ready pose flipped with it. It is `fwdW` now — the
+   chest's own forward — which is where a person holding a frame in front of them holds it, whatever is about to be
+   played.
+5. **And the carry was made twice.** This is the one the first four exposed and did not fix: the branch for a player
+   with a ball to strike lerped toward `handPrep`/`headPrep` (the reference sheet's PREPARATION panel), and the
+   branch for a player with NO ball — which is exactly the player at the end of a rally — built its own carry with
+   its own numbers. The two agree only when `grow` and the pump are zero, i.e. only for a standing player, so they
+   met on the first frame of every point's next segment, in one frame: **3.17ft at T=133.56, 2.81 at T=66.14, 2.79 at
+   T=96.28, 2.84 at T=437.43**. Both branches now use one `prep`/`prepAim`, and `windup` — zero until the ball is
+   half a second away — is the only thing that takes the frame back.
+
+**Measured and rejected:** unifying the other way, onto the take-back's shaft. `prepDir` is nearly horizontal, so a
+frame that starts 1.65ft to the side of the hand cannot cross the body's centre line: item 12's crossings fell from
+**77 and 73 to 14 and 14** per 150ft of running. The run's carry aims the frame UP and FORWARD off a point 0.70ft in
+front of the hand, and that is the one the frame swings with.
+
+**What is left, and it is a different defect.** T=285.72 (**3.37**), 426.48 (3.02), 437.43 (2.84), 66.14 (2.81),
+96.28 (2.79): every one of them a single-frame LATERAL flip of the head on a body that is not moving, at a MOVE
+boundary rather than a segment boundary. `pumpGrow` is 0 at the first frame of every move and `phase` counts from the
+move's own start, so the pump's amplitude and its phase both restart with the move — what the arm was swinging with
+one frame earlier is replaced by the unstyled pose. And at T=437.43 the page's own `?t=437.43` still puts the racquet
+head at y=6.76 while the sweep's row reads 4.09 above the same root: the arm solver's answer depends on the pose it
+arrives in, which is either a real snap or the next instrument to distrust. **Two instruments disagreeing is the
+finding; the cheaper one is not the one to believe.** That is the next item.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of
