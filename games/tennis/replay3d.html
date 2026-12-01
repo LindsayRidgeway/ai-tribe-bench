@@ -1374,11 +1374,21 @@ const STRIDE_OUT = 0.20;    // and seconds for it to shrink back into it at the 
 const WALK_IN = q.has("walkin") ? Math.max(0.05, parseFloat(q.get("walkin")) || 0.30) : 0.30;
 const WALK_OUT = q.has("walkout") ? Math.max(0.05, parseFloat(q.get("walkout")) || 0.35) : 0.35;
 const WALK_FADE = q.get("walkfade") !== "0";   // ?walkfade=0 draws the carried frame as a switch, for a before/after
-// The gait's offset towards the near foot, signed BY MEASUREMENT rather than by reasoning about bone rolls:
+// How fast a body may turn, in rad/s. Only a ceiling: `dy * 0.22` already turns anything under ~25 degrees a frame
+// faster than this, so it changes the 137 violent frames and nothing else. 5.0 is 180 degrees in 0.63s.
+const YAW_RATE = q.has("yawrate") ? Math.max(0.5, parseFloat(q.get("yawrate")) || 5.0) : 5.0;// The gait's offset towards the near foot, signed BY MEASUREMENT rather than by reasoning about bone rolls:
 // `?near=-1` flips it, and the two runs are the evidence (item 4b). It is a quarter cycle and not a half because
 // half a cycle is the other leg, which is the same as no offset at all with the phase reversed.
 const NEAR_LEAD = (q.has("near") ? Math.sign(parseFloat(q.get("near")) || 0) : 1) * Math.PI / 2;
 const NEAR_GATE = 0.15;     // a run less sideways than this has no near foot: it is straight ahead
+// ...AND THE NEAR FOOT IS REACHED, NOT SWITCHED. `near` is the quarter-cycle offset that starts the near leg at the
+// top of its swing (item 4b), and it was a Boolean chosen by a threshold on `lateral`, which is continuous. A run
+// whose lateral component drifts across 0.15 therefore stepped the gait phase by a quarter cycle in one frame:
+// measured 2026-11-27, Colette at T=241.19, `near` 1 -> 0 and `phase` 1.37 -> 0.15rad with `grow` at 0.84 — both
+// feet moved 0.7ft in the frame and the left toe rose 0.331ft (33ft/s), the worst toe frame in the film. The
+// offset now ramps from 0 to full across NEAR_FADE of `lateral`, so crossing the gate changes the gait by a little.
+const NEAR_FADE = q.has("nearfade") && Number.isFinite(parseFloat(q.get("nearfade")))
+  ? Math.max(0, parseFloat(q.get("nearfade"))) : 0.30;   // 0 restores the threshold, for a before/after
 /* HOW LONG THE BODY IS SQUARE TO THE NET (item 6). Not a preference: the founder's instruction of 2026-11-11 is
    that a body turns to the direction it is running, with three exceptions, and *striking* is one of them. The
    question this constant answers is WHEN striking starts. It used to start at the contact — `tl < 0.45`, where `tl`
@@ -1654,7 +1664,19 @@ function tick(now) {
     }
     if (rig.yaw === undefined || swapped) rig.yaw = yaw;
     let dy = ((yaw - rig.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    rig.yaw += dy * 0.22;
+    // A BODY TURNS AT A RATE, NOT AT A FRACTION OF ITS OWN REMAINING ANGLE PER FRAME. `dy * 0.22` is 22% of the
+    // way round per frame whatever a frame is: at 60fps that is a time constant of 0.07s, and when the target is
+    // 180 degrees away it takes the whole 0.22*pi = 0.691rad in ONE frame — 40 degrees in 16ms, 43rad/s, which is a
+    // pirouette on a stick. Measured on `records/item31-after`: 1171 frame-pairs turn the body more than 5.5 degrees
+    // in one 16ms frame (which is what 5rad/s allows) and 137 of them more than 23 degrees — 118 within a rally, 19
+    // at a boundary — and it is most of what is left of the 4.29ft racquet-head jump at the end of rally 30.
+    // The exponential is kept for every turn it can already make (anything under ~25 degrees a frame, i.e. all but
+    // those 137) and capped at a rate in rad/s, which is the only form that means the same thing at any frame rate.
+    // 5.0rad/s is 180 degrees in 0.63s: a person turning to face the net between points, not a pivot. What the cap
+    // does NOT catch is the change-of-ends reset below (`swapped` sets the yaw outright, because the body arrives at
+    // the other end already facing the net) — measured, those are the only two frames left over 5.5 degrees.
+    const stepCap = YAW_RATE * dt;
+    rig.yaw += Math.max(-stepCap, Math.min(stepCap, dy * 0.22));
     rig.root.rotation.y = rig.yaw;
 
     // one cycle of the gait is two steps, and a step is about 0.42 of the figure's own height
@@ -1681,7 +1703,9 @@ function tick(now) {
     // 2026-11-25 with `?probe=131.76&who=Dmitri`: phase 4.93 -> 3.62 and both toes fell 0.6ft in that frame, with
     // `grow` still at 0.97 — the stride was fine and the OFFSET was collapsing.
     const lateral = lastDir ? (lastDir[0] * Math.cos(rig.yaw) - lastDir[1] * Math.sin(rig.yaw)) : 0;
-    const near = Math.abs(lateral) > NEAR_GATE ? Math.sign(lateral) : 0;
+    const nearAmt = NEAR_FADE > 0 ? Math.max(0, Math.min(1, (Math.abs(lateral) - NEAR_GATE) / NEAR_FADE))
+      : (Math.abs(lateral) > NEAR_GATE ? 1 : 0);
+    const near = Math.sign(lateral) * nearAmt;
     // AND THE PHASE COUNTS FROM THE START OF THIS MOVE, not from the start of the film. `travelled` is cumulative,
     // so at the beginning of a run the gait was wherever the last walk left it — a leftover that swamps a quarter
     // cycle of offset. Measured 2026-11-25, same film and same metric, offset applied on top of the cumulative
@@ -2514,6 +2538,14 @@ if (q.has("sweep")) window.__sweep = () => {
       // the previous strike's, wearing this shot's name. A still at `?t=217.486` did exactly that: the printed
       // striker was Colette, whose 43rd shot had ended. 1 means the row is what it claims.
       shotAt(T) === s ? 1 : 0]));
+    // AND HOW SQUARE THE STRIKER IS TO THE NET AT THAT CONTACT. The yaw is rate-limited, so any ceiling on it can
+    // buy smoothness at the price of a body still turning when it strikes — which would be a worse defect than the
+    // pirouette it replaced and would not show up in the head-to-ball number. Degrees off the net's own yaw.
+    if (r) {
+      const ny = northIn(s, s.sh.player) ? Math.PI / 2 : -Math.PI / 2;
+      const off = Math.abs(((rigs[pl.body].root.rotation.y - ny + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      console.log("debug square", JSON.stringify([s.sh.n, s.sh.player, +(off * 180 / Math.PI).toFixed(1)]));
+    }
   }
   T = keep;
   playing = was;

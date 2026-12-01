@@ -506,6 +506,26 @@ def main(argv):
           f" median {sorted(abs(w['errn0']) for w in rows6)[len(rows6) // 2]:.1f}deg,"
           f" over 5deg on {sum(1 for w in rows6 if abs(w['errn0']) > 5)} of {len(rows6)},"
           f" over 20deg on {sum(1 for w in rows6 if abs(w['errn0']) > 20)}")
+    # ...and the same question at the contact ITSELF, which the grid cannot answer: `errn0` is the nearest 0.01s
+    # row to the strike, and a body turning at 5rad/s moves 2.9deg in 0.01s, which is the same size as the -2deg the
+    # grid reports. `debug square` is ticked at exactly `start + tossDur`. This is the number that proves a ceiling
+    # on the turn has not left the body still turning when it strikes.
+    sq = []
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if "debug square " not in line:
+                continue
+            i = line.index("debug square ") + len("debug square ")
+            j = line.find("]", i)
+            if j > 0:
+                try:
+                    sq.append(json.loads(line[i:j + 1]))
+                except json.JSONDecodeError:
+                    pass
+    if sq:
+        offs = sorted(x[2] for x in sq)
+        print(f"  at the contact itself (`debug square`, {len(sq)} of them): worst {offs[-1]:.1f}deg,"
+              f" median {offs[len(offs) // 2]:.1f}deg, over 5deg on {sum(1 for x in offs if x > 5)}")
     print(f"  on the {len(moved)} shots that end in a recovery of more than 1ft: over 20deg off the middle 1.2s later"
           f" on {sum(1 for w in moved if abs(w['err12']) > 20)} of them,"
           f" worst {max(abs(w['err12']) for w in moved):.0f}deg"

@@ -1449,6 +1449,53 @@ the same class of defect as the 0.5ft threshold calibrated for another grid — 
 constant only at one tick rate — and it is the next item, not this one: the yaw feeds `reachTo`'s lateral axes and
 therefore every contact, so it cannot be moved without re-measuring all 108.
 
+### a body turns at a rate, and the near foot is reached rather than switched (DONE 2026-12-01)
+
+The carry fix left one number behind: between points the racquet head still moved 4.29ft in a frame, and the frame
+was up at the shoulder on both sides of the cut. What was moving was **the body**. `rig.yaw += dy * 0.22` is 22% of
+the way round per frame whatever a frame is, so when the target is 180 degrees away it takes 0.22*pi = 0.691rad in
+ONE frame — 40 degrees in 16ms, 43rad/s. Measured on `records/item31-after`: **1171 frame-pairs turn the body more
+than 5.5 degrees in one 16ms frame** (5.5 degrees is what 5rad/s allows) and **137 of them more than 23 degrees**,
+118 within a rally and 19 at a boundary.
+
+The fix is a ceiling in rad/s, `YAW_RATE` = 5.0 (= 180 degrees in 0.63s), applied to the same exponential: every
+turn the old form could already make — anything under about 23 degrees a frame, i.e. all but those 137 — is
+unchanged to the last digit, and only the violent ones are held. `?yawrate=100` restores the old form on the same
+build. The price this could have paid is a body still turning when it strikes, so the reader now measures that too,
+at the contact itself (`debug square`, ticked at `start + tossDur`) rather than at the nearest 0.01s row: **worst
+0.9 degrees off square, median 0.1**, identical before and after.
+
+**And the cap exposed the next switch, which had been there all along.** With the turn slowed, the worst toe frame in
+the film went from 0.239 to **0.331ft** (33ft/s) at T=241.19. It is not a yaw artefact: it is `near`, the quarter-
+cycle offset that starts the near leg at the top of its swing (item 4b), chosen by a THRESHOLD on `lateral` — which
+is continuous. A run whose lateral component drifts across `NEAR_GATE` therefore stepped the gait phase by a quarter
+cycle in one frame. Measured with `?probe=241.15&who=Colette`: `near` 1 -> 0 and **`phase` 1.37 -> 0.15rad** at
+`grow` 0.84, both feet moving 0.7ft in the frame. The offset now ramps from 0 to full across `NEAR_FADE` = 0.30 of
+`lateral`, so crossing the gate changes the gait by a little. `?nearfade=0` restores the threshold — and note that
+the first attempt at that switch did nothing at all, because `parseFloat("0") || 0.30` is 0.30.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before (`?yawrate=100`, `?nearfade=0`) | now |
+|---|---|---|
+| frame-pairs turning the body >5.5deg in one frame | **1171** | **2** (both the change-of-ends reset) |
+| the racquet head between points: max / p90 / median | 4.290 / 2.860 / 1.613ft | **3.606 / 2.838 / 1.649ft** |
+| ...over 1ft / over 0.5ft | 44 / 54 | 46 / 51 |
+| the racquet head within a rally: max | 2.976ft | **2.665ft** |
+| striker's off-square at the contact: worst / median | 0.9 / 0.1deg | **0.9 / 0.1deg** |
+| the toe's worst one-frame rise, Colette / Gwen | **0.331 / 0.373ft** (33 / 37ft/s) | **0.235 / 0.230ft** (23.5 / 23.0) |
+| frames over 10ft/s of toe | 108 / 124 | **94 / 97** |
+| item 2b | 0.25ft = 25.3ft/s, 2 and 6 frames | identical |
+| the 108 contacts, at the contact | 0.07 / 0.33 / 0.56ft | **identical** |
+| item 4b: the near foot first | 17 of 28 | **17 of 28** |
+| item 12: the frame crossing the body's line | 77 / 97 / 73 / 105 | **identical** |
+
+Both changes are ceilings and ramps on things that were already continuous elsewhere: nothing outside the two
+hundred or so frames they were written for moved, which is the only reason to trust them.
+
+**What is left at those two frames, and it is a clean item.** The `swapped` reset (`rig.yaw === undefined || swapped`
+-> `rig.yaw = yaw`) sets the facing outright, and it fires mid-segment during a hold — T=67.14, Colette 35 degrees;
+T=134.40, Gwen 77 degrees — where the camera does NOT cut. Two frames in the whole film, and both need the
+change-of-ends machinery looked at rather than a limiter loosened.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of

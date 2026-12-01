@@ -11097,6 +11097,50 @@ class TestACarriedFrameIsPutAwayOnTheClock(unittest.TestCase):
         self.assertIn("held to rel 29.65", self.page)
 
 
+class TestABodyTurnsAtARateAndReachesItsNearFoot(unittest.TestCase):
+    """2026-12-01. `rig.yaw += dy * 0.22` is 22% of the way round per frame whatever a frame is, so a 180-degree turn
+    took 0.22*pi = 0.691rad in ONE frame. Measured on `records/item31-after`: 1171 frame-pairs turn the body more
+    than 5.5 degrees in one 16ms frame, 137 of them more than 23. And slowing it exposed a second switch: `near` was
+    a threshold on continuous `lateral`, so crossing it stepped the gait phase by a quarter cycle — the toe's worst
+    frame in the film, 0.331ft (33ft/s) at T=241.19."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.reader = (REPO / "lab" / "tennis_sweep.py").read_text(encoding="utf-8")
+
+    def test_the_turn_is_capped_in_radians_per_second_and_not_per_frame(self):
+        self.assertIn("const stepCap = YAW_RATE * dt;", self.page)
+        self.assertIn("rig.yaw += Math.max(-stepCap, Math.min(stepCap, dy * 0.22));", self.page)
+        self.assertNotIn("rig.yaw += dy * 0.22;", self.page,
+                         "the yaw is back on a fraction per frame, so its speed depends on the frame rate")
+        self.assertIn('const YAW_RATE = q.has("yawrate")', self.page)
+        self.assertIn("180 degrees in 0.63s", self.page)
+
+    def test_the_near_foot_is_reached_and_not_switched(self):
+        self.assertIn("const nearAmt = NEAR_FADE > 0 ? Math.max(0, Math.min(1, (Math.abs(lateral) - NEAR_GATE) "
+                      "/ NEAR_FADE))", self.page)
+        self.assertIn("const near = Math.sign(lateral) * nearAmt;", self.page)
+        self.assertNotIn("const near = Math.abs(lateral) > NEAR_GATE ? Math.sign(lateral) : 0;", self.page,
+                         "the near-foot offset is switched by a threshold again, so it steps the phase in one frame")
+        self.assertIn("phase` 1.37 -> 0.15rad", self.page)
+
+    def test_zero_means_zero_on_the_switch_that_prices_it(self):
+        # parseFloat("0") || 0.30 is 0.30, so the first version of `?nearfade=0` quietly measured the fix against
+        # itself and reported "identical" — which is how a dormant instrument reads.
+        self.assertIn("Number.isFinite(parseFloat(q.get(\"nearfade\")))", self.page)
+        self.assertIn('q.has("yawrate")', self.page)
+
+    def test_the_price_of_a_ceiling_is_measured_at_the_contact_itself(self):
+        # a slower turn could leave the body still turning when it strikes, which is worse than the pirouette
+        self.assertIn('console.log("debug square",', self.page)
+        self.assertIn("shotAt(T) === s ? 1 : 0]));", self.page, "the contact row's own-segment flag was removed")
+        self.assertIn("at the contact itself", self.reader)
+
+    def test_the_numbers_are_written_down(self):
+        for piece in ("1171 frame-pairs", "137 of them more than 23 degrees", "0.331ft", "the only two frames left"):
+            self.assertIn(piece, self.page, f"{piece!r} is not in the page's own account")
+
+
 if __name__ == "__main__":
     leftovers = debris()
     if leftovers:
