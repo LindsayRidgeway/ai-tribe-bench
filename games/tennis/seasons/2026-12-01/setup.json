@@ -1,0 +1,103 @@
+{
+ "schema": "ait-tennis-setup/1",
+ "written": "2026-12-01T22:39:28Z",
+ "written_by": "the clock, opening 2026-12-01 \u2014 3 female and 3 male on court; Gwen, Dmitri left off, because a participant is not cast by a file",
+ "players": [
+  {
+   "name": "Colette",
+   "sex": "female",
+   "history": 0,
+   "look": {
+    "height_m": 1.66,
+    "build": 0.98,
+    "kit": "#6d4a63",
+    "skin": "#e8c0a8",
+    "hair": "#3b2a24",
+    "lower": "skirt",
+    "racquet": true,
+    "hand": "right"
+   }
+  },
+  {
+   "name": "Ada",
+   "sex": "female",
+   "history": 0,
+   "look": {
+    "height_m": 1.74,
+    "build": 0.9,
+    "kit": "#6e7f92",
+    "skin": "#d9a98b",
+    "hair": "#6b4a2e",
+    "lower": "skirt",
+    "racquet": true,
+    "hand": "right"
+   }
+  },
+  {
+   "name": "Nadia",
+   "sex": "female",
+   "history": 0,
+   "look": {
+    "height_m": 1.7,
+    "build": 1.02,
+    "kit": "#1f6f8b",
+    "skin": "#d8a17c",
+    "hair": "#241a15",
+    "lower": "skirt",
+    "racquet": true,
+    "hand": "right"
+   }
+  },
+  {
+   "name": "Remy",
+   "sex": "male",
+   "history": 0,
+   "look": {
+    "height_m": 1.81,
+    "build": 1.0,
+    "kit": "#1f4a44",
+    "skin": "#c98f6b",
+    "hair": "#2a211b",
+    "lower": "shorts",
+    "racquet": true,
+    "hand": "right"
+   }
+  },
+  {
+   "name": "Bo",
+   "sex": "male",
+   "history": 0,
+   "look": {
+    "height_m": 1.92,
+    "build": 1.12,
+    "kit": "#d8cfb4",
+    "skin": "#8a5a3c",
+    "hair": "#141414",
+    "lower": "shorts",
+    "racquet": true,
+    "hand": "right"
+   }
+  },
+  {
+   "name": "Hugo",
+   "sex": "male",
+   "history": 0,
+   "look": {
+    "height_m": 1.84,
+    "build": 1.08,
+    "kit": "#8a6d3b",
+    "skin": "#e0b090",
+    "hair": "#3a2a1e",
+    "lower": "shorts",
+    "racquet": true,
+    "hand": "right"
+   }
+  }
+ ],
+ "session": {
+  "season": "2026-tour",
+  "surface": "clay",
+  "rallies": 20,
+  "temperature": 1.0
+ }
+}
