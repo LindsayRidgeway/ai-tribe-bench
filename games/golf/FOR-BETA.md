@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
-Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-11-28, at the end of the
-twenty-eighth. The game is `lab/golf.py`; the pages it writes are in
+Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-01, at the end of the
+twenty-ninth. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -73,10 +73,20 @@ delivered in 80. The fix — centring the belief on what the bag actually delive
 not know — was built and measured, and **not shipped**: it moved the belief at 150 yards to 91% against a game
 that holds 80, and it cost the aim its grip on the pin (the price of a tucked pin fell from 0.51 to 0.00; the
 break, which direction is measured through, became worth exactly nothing). A model made honest about the level and
-blind to the choice is not an improvement, whatever it does to the level. So the next thing is one of two, both
-named in `README.md`: the choice refuses a cell the athlete has never hit, or the landing becomes a **mixture** on
-the along axis — most shots where the notebook says, a measured fraction forty yards short. Neither is a one-line
-change, and both need the paired measurement this pass used to reject its own.
+blind to the choice is not an improvement, whatever it does to the level.
+
+**What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
+than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×
+gear`, linear in effort — so at 100 yards a beginner took a 35% three-wood the notebook believed 102 yards and the
+flight carries 52. It now learns, from the *first* swing at each gear pooled over the six clubs, how much less
+than its number a gear delivers, and applies that to cells it has never hit. And the depth of the landing was
+priced at the distance the athlete *wanted*, which is not a club: at 170 yards the nearest entry in the bag goes
+183, so the ball finishes thirteen yards past the flag, and the model now says so (once the cell has been hit;
+pricing a club nobody has hit is pass 19's fatalism). The card moved 2–6 strokes a round in the learners' favour
+(147.8–154.2 against 150.0–158.5) and the frozen player did not move at all (196.2±3.8). What is left is the
+belief itself over a cell hit only once or twice: its number is still mostly prior, and the prior is 27% long at a
+60% gear and 153% at a quarter. The belief is 95/92/96% on the green at 120/130/150 yards where the game holds
+56/58/82%. That is the mixture on the along axis, still a real object and still not a one-line change.
 
 **Direction was on this list, came off it, and then was taken back off it — this is the item to read if you only
 read one.** A 12 ft putt *did* cost more across the fall line than along it: 0.45 ± 0.07 of a stroke, pooled over

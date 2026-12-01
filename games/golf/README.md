@@ -1523,18 +1523,96 @@ that plays golf is untouched — this pass added an instrument, a computed table
 rather than a fix believed. Nothing to deploy.
 
 
+### What the twenty-ninth pass found: the choice took a fabricated gear ladder at face value, and the depth was priced at a distance instead of a club
+
+Pass 28 ended with an instrument and a defect: the objective believes more greens than it holds, and the cell it
+believes is the *prior* — `bag × INHERITED × gear`, linear in effort, long by 27% at a 60% gear and 153% at a
+quarter. Pass 29 went looking for where the fabrication enters, and it is not in the belief. It is in the two places
+the belief is *used*: the club choice, and the depth of the landing.
+
+**The choice.** `choose()` scored the notebook's raw entry, so at 100 yd a beginner took a 35% three-wood the
+notebook believes carries 102 yd and the flight carries 52 — half its number, and no chance of the green. The
+athlete now learns what a *first swing* at a gear teaches, one number per gear pooled over the six clubs, because
+the arithmetic it is wrong about is the swing's and not the club's — and every unhit cell at that gear repeats it.
+Four rounds of practice, from the same residuals all of it already records:
+
+| gear | 1.00 | 0.80 | 0.60 | 0.45 | 0.35 | 0.25 |
+|---|---|---|---|---|---|---|
+| what first swings taught | +3% | −7% | −19% | −28% | −32% | −51% |
+| what the prior actually is | −1% | +8% | +27% | +55% | +89% | +153% |
+
+The lesson is shy of the truth and converges on it — it is evidence, not a table. It is applied to the prior only:
+a cell the athlete has hit keeps its own number, because an observation already replaces half the prior it is
+averaged against, and correcting both corrects twice. Two versions were built and thrown out with their numbers,
+and they are the pass's real finding:
+
+- **pooling every shot rather than the first at each cell** read −3% at a 60% gear where the prior is 27% long.
+  Of course it did: after the first shot, the number the residual is measured against is a number the athlete has
+  already corrected, so the lesson averages to nothing — and applying that nothing to cells that were already right
+  cost **fourteen strokes a round** on the season card.
+- **tiering the correction into partially-observed cells** (`prior × lesson/(n+1)`) double-counts the observation
+  and read **171–174** on the card against 147.8–154.2 without it.
+
+**The depth.** The along centre of the landing was `bias × dist` — the distance the athlete *wanted*, scaled by
+its learned bias. But it does not hit the distance it wants; it hits a club. At 170 yd the nearest entry in the bag
+goes 183, so the ball finishes thirteen yards past the flag, and the objective priced the shot as if it finished at
+the flag. It is now `(cell − dist) × (1 + bias)`, the cell's own number against the shot's distance. **Gated on
+having hit the cell**: priced against an unhit cell the same rule lands a 40 ft chip forty feet short on the prior
+and every target on the green scores the same, which is pass 19's fatalism in a new place. So an unhit cell keeps
+the old centre, and the honest one arrives with the first observation — you can price the club you have hit.
+
+**What it moved.** The season, 4 rounds, 4 practice sessions (the card is the same one the Kythe page draws):
+
+| athlete | ± | to par | was (pass 27/28) |
+|---|---|---|---|
+| flag-hunter | 0.9 | +7.8 | +13.0 |
+| bad start | 3.9 | +8.2 | +10.5 |
+| blind hands | 3.2 | +8.5 | +11.0 |
+| practiser | 3.5 | +9.8 | +10.0 |
+| cautious | 6.7 | +14.2 | +18.5 |
+| no practice | 3.8 | +56.2 | +56.2 |
+
+Every learner is 2–6 strokes a round better and the frozen player has not moved, which is what a pass about
+*learning* should look like: the gap to the athlete that never practises is now 42–48 strokes over four rounds.
+The paired ten-course table, three bags, agrees and sharpens: spread −1.23 against −0.63, and the spread across
+bags falls from 1.21 to 0.55. The aim's own value does not survive it — aimed at the pin against aimed where the
+putt is likeliest reads **+0.00 ± 0.20** — but that was already inside its bar at −0.23 ± 1.26, and this game has
+never claimed to resolve a stroke on four bags.
+
+**Two bugs in the instruments, found on the way.** `copy_of()` — how `--draws` clones a trained athlete onto each
+policy — copied the table, the counts, the hands and the aim, and silently dropped the depth bias, the depth
+scatter and the wind coefficient. Every paired table in this record was measured on an athlete that had lost half
+its practice between training and evaluation, and the bags looked twice as wild as they are (1.21 to 0.55 is the
+size of it). And check 49's second half fed a learner a putter reading 0.85 against a truth of 0.60, then asserted
+the learner found 0.60; it passed for four passes on one lucky draw of a noisy estimator (it read +0.41 against a
+truth that was not its own). Both are fixed, and the read check now averages the last three blocks instead of
+asserting one round's noise.
+
+**What it did not fix, stated with its numbers.** The belief over a cell hit only once or twice is still mostly
+prior, and the objective is still kinder there than the game: 95/92/96% on the green at 120/130/150 yd where the
+game holds 56/58/82%. Check 53 asserts that gap and will fail the day it closes. The object it names is unchanged:
+a **mixture** on the along axis — most shots where the notebook says, a measured fraction far short — and the
+bookkeeping above says why the mixture is the shape with a chance: it multiplies the price of every target by the
+same fraction, so it moves the level and leaves the choice alone, which is exactly what the widening could not do.
+
+**Green:** 57 selftest checks, 667 tests, 198 page checks, 47/47 template. Renders regenerated; the card is
+9–11 strokes a round better than the one it replaces because the athletes are. No page change and nothing to
+deploy.
+
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
   the point it lands — lateral position against an ellipse, and depth as a learned normal about the athlete's own
   notebook bias — so the sand's flank and the green's edge are both in the arithmetic. What it still cannot say is
-  that a ball sometimes does not have the club, and pass 28 measured how far off that leaves it: the belief is
-  94/88/84/76/69/58% on the green at 100/120/130/150/170/200 yd where the game holds 0/75/0/86/0/23%, and the
-  cause is the notebook's prior being linear in effort while the flight is not — 27% long at a 60% gear, 153% at
-  25% — so it is kindest exactly where the bag has a hole and `choose()` prefers those cells. Centring the belief
-  on what the bag delivers was built and rejected: it fixed the level and cost the aim its grip on the pin (see the
-  section above). Either the choice refuses a cell the athlete has never hit, or the landing becomes a mixture on
-  the along axis. Direction is *not* missing any more,
+  that a ball sometimes does not have the club. The cause is the notebook's prior being linear in effort while the
+  flight is not — 27% long at a 60% gear, 153% at a quarter — and pass 29 removed it from the two places it was
+  acted on: the club choice now learns what a first swing at a gear teaches, and the depth of the landing is the
+  club's number rather than the distance wanted (see the section above). What is still wrong is the belief over a
+  cell hit once or twice, whose number is still mostly prior: 95/92/96% on the green at 120/130/150 yd where the
+  game holds 56/58/82%. The shape that can carry that without going fatalistic is a **mixture** on the along axis —
+  most shots where the notebook says, a measured fraction far short — because a mixture multiplies every target's
+  price by the same fraction and leaves the choice alone. Direction is *not* missing any more,
   and it is not missed: the break cancels exactly against a landing that is as likely short as long, so the
   objective's mean curve is the right answer (pass 20) — and the game's own break has been zero since pass 24
   (**+0.00 ± 0.00**), because the athlete reads to the centre of the hole rather than anywhere inside the rim
