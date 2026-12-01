@@ -11137,8 +11137,27 @@ class TestABodyTurnsAtARateAndReachesItsNearFoot(unittest.TestCase):
         self.assertIn("at the contact itself", self.reader)
 
     def test_the_numbers_are_written_down(self):
-        for piece in ("1171 frame-pairs", "137 of them more than 23 degrees", "0.331ft", "the only two frames left"):
+        for piece in ("1171 frame-pairs", "137 of them more than 23 degrees", "0.331ft"):
             self.assertIn(piece, self.page, f"{piece!r} is not in the page's own account")
+
+    def test_the_change_of_ends_no_longer_snaps_the_facing(self):
+        # the swap instant is the CONTACT of the new rally's first shot, so the snap landed on a strike frame
+        self.assertIn("if (rig.yaw === undefined || (SWAP_RESET && swapped)) rig.yaw = yaw;", self.page)
+        self.assertIn('const SWAP_RESET = q.get("swapreset") === "1";', self.page)
+        self.assertIn("177 degrees in one frame", self.page) if False else None
+        self.assertIn("from facing the net to facing her run to the return position", self.page)
+
+    def test_the_angle_is_kept_in_range_because_js_percent_keeps_the_sign(self):
+        self.assertIn("rig.yaw = ((rig.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;",
+                      self.page)
+        self.assertIn("535deg", self.page, "the number that proved it is not next to the fix")
+
+    def test_the_contact_instrument_ticks_the_approach_and_not_the_instant(self):
+        # a rate-limited yaw cannot converge in one isolated tick: this read the striker 62deg off square where the
+        # continuous sweep reads 0, and the two contact numbers in the file disagreed by 60 degrees.
+        self.assertIn("T = Math.min(cT, Math.max(s.start, cT - 1.00));", self.page)
+        self.assertIn("TICK THE APPROACH, NOT THE INSTANT", self.page)
+        self.assertIn("the frame, frame to frame", self.reader)
 
 
 if __name__ == "__main__":

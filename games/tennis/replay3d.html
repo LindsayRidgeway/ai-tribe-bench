@@ -1376,7 +1376,8 @@ const WALK_OUT = q.has("walkout") ? Math.max(0.05, parseFloat(q.get("walkout")) 
 const WALK_FADE = q.get("walkfade") !== "0";   // ?walkfade=0 draws the carried frame as a switch, for a before/after
 // How fast a body may turn, in rad/s. Only a ceiling: `dy * 0.22` already turns anything under ~25 degrees a frame
 // faster than this, so it changes the 137 violent frames and nothing else. 5.0 is 180 degrees in 0.63s.
-const YAW_RATE = q.has("yawrate") ? Math.max(0.5, parseFloat(q.get("yawrate")) || 5.0) : 5.0;// The gait's offset towards the near foot, signed BY MEASUREMENT rather than by reasoning about bone rolls:
+const YAW_RATE = q.has("yawrate") ? Math.max(0.5, parseFloat(q.get("yawrate")) || 5.0) : 5.0;
+const SWAP_RESET = q.get("swapreset") === "1";   // ?swapreset=1 restores the one-frame change-of-ends snap// The gait's offset towards the near foot, signed BY MEASUREMENT rather than by reasoning about bone rolls:
 // `?near=-1` flips it, and the two runs are the evidence (item 4b). It is a quarter cycle and not a half because
 // half a cycle is the other leg, which is the same as no offset at all with the phase reversed.
 const NEAR_LEAD = (q.has("near") ? Math.sign(parseFloat(q.get("near")) || 0) : 1) * Math.PI / 2;
@@ -1651,8 +1652,16 @@ function tick(now) {
                           Math.abs(pos[0] - (at ? 0 : LEN)) < 12.0;
       if (!(along < -0.5 && onTheMiddle)) yaw = Math.atan2(dir[0], dir[1]);
     }
-    // A change of ends is a cut, not a walk: the body arrives at the other end already facing the net, because
-    // the alternative is watching a player pirouette for a fifth of a second at the start of the next point.
+    // A CHANGE OF ENDS IS NOT A CUT IN THE FACING (2026-12-01). The body used to be snapped to its new target on
+    // the frame the swap fell — `if (rig.yaw === undefined || swapped) rig.yaw = yaw` — on the argument that the
+    // alternative is a pirouette at the start of the next point. Two things were wrong with that. The instant is the
+    // CONTACT of the new rally's first shot (SWAP is pushed with the same `t` that becomes CONTACT below), so on a
+    // serve the snap landed 0.84s into the segment, at the strike; and it was 77 degrees in one frame — measured
+    // T=134.40, Gwen, from facing the net to facing her run to the return position, which is the last two frames in
+    // the film that turn faster than the rate cap allows apart from a second one at T=67.14. A change of ends is a
+    // walk of thirteen seconds, and a person who has just arrived turns round over a quarter second of it: the cap
+    // below does exactly that, and it needs no exception. `swapped` is still returned because it is the record of
+    // the instant, and it is no longer a licence to skip the turn.
     // Walking past somebody at a change of ends, a player looks at them: the turn comes in when they are close
     // and goes out again once they are past, and it is a turn of the whole body because the head bone's own axis
     // for a face-turn is the bone's length, which cannot be aimed without knowing the export's roll.
@@ -1662,7 +1671,7 @@ function tick(now) {
       // was still tracking the other player three yards after they had gone by.
       if (Math.hypot(ox, oz) < 18 && Math.abs(dpass) < 2.2) yaw = Math.atan2(ox, oz);
     }
-    if (rig.yaw === undefined || swapped) rig.yaw = yaw;
+    if (rig.yaw === undefined || (SWAP_RESET && swapped)) rig.yaw = yaw;   // `?swapreset=1` draws the old snap
     let dy = ((yaw - rig.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     // A BODY TURNS AT A RATE, NOT AT A FRACTION OF ITS OWN REMAINING ANGLE PER FRAME. `dy * 0.22` is 22% of the
     // way round per frame whatever a frame is: at 60fps that is a time constant of 0.07s, and when the target is
@@ -1672,11 +1681,18 @@ function tick(now) {
     // at a boundary — and it is most of what is left of the 4.29ft racquet-head jump at the end of rally 30.
     // The exponential is kept for every turn it can already make (anything under ~25 degrees a frame, i.e. all but
     // those 137) and capped at a rate in rad/s, which is the only form that means the same thing at any frame rate.
-    // 5.0rad/s is 180 degrees in 0.63s: a person turning to face the net between points, not a pivot. What the cap
-    // does NOT catch is the change-of-ends reset below (`swapped` sets the yaw outright, because the body arrives at
-    // the other end already facing the net) — measured, those are the only two frames left over 5.5 degrees.
+    // 5.0rad/s is 180 degrees in 0.63s: a person turning to face the net between points, not a pivot. With the
+    // change-of-ends snap gone (see above) there is now NO frame in the film that turns faster than this, and the
+    // two that used to — 35 and 77 degrees — moved the frame by 1.52 and 3.40ft; they move it 0.36 and 0.30ft now.
     const stepCap = YAW_RATE * dt;
     rig.yaw += Math.max(-stepCap, Math.min(stepCap, dy * 0.22));
+    // AND IT IS KEPT IN (-pi, pi]. An angle that adds up without bound is a number that eventually loses precision
+    // and, until then, quietly breaks every `((a - b + 3pi) % 2pi) - pi` in the file — JavaScript's `%` keeps the
+    // sign of the left operand, so a yaw that has wound past -3pi reads as a difference of hundreds of degrees. The
+    // change-of-ends reset used to do this normalising by accident, and it is the one thing that reset was doing
+    // that had to be kept: measured the frame it was removed, the striker's off-square at the contact went from
+    // 0.9deg to 535deg without a single body moving.
+    rig.yaw = ((rig.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     rig.root.rotation.y = rig.yaw;
 
     // one cycle of the gait is two steps, and a step is about 0.42 of the figure's own height
@@ -2516,7 +2532,21 @@ if (q.has("sweep")) window.__sweep = () => {
   // so a contact can no longer be attributed to whoever the reader's column map guessed.
   const keep = T;
   for (const s of SEG) {
-    T = s.start + (s.tossDur || 0);
+    const cT = s.start + (s.tossDur || 0);
+    // TICK THE APPROACH, NOT THE INSTANT. A single tick at the contact inherits whatever facing the previous tick
+    // left, and a body whose yaw is rate-limited can move only YAW_RATE*dt toward its own target in one frame — so
+    // this row read the striker 62 degrees off square where the CONTINUOUS sweep of the same film reads 0, and the
+    // two contact numbers in this file disagreed by 60 degrees because one of the instruments was ticking a film
+    // that does not exist. The last quarter second is now ticked the way the film ticks it, so the pose measured
+    // here is the pose the film draws. A full second, not a quarter: at 5rad/s a quarter second is only 71 degrees
+    // and eighteen of the 108 were still mid-turn. (Before the yaw was capped, `dy * 0.22` converged in a handful of
+    // isolated ticks by accident and hid this.)
+    T = Math.min(cT, Math.max(s.start, cT - 1.00));
+    while (T < cT - 1e-6) {
+      T = Math.min(cT, T + 0.016);
+      tick(T0 + 16);
+    }
+    T = cT;
     tick(T0 + 16);
     const pl = D.players.find(x => x.name === s.sh.player) || {};
     const r = rigs[pl.body];

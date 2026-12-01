@@ -1496,6 +1496,52 @@ hundred or so frames they were written for moved, which is the only reason to tr
 T=134.40, Gwen 77 degrees — where the camera does NOT cut. Two frames in the whole film, and both need the
 change-of-ends machinery looked at rather than a limiter loosened.
 
+### a change of ends is a walk, and the facing is not a cut (DONE 2026-12-01)
+
+With the rate cap in, two frames in the whole film still turned faster than it allows: **T=134.40, Gwen, 77 degrees in
+one frame**, and T=67.14, Colette, 35. Both were `if (rig.yaw === undefined || swapped) rig.yaw = yaw` — the
+change-of-ends reset, whose stated reason was that "the alternative is watching a player pirouette for a fifth of a
+second at the start of the next point".
+
+**The instant was wrong.** `SWAP[name]` is pushed with the same `t` that becomes `CONTACT[sh.rally + ":" + sh.n]`, so
+the reset fired on the CONTACT of the new rally's first shot — 0.84s into a serve's segment, at the strike, not at the
+arrival it was meant to cover. What it did at 134.40 was snap Gwen from facing the net to facing her run to the return
+position, in the frame she was struck at.
+
+**And the reset was never needed.** A change of ends is a thirteen-second walk, and a person who has arrived turns
+round over a quarter of a second of it. The cap does that on its own. `?swapreset=1` restores the snap for a
+before/after on the same film.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | `?swapreset=1` | now |
+|---|---|---|
+| frame-pairs turning the body >5.5deg in one frame | 2 (35 and 77 degrees) | **0** |
+| biggest turn in one frame | 1.352rad = 77deg = **85rad/s** | **0.080rad = 5deg = 5rad/s** |
+| the racquet head at T=134.40 (Gwen) | 3.40ft | **0.30ft** |
+| the racquet head at T=67.14 (Colette) | 1.52ft | **0.36ft** |
+| striker's off-square at the contact, worst / median | 0.0 / 0.0deg | 0.2 / 0.0deg |
+| the 108 contacts, at the contact | 0.07 / 0.33 / 0.56ft | **identical** |
+| the toe, item 2b, item 12 | — | **identical** |
+
+**Two instruments had to be repaired to see any of this, and both were broken in the same way.**
+
+1. **A number with no bound breaks every modulo around it.** The reset was also the only thing normalising `rig.yaw`,
+   and JavaScript's `%` keeps the sign of its left operand — so once the angle was allowed to wind past -3pi, every
+   `((a - b + 3pi) % 2pi) - pi` in the file read hundreds of degrees. Measured the frame the reset was removed: the
+   striker's off-square at the contact went from 0.9 to **535 degrees** without a single body moving. The yaw is now
+   kept in (-pi, pi] every frame, which is the one thing the reset was doing that had to be kept.
+2. **`debug square` was ticking a film that does not exist.** It ticked 108 ISOLATED instants, one per contact; a body
+   whose yaw is rate-limited can only move `YAW_RATE * dt` toward its target in one tick, so it measured whatever
+   facing the previous tick had left — 62 degrees median where the continuous sweep of the same film reads 0. It now
+   ticks the last full second of the approach before each contact, the way the film ticks, and the two instruments
+   agree: **0.0-0.2 degrees worst, 0.0 median**, against the grid's -2. (A quarter of a second was not enough: 5rad/s
+   is only 71 degrees, and eighteen of the 108 were still mid-turn.) Before the yaw was capped, `dy * 0.22` converged
+   in a handful of isolated ticks by accident and hid all of this.
+
+**And one instrument was added, because a switch that lands mid-segment has no shot boundary to appear on.** The
+reader now reports the racquet head's move between ALL consecutive frames: max **3.61ft** (Gwen, T=363.59), median
+**0.031ft**, 72 and 70 frames over 1ft. That 3.61ft is the next item, and it is not a turn — it is the held end-of-shot
+pose meeting the next segment's opening pose at a rally boundary, with no cross-fade between them.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of

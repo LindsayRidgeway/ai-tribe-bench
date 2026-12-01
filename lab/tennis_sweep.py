@@ -87,6 +87,18 @@ def heights(path):
     return out
 
 
+def head_world(row):
+    """A turn of the body is a move of everything on it: the head's body-frame offset rotated by the row's own yaw
+    and added to the row's own root. Returns None if the row has no head (an older log)."""
+    rel = row.get("rhv")
+    if rel is None:
+        return None
+    cy, sy = math.cos(row["yaw"]), math.sin(row["yaw"])
+    return (row["rx"] + rel[0] * cy + rel[2] * sy,
+            row["ry"] + rel[1],
+            row["rz"] - rel[0] * sy + rel[2] * cy)
+
+
 def contacts_at_the_contact(path):
     """`debug contact` rows: one per shot, ticked at exactly the contact clock. The right way to read `rq`.
 
@@ -172,6 +184,9 @@ def main(argv):
                                 "rl": p[3], "rr": p[4], "tl": p[6][0], "tr": p[6][1],
                                 # the frame's lateral offset in the body's own frame (9th field, 2026-11-27)
                                 "rh": (p[8][0] if len(p) > 8 and p[8] else None),
+                                # ...and the whole body-frame head, which is what a move of the frame needs
+                                "rhv": (p[8] if len(p) > 8 and p[8] else None), "ry": p[0],
+                                "rx": p[7][0], "rz": p[7][1],
                                 # which shot this row is in, and how far from its contact — the two numbers that
                                 # say whether a running player is carrying the frame or winding up to strike
                                 "n": r[1], "tlc": r[2]})
@@ -192,6 +207,34 @@ def main(argv):
         print(f"  {n:8s} {jumps[0][0]:6.2f}ft in {dt:.3f}s = {jumps[0][0] / dt:4.1f}ft/s at T={jumps[0][1]:7.2f}"
               f"   over 25ft/s: {len(fast)}"
               f"   next {[(round(d, 2), round(t, 2)) for d, t in jumps[1:4]]}")
+
+    # ---- the racquet head, frame to frame, ANYWHERE in the film
+    print("\n== the frame, frame to frame — the biggest one-frame move of the racquet head anywhere in the film ==")
+    print("   A sweep row carries the head in the BODY's frame (9th field), so turning it back into the court needs")
+    print("   that row's yaw: a body that turns reads as a head that moves, which is the right thing to measure — it")
+    print("   is what the eye sees. These are ALL consecutive frames, not just shot boundaries: a pose that is")
+    print("   switched mid-segment (a change of ends, a release) has no boundary to appear on.")
+    hd = {n: [] for n in names}
+    for k, seq in traj.items():
+        nm = names[k]
+        if nm not in hd:
+            continue
+        for a, b in zip(seq, seq[1:]):
+            if a.get("rh") is None or b.get("rh") is None:
+                continue
+            pa = head_world(a)
+            pb = head_world(b)
+            if pa and pb:
+                hd[nm].append((math.dist(pa, pb), b["T"]))
+    for n, js in hd.items():
+        if not js:
+            continue
+        js.sort(reverse=True)
+        ds = sorted(j for j, _ in js)
+        print(f"  {n:8s} max {ds[-1]:5.2f}ft at T={js[0][1]:7.2f}   median {ds[len(ds) // 2]:.3f}"
+              f"   over 1ft: {sum(1 for d in ds if d > 1)}   over 0.5ft: {sum(1 for d in ds if d > 0.5)}"
+              f"   of {len(ds)} frames")
+        print(f"           next {[(round(d, 2), round(t, 2)) for d, t in js[1:4]]}")
 
     # ---- the toe: the standing-to-stride switch
     print("\n== the toe — biggest one-frame rise of either toe ==")
