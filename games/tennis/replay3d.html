@@ -777,7 +777,8 @@ const _hp = new THREE.Vector3(), _shaft = new THREE.Vector3(), _n0 = new THREE.V
       _up = new THREE.Vector3(0, 1, 0), _face = new THREE.Vector3(), _sh0 = new THREE.Vector3();
 const _w0 = new THREE.Vector3(), _w1 = new THREE.Vector3(),
       _wX = new THREE.Vector3(), _wF = new THREE.Vector3();
-const _r0 = new THREE.Vector3(), _r1 = new THREE.Vector3(), _rDir = new THREE.Vector3();
+const _r0 = new THREE.Vector3(), _r1 = new THREE.Vector3(), _rDir = new THREE.Vector3(),
+      _r1b = new THREE.Vector3();
 /* TWO DIRECTIONS HAVE ONE ARC BETWEEN THEM; TWO ORIENTATIONS HALF A TURN APART HAVE TWO, AND THE CHOICE IS A
    coin toss. The walk's cross-fade used to hand the racquet over as a whole orientation — `rac0.q.slerp(tq,
    walkK)` — and a slerp between rotations near 180 degrees apart takes the arc whose sign the dot product
@@ -2435,13 +2436,51 @@ function tick(now) {
       // orientation to slerp, so no arc for a dot product's sign to choose.
       const was = CARRY_ARMS.map(n => (rig.bones[n] ? rig.bones[n].quaternion.clone() : null));
       const q0 = rig.racquet ? rig.racquet.quaternion.clone() : null;
+      // The hand and the shoulder the fade has to move between, captured BEFORE the carry poses the arm.
+      const handRB = rig.bones["handR"];
+      const hb0 = handRB ? handRB.getWorldPosition(new THREE.Vector3()) : null;
+      const shR = rig.bones["upperarmR"] ? rig.bones["upperarmR"].getWorldPosition(new THREE.Vector3()) : null;
       stroll(rig, new THREE.Vector3(at ? 1 : -1, 0, 0), phase);
+      if (q.has("armdebug")) {
+        // WHICH BONE'S BLEND FLIPS. A per-bone `slerp` between two poses with a dot near zero is the same coin toss
+        // as the racquet's was: the drawn hand is the product of four of them, so a single crossing anywhere in the
+        // chain pops the whole arm. Printed per bone, with the two HANDS a point blend would have used instead.
+        const hb1 = handRB ? handRB.getWorldPosition(new THREE.Vector3()) : null;
+        console.log("debug arm", JSON.stringify([pl.name, +T.toFixed(3), +walkK.toFixed(3),
+          CARRY_ARMS.map((n, i) => {
+            const b = rig.bones[n], t = b ? b.quaternion : null;
+            return (was[i] && t) ? +was[i].dot(t).toFixed(3) : null;
+          }),
+          hb0 ? hb0.toArray().map(v => +v.toFixed(2)) : null,
+          hb1 ? hb1.toArray().map(v => +v.toFixed(2)) : null,
+          (hb0 && hb1) ? +hb0.distanceTo(hb1).toFixed(3) : null,
+          (hb0 && shR) ? +hb0.distanceTo(shR).toFixed(3) : null,
+          (hb1 && shR) ? +hb1.distanceTo(shR).toFixed(3) : null, poseSrc]));
+      }
+      // THE RIGHT ARM IS MOVED AS A HAND, NOT AS FOUR ROTATIONS (2026-12-01 — MEASURED). `?armdebug` prints the dot
+      // between each bone's pose at the two ends of the fade, on all 32,057 walk frames: the left arm is the SAME
+      // pose at both ends (dot 1.000 on nine tenths of them), the right upper arm never passes 143 degrees, and the
+      // right FOREARM sits inside 0.25 of that dot — over 150 degrees — on **285** frames. A slerp there is not an
+      // interpolation: at 0.5 the forearm is ninety degrees from both poses, and the drawn hand pops. Measured at
+      // Gwen T=511.00, dot 0.358 -> 0.070, the hand `[2.76,4.94,11.92]` -> `[0.36,4.24,11.09]`, **2.58ft in one
+      // frame** with the shoulder moving 0.03ft. Two poses that far apart have no blend between them, so the right
+      // arm is blended as the thing the picture cares about — the HAND — and solved to it. Both ends are exact: at
+      // walkK 0 the target is the hand the branch's own `solveArm` put there (same pole), at 1 the carry's hand.
       CARRY_ARMS.forEach((n, i) => {
+        if (i < 2) return;                          // the right arm is handled below, as a hand
         const b = rig.bones[n];
         if (!was[i] || !b) return;
         const target = b.quaternion.clone();
         b.quaternion.copy(was[i]).slerp(target, walkK);
       });
+      if (hb0 && shR && handRB) {
+        _r0.subVectors(hb0, shR); _r1.subVectors(handRB.getWorldPosition(_r1b), shR);
+        const r0 = _r0.length(), r1 = _r1.length();
+        if (r0 > 0.10 && r1 > 0.10) {
+          aimDir(_r0.normalize(), _r1.normalize(), walkK, _rDir);
+          solveArm(rig, shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK), "R");
+        }
+      }
       // The butt now travels with the hand as the arm blend above actually left it, which is the hand in the
       // picture; the old code lerped the butt along a straight line between two hands the picture never showed.
       const hand = rig.bones["handR"];

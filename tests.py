@@ -11416,12 +11416,27 @@ class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
         self.assertIn("395 / 359", self.backlog)
         self.assertIn("the butt now follows the hand along the arc the arm actually swings", self.backlog)
 
-    def test_the_arm_fade_is_left_open_with_the_numbers_it_was_found_by(self):
-        # The same coin toss one link up: 24 one-frame hand moves over 1ft with the shoulder under 0.2ft.
+    def test_the_arm_fade_is_cured_as_a_hand_and_the_numbers_it_was_found_by_are_kept(self):
+        # The same coin toss one link up: 24 one-frame hand moves over 1ft with the shoulder under 0.2ft, and the
+        # forearm's two poses inside 0.25 of a dot on 285 frames — no blend exists between two poses that far apart.
         self.assertIn("24 of the film's 584 one-frame hand", self.backlog)
-        self.assertIn("moves over 1ft happen with the shoulder moving under 0.2ft", self.backlog)
+        self.assertIn("hand moves over 1ft happen with", self.backlog)
+        self.assertIn("the shoulder moving under 0.2ft", self.backlog)
         self.assertIn("2.58ft", self.backlog)
         self.assertIn("0.03ft", self.backlog)
+        self.assertIn("inside 0.25 of the dot (over 150deg) on **285** frames", self.backlog)
+        self.assertIn("**the film's biggest one-frame head move**", self.backlog)
+        self.assertIn("**1.67ft**", self.backlog)
+
+    def test_the_right_arm_is_solved_to_a_blended_hand_and_the_left_is_still_blended_bone_by_bone(self):
+        # i < 2 returns before the per-bone blend: the right arm is not slerped any more, it is solved.
+        self.assertIn("if (i < 2) return;                          // the right arm is handled below, as a hand",
+                      self.page)
+        self.assertIn("solveArm(rig, shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK), \"R\");",
+                      self.page)
+        self.assertIn("aimDir(_r0.normalize(), _r1.normalize(), walkK, _rDir);", self.page)
+        # the instrument that found it
+        self.assertIn('if (q.has("armdebug")) {', self.page)
 
 
 class TestTheAimRotatesAboutTheHandThatIsDrawn(unittest.TestCase):

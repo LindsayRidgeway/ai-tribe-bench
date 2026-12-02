@@ -1728,15 +1728,41 @@ The diff of the reader's whole output is **10 lines, all in the head section**. 
 that is the price, paid knowingly: the butt now follows the hand along the arc the arm actually swings, where before
 it took the chord. A shorter path that leaves the racquet 1.7ft from the hand is not the cheaper option.
 
-**What is left, restated.** The peak is now entirely the receiver: **3.37ft** at 285.72 and 3.02 at 426.48, aim a
-half-foot from the hand, arm 1.5-2.2ft short of its own target — the same item as before, and 23 of the remaining 50
-over-1ft frames. And one new finding, the same coin toss one link up the chain: **24 of the film's 584 one-frame hand
-moves over 1ft happen with the shoulder moving under 0.2ft**, which is an arm being blended between two poses a
-half-turn apart, not an arm swinging. Worst: Gwen at 511.00, hand `[2.76,4.94,11.92]` -> `[0.36,4.24,11.09]`
-(**2.58ft**) while the shoulder moved **0.03ft**; the racquet now follows that hand faithfully, so it is a 2.73ft
-head move and 13 of the remaining `noprep+walk` frames. The per-bone `slerp` in the arm fade is the same blade, and
-the same medicine is not obviously available — a chain of quaternions has no "direction" to blend — so the next
-candidate is to blend the arm's IK target rather than its joints.
+**The next thing the walk was hiding was the ARM.** With the racquet's handoff cured, the peak of the film moved to
+Gwen at 511.00 and it was not the racquet at all: **24 of the film's 584 one-frame hand moves over 1ft happen with
+the shoulder moving under 0.2ft**, which is an arm being blended between two poses half a turn apart rather than an
+arm swinging. Worst: the hand goes `[2.76,4.94,11.92]` -> `[0.36,4.24,11.09]` — **2.58ft in one frame** — while the
+shoulder moves **0.03ft**. `?armdebug` prints the dot between each bone's pose at the two ends of the fade, on all
+32,057 walk frames:
+
+| bone | dot, the two ends of the fade | |
+|---|---|---|
+| `upperarm.L`, `forearm.L` | **1.000** on nine tenths of the frames | the left arm is the same pose at both ends |
+| `upperarm.R` | min 0.284 (143deg), median 0.682 | far, and never degenerate |
+| **`forearm.R`** | min **0.011**; inside 0.25 of the dot (over 150deg) on **285** frames | no blend exists between two poses this far apart |
+
+A slerp there is not an interpolation: at walkK 0.5 the forearm is ninety degrees from both poses, and the drawn hand
+pops. **So the right arm is now moved as a HAND and solved to it** — the target blends about the shoulder (`aimDir`,
+which cannot collapse) from the hand the branch's own `solveArm` put there to the carry's hand — and both ends are
+still exact, because at walkK 0 the target is that same solved hand under the same pole. The left arm keeps the
+per-bone blend, and needs nothing else.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | at the start of the session | now |
+|---|---|---|
+| **the film's biggest one-frame head move** | **3.37ft** | **1.67ft** |
+| worst in `recv` | 3.37ft | **1.38ft** |
+| worst in `noprep+walk` | 2.84ft | **1.59ft** |
+| worst in `strike+walk` | 2.66ft | **0.95ft** |
+| frames over 1ft, whole film | 75 | **43** |
+| frames over 0.5ft, whole film | 732 | **639** |
+| butt-to-hand, worst of 112,428 frames | 1.72ft | **0.365ft** |
+| head to ball at the 108 contacts | 0.07 / 0.33 / 0.56ft | **identical** |
+| item 2b, item 4b, the toe, item 12's crossings, the toss, `debug square` | — | **byte identical** |
+
+**What is left is the striker, and it is the oldest item in this file.** Ten frames over 1ft in the `strike` branch
+and 356 over 0.5ft — untouched by any of today's three cures, and the same shape as everything else: the aim point
+and the drawn hand disagreeing on the frames where the arm cannot reach its target. That is item 5's spread and item
+16's remainder, and the head-to-ball median is already 0.07ft, so what is left there is fast rather than wrong.
 
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
