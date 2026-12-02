@@ -11424,7 +11424,7 @@ class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
         self.assertIn("0.03ft", self.backlog)
 
 
-class TestTheReceiverSwingIsAimedOnAStraightLineThroughTheHand(unittest.TestCase):
+class TestTheAimRotatesAboutTheHandThatIsDrawn(unittest.TestCase):
     """2026-12-01. The instrument for the last block of one-frame moves: `?recvdebug`. It prints the ball's aimed
     point, the hand target, the plan position, the DRAWN root, the run's destination, the shoulder and the three
     distances, on every receiver frame — and it says the aim is not short because the BALL is unreachable but
@@ -11438,8 +11438,9 @@ class TestTheReceiverSwingIsAimedOnAStraightLineThroughTheHand(unittest.TestCase
       | aim-to-hand gap at the flip                      | **0.147ft** at 285.71, **0.519** at 285.72 |
       | at 285.72, aim-to-hand                            | **0.147ft** (T=285.71) and then a 3.37ft head move |
 
-    NOT CURED. The cure this row names is a rotating aim about the drawn hand, and the numbers that must not move
-    when it is written are the contact gate (head-to-ball, median 0.08ft) and the 108 contacts (0.07 / 0.33 / 0.56)."""
+    CURED: the aim is now a DIRECTION that rotates about the hand that is drawn, from the direction the frame already
+    pointed to the direction to the ball. The peak of the recv branch fell 3.37 -> 1.37ft, frames over 0.5ft in it
+    292 -> 211, and the contact gate (head to ball 0.07 / 0.33 / 0.56ft over the 108 contacts) did not move."""
 
     def setUp(self):
         self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
@@ -11454,18 +11455,34 @@ class TestTheReceiverSwingIsAimedOnAStraightLineThroughTheHand(unittest.TestCase
         self.assertIn('(sh.run && sh.run.player === pl.name) ? [+sh.run.to[0].toFixed(2), +sh.run.to[1].toFixed(2)] : null,',
                       self.page)
 
-    def test_the_aim_is_still_a_point_lerp_and_the_entry_says_what_that_costs(self):
-        # Not a licence: the line `head.lerp(meet, thruK)` is the defect this item is named after, and it is still
-        # here. The entry has to say so plainly or the next reader will think the numbers above are old.
-        self.assertIn("head.lerp(meet, thruK);", self.page)
+    def test_the_aim_no_longer_slides_along_a_line_through_the_hand(self):
+        # `head.lerp(meet, thruK)` is the defect this item is named after: a point path from the take-back to the
+        # ball passes through the hand on every frame the arm is short, and the shaft's direction is read off the
+        # remainder. It is gone from the code, and the entry records what it cost while it was there.
+        self.assertNotIn("head.lerp(meet, thruK);", self.page, "the point-lerp that slides through the hand is back")
         self.assertIn("the hand is on that line", self.backlog)
         self.assertIn("0.147ft", self.backlog)
-        self.assertIn("NOT YET CURED", self.backlog)
 
-    def test_the_cure_that_is_named_is_a_rotation_about_the_drawn_hand(self):
-        self.assertIn("the aim ROTATES about the hand instead of sliding past it", self.backlog)
-        self.assertIn("measured\nfrom the hand that is DRAWN", self.backlog)
-        self.assertIn("aimDir", self.backlog, "the helper this cure reuses is not named")
+    def test_the_cure_is_a_rotation_about_the_hand_that_is_drawn(self):
+        self.assertIn("aimDir(_r0.normalize(), _r1.clone().normalize(), thruK, _rDir);", self.page)
+        # the rotation starts from the pre-swing POSE's own direction, not from a mixture of a pre-swing aim point
+        # and a struck hand
+        self.assertIn("const readyDir = head.clone().sub(hand).normalize();", self.page)
+        self.assertIn("_r0.copy(readyDir);", self.page)
+        # and it runs after the arm is solved, because placeRacquet reads `aim - drawnHand`
+        self.assertLess(self.page.index("solveArm(rig, hand, lead);"),
+                        self.page.index("aimDir(_r0.normalize(), _r1.clone().normalize(), thruK, _rDir);"),
+                        "the aim is rotated from a hand that is not the drawn one")
+        self.assertIn("getWorldPosition(new THREE.Vector3()) : null;\n          if (drawn) {", self.page)
+
+    def test_the_contact_gate_is_the_number_that_had_to_hold(self):
+        # The cure is worthless if the picture's own refusal test moves: head to ball over the 108 contacts.
+        self.assertIn("**head to ball at the 108 contacts**", self.backlog)
+        self.assertIn("0.07 / 0.33 / 0.56ft", self.backlog)
+        self.assertIn("**identical**", self.backlog)
+        self.assertIn("**the peak of the film**", self.backlog)
+        self.assertIn("1.37ft", self.backlog)
+        self.assertIn("292 | **211**", self.backlog)
 
 
 if __name__ == "__main__":

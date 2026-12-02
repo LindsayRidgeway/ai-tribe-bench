@@ -777,6 +777,7 @@ const _hp = new THREE.Vector3(), _shaft = new THREE.Vector3(), _n0 = new THREE.V
       _up = new THREE.Vector3(0, 1, 0), _face = new THREE.Vector3(), _sh0 = new THREE.Vector3();
 const _w0 = new THREE.Vector3(), _w1 = new THREE.Vector3(),
       _wX = new THREE.Vector3(), _wF = new THREE.Vector3();
+const _r0 = new THREE.Vector3(), _r1 = new THREE.Vector3(), _rDir = new THREE.Vector3();
 /* TWO DIRECTIONS HAVE ONE ARC BETWEEN THEM; TWO ORIENTATIONS HALF A TURN APART HAVE TWO, AND THE CHOICE IS A
    coin toss. The walk's cross-fade used to hand the racquet over as a whole orientation — `rac0.q.slerp(tq,
    walkK)` — and a slerp between rotations near 180 degrees apart takes the arc whose sign the dot product
@@ -2297,6 +2298,9 @@ function tick(now) {
         // — 2.84 and 3.37ft became 4.21 and 3.93, and frames over 1ft went from 67 and 60 to 96 and 83. A shaft
         // aimed along the shot points the wrong way whenever the arm has gone PAST the ball, which this film does.
         let head = prepAim.clone().lerp(headTake, upK);
+        // The direction the frame points BEFORE the swing, in the pose's own terms: both ends are the un-blended
+        // points, so it is the ready/take-back direction and not a mixture of a pre-swing aim and a struck hand.
+        const readyDir = head.clone().sub(hand).normalize();
         // WHERE THE NEXT BALL WILL BE MET, and it has to outlive the block that computes it: the step toward the
         // contact is drawn from here. Declared outside because the same point is needed twice — once for the swing
         // and once for the stride — and the first version of this wrote it as `const at` inside the block, so the
@@ -2317,7 +2321,6 @@ function tick(now) {
           meet = cBall.clone().sub(shift);
           stepAt = cBall;                       // the step aims at the contact, not at the swing's shifted target
           hand.lerp(meet.clone().addScaledVector(outc, -(PALM + 1.74)), thruK);
-          head.lerp(meet, thruK);
         }
         const lead = back ? "L" : "R";
         // `seg.dur - tl` is when the ball this player must return LANDS. The meet is struck earlier than that, so the
@@ -2327,10 +2330,35 @@ function tick(now) {
           reachTo(rig, lead, stepAt, (meetT === undefined ? seg.start + seg.dur : meetT) - T, tl,
                   seg.sh.rally + ":" + seg.sh.n, pl.name + "/recv");
         }
-        aimPt = head; handPt = hand;
+        // THE AIM IS A DIRECTION TAKEN FROM THE HAND THAT IS DRAWN, AND IT ROTATES INSTEAD OF SLIDING (2026-12-01
+        // — MEASURED). The swing used to carry the aim as a point, `head.lerp(meet, thruK)`, from the take-back's
+        // head to the ball; and the hand — straight-armed at 1.85ft and left up to 1.5ft short of its own target —
+        // sits ON that line. So the aim slid THROUGH the hand: measured on `records/item31-after` at T=285.71 the
+        // aim was **0.147ft** from it and at 285.72 **0.519ft**, and the direction of a 1.74ft lever read off a
+        // half-foot remainder turned the head 3.37ft in one frame (axis `[-0.84,0.16,0.51]` -> `[0.53,-0.67,0.53]`)
+        // on a hand that moved 0.06ft. All 23 remaining `recv` jumps over 1ft are this: `?recvdebug` finds the arm
+        // straight at exactly 1.85ft on every one of them. Two directions have one arc between them and neither end
+        // is inside the other, so `aimDir` cannot pass through the hand by construction. The start is the direction
+        // the frame already pointed, the end is the ball, both measured FROM THE DRAWN HAND, and the frame is placed
+        // after this — so the radius here only keeps the point readable and the drawn head, which `placeRacquet` puts
+        // 2.09ft out along the shaft, is unaffected by it.
         solveArm(rig, hand, lead);
-        const shaftNow = head.clone().sub(hand).normalize();
+        let shaftNow = head.clone().sub(hand).normalize();
+        if (meet) {
+          const handBone = rig.bones["hand" + lead];
+          const drawn = handBone ? handBone.getWorldPosition(new THREE.Vector3()) : null;
+          if (drawn) {
+            _r1.subVectors(meet, drawn);
+            _r0.copy(readyDir);
+            if (_r1.lengthSq() > 0.04 && _r0.lengthSq() > 0.04) {
+              aimDir(_r0.normalize(), _r1.clone().normalize(), thruK, _rDir);
+              shaftNow = _rDir;
+              head = drawn.clone().addScaledVector(_rDir, Math.max(1.9, _r1.length()));
+            }
+          }
+        }
         if (back) solveArm(rig, hand.clone().addScaledVector(shaftNow, 0.36), "R");   // the butt hand
+        aimPt = head; handPt = hand;
         placeRacquet(rig, head, _face);
         if (q.has("recvdebug")) {
           // THE RECEIVER'S TARGET IS EXPRESSED IN A BODY FRAME, AND THE BODY IS NOT IN IT YET. `meet` is the contact

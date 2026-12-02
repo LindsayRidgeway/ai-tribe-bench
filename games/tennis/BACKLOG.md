@@ -1738,7 +1738,7 @@ head move and 13 of the remaining `noprep+walk` frames. The per-bone `slerp` in 
 the same medicine is not obviously available — a chain of quaternions has no "direction" to blend — so the next
 candidate is to blend the arm's IK target rather than its joints.
 
-#### and the receiver's is the same swallow, arriving by a different route (MEASURED 2026-12-01, NOT YET CURED)
+#### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the
 DRAWN root, the run's destination, the shoulder, the miss, and the three distances. It answers the question the last
@@ -1760,12 +1760,34 @@ is 0.147ft from the hand; at 0.79 it is 0.519ft away and has crossed, so the dir
 half-foot remainder and the head turns 3.37ft in one frame (T=285.72, Gwen: axis `[-0.84,0.16,0.51]` ->
 `[0.53,-0.67,0.53]`, ~100 degrees, on a hand that moved 0.06ft).
 
-**Which names the cure, and it is not `reachTo`.** A point that lerps between two places on opposite sides of the hand
-must pass through it; the cure is that the aim ROTATES about the hand instead of sliding past it — the same `aimDir`
-this turn wrote for the walk, used on the swing's own path. It has to be applied after the arm is solved and measured
-from the hand that is DRAWN, because `placeRacquet` reads `aim - drawnHand` and the drawn hand is 1.5ft from its
-target on exactly these frames. Cost of getting this wrong is known: the contact gate (head-to-ball, median 0.08ft)
-and the 108 contacts are the numbers that must not move.
+**A point that lerps between two places on opposite sides of the hand must pass through it.** So the aim is now a
+DIRECTION that rotates about the hand that is DRAWN — the same `aimDir` this session wrote for the walk — from the
+direction the frame already pointed (both ends of the pre-swing pose, so it is the ready/take-back direction and not
+a mixture of a pre-swing aim and a struck hand) to the direction from the drawn hand to the ball. It has to run
+AFTER the arm is solved, because `placeRacquet` reads `aim - drawnHand` and on exactly these frames that hand is 1.5ft
+from its target. Neither end of a rotation is inside the other, so it cannot pass through the hand by construction.
+The radius only keeps the aim point readable; the drawn head is 2.09ft out along the shaft whatever it is, so the
+head's path is governed by the direction and nothing else.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before | now |
+|---|---|---|
+| biggest one-frame head move in the receiver's branch (**the peak of the film**) | **3.37ft** (285.72) | **1.37ft** (430.72) |
+| frames over 1ft in `recv` | 23 | **17** |
+| frames over 0.5ft in `recv` | 292 | **211** |
+| frames over 1ft, whole film, Colette / Gwen | 27 / 23 | **25 / 19** |
+| frames over 0.5ft, whole film | 395 / 359 | **351 / 322** |
+| **head to ball at the 108 contacts** | 0.07 / 0.33 / 0.56ft | **identical** |
+| item 2b, item 4b, the toe, item 12, the toss, `debug square` | — | **byte identical** |
+
+The diff of the reader's whole output is 10 lines and all of them are the two players' head section. The peak of the
+film is now the knee at 2.73ft, in `noprep+walk` — which is not the racquet at all but the ARM, below.
+
+**One thing this did not touch and should not be blamed for:** the hand target is `meet` less 2.09ft along the ball's
+OUTGOING direction, while the 3.92ft of reach in `reachTo` assumes the frame continues along the shoulder-to-ball
+line. For a ball crossing sideways those are ninety degrees apart, so the target can sit 4.0ft from the shoulder with
+a 1.85ft arm behind it. That is a reach question with its own item (the feet, item 5), and the direction cure makes
+it harmless: the frame now points at the ball from where the hand actually got to, which is the best a straight arm
+can do.
 
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
