@@ -2003,6 +2003,50 @@ phase and **not one near-foot verdict changed** (still L-first everywhere it was
 0.72ft across and 0.47 down at the same frame and stays there — a settle beginning, not a fumble. It is the next
 item, and it is a different one.
 
+#### the settle at the net, and one thing it is not (OPEN 2026-12-02)
+
+T=192.11 -> .12, both players, in a break: `relRH` steps **0.72ft across and 0.47ft down** and stays there. Root
+does not move (`[39,-0.30,-6.70]` -> `[39,-0.31,-6.70]`), yaw does not turn (0.007 -> 0.003 and -3.138 -> -3.139),
+`walkK` is 1.000 on both sides of it and `grow` is 1.000 -> 0.980. It is both players at the same frame and
+**mirrored**, which is the signature of a shared clock rather than of one body.
+
+**What was found and is real, and is not this.** `ready()` — where the racquet waits — offsets the hand 0.55ft to
+one side of the chest, and the side is a BOOLEAN: `p.x += north ? 0.55 : -0.55`, with
+`at = pos[0] < LEN / 2` above it. The record's change-of-ends settle walks **both players to the net** and stands
+them at `x = 39.000`, which is `LEN / 2` to the millimetre, so the boolean is being tested at exactly the value it
+is asking about, and their `pos` drifts either side of it in opposite directions:
+
+```
+  Colette  T=192.11  wait [39.51, 4.97, -6.75]   chest x 38.96  ->  +0.55
+  Colette  T=192.12  wait [38.41, 4.96, -6.75]   chest x 38.96  ->  -0.55
+  Gwen     T=192.11  wait [38.49, 5.06, -4.85]                    ->  -0.55
+  Gwen     T=192.12  wait [39.59, 5.09, -4.85]                    ->  +0.55
+```
+
+1.10ft of ready point, on a knife edge. A sliding side (`0.55 * clamp((pos[0]-LEN/2)/3)`) was written and **reverted
+unmeasured**, because it did not fix this frame and nothing else was measured through it; it is the right shape if
+this boolean is ever the cause of a visible jump.
+
+**What is ruled out — and this is the useful half.** With the ready side held still, the frame still steps: the palm
+went `[38.67,2.09,-6.25]` -> `[38.20,2.10,-6.96]`. `debug ik4` (extended for this frame with the plan position and
+the ready side) reads, across the boundary:
+
+```
+  T=192.11  walkK 1.000  r0 1.031  r1 1.771  hb0 [38.96,4.97,-6.75]  pos [39,-6.7]  readySide 0.000  target [38.67,2.39,-6.44]
+  T=192.12  walkK 1.000  r0 1.032  r1 1.744  hb0 [38.96,4.96,-6.75]  pos [39,-6.7]  readySide 0.000  target [38.20,2.40,-7.15]
+```
+
+Every input of the walk block is steady — `walkK` at 1.000, both distances within 0.03ft, the captured hand within
+0.01ft, the plan position unchanged, the ready side 0.000 on both frames — and the TARGET still swings **28°** about
+the shoulder: the direction went from `(0.153,-0.967,0.198)` to `(-0.115,-0.970,-0.206)`. So the number that jumps is
+`_rDir`, and `_rDir` is `aimDir(_r0, _r1, walkK)` — with `walkK = 1` it should be `_r1` and nothing else.
+
+**The next instrument is two more fields on `debug ik4`:** `_r0`, `_r1` and their dot product. Three numbers say
+whether the two ends of the arc are the same vectors across the boundary or not, and if they are — if `_rDir` is
+computed from two steady vectors and still jumps — then the row is being written by a DIFFERENT call than the one
+that drew the frame, which is the instrument defect this file has already paid for once (the `debug noprep pose` row
+of 2026-12-01 that read a picture that never appeared).
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the

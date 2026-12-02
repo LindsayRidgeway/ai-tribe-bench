@@ -11599,6 +11599,33 @@ class TestTheTorsoPassesThroughTheContact(unittest.TestCase):
                       self.page, "the handover's own weights are not in the row")
 
 
+class TestTheSettleAtTheNetIsNotTheReadySide(unittest.TestCase):
+    """2026-12-02. The one frame this item was opened on, and the answer being "not that": T=192.11 -> 192.12 both
+    players' racquet heads step the same 0.72ft across, mirror-imaged, in a break. `ready()`'s side is a boolean on
+    `pos[0] < LEN / 2` and the record stands both players at x = 39.000, i.e. on the line — a real knife edge, and
+    still not the cause: with the side held at 0 the palm still travelled 0.86ft, so the step is in `_rDir`."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_knife_edge_is_written_down_and_still_in_the_code(self):
+        self.assertIn("p.x += north ? 0.55 : -0.55;", self.page)
+        self.assertIn("const at = pos[0] < LEN / 2;", self.page)
+        self.assertIn("which is `LEN / 2` to the millimetre", self.backlog)
+
+    def test_the_frame_is_fully_quantified(self):
+        for s in ("**0.72ft across and 0.47ft down**",
+                  "T=192.11  walkK 1.000  r0 1.031  r1 1.771",
+                  "T=192.12  walkK 1.000  r0 1.032  r1 1.744",
+                  "the TARGET still swings **28°** about"):
+            self.assertIn(s, self.backlog, s)
+
+    def test_the_next_instrument_is_named(self):
+        self.assertIn("`_r0`, `_r1` and their dot product", self.backlog)
+        self.assertIn("a DIFFERENT call than the one", self.backlog)
+
+
 class TestTwoMovesInTheAirAtOnce(unittest.TestCase):
     """2026-12-02. `grow` was one number for two consecutive moves, and the second move's fade-in OVERWROTE the
     first one's fade-out: measured at T=348.25 -> 348.26 on records/item31-after (Colette, a receiver inside segment
