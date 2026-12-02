@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-01, at the end of the
-twenty-ninth. The game is `lab/golf.py`; the pages it writes are in
+thirtieth. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -74,6 +74,19 @@ not know — was built and measured, and **not shipped**: it moved the belief at
 that holds 80, and it cost the aim its grip on the pin (the price of a tucked pin fell from 0.51 to 0.00; the
 break, which direction is measured through, became worth exactly nothing). A model made honest about the level and
 blind to the choice is not an improvement, whatever it does to the level.
+
+**And pass 30 closed the belief, which is the number this item was opened for.** The objective priced a landing
+about its cell's number as if that number were exact. It is not: a cell with n observations holds `(prior +
+Σobs)/(n + 1)`, so `1/(n + 1)` of the prior's width is still in it, and the pass measured the model half as wide as
+the shots it described — 7 ft of scatter against 9 at 120 yards, with its centre twelve feet nearer the flag than
+the balls were. The depth scatter now carries that width (learned per gear from the same first swings, shrinking to
+the hands alone as the cell is learned) and the belief tracks the game: 70/74/78/30% on the green at
+120/130/150/170 yards against the game's 54/57/85/12%. It costs the aim something — the along width dilutes the
+lateral gradient, so the price of the pin over the best aim falls from 0.54 to 0.48 at 150 yards and the paired card
+reads −0.67 ± 1.10 for aiming at the pin, which is not resolvable and never has been. What is still wrong is the
+tail: at 170 yards a twice-hit cell reads 78% believed against 0% held, because its number is 8% long and a Gaussian
+wide enough for that flattens every target. That is the **mixture** — a weight on "the club was never going to get
+there" — and it is the next object, not this pair of repairs.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×

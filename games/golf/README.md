@@ -1600,6 +1600,67 @@ same fraction, so it moves the level and leaves the choice alone, which is exact
 deploy.
 
 
+### What the thirtieth pass found: the landing was priced about a number half as uncertain as it is, and the tripwire fired
+
+Pass 29 left one number standing in the way: the objective believed 95/92/96% of its approaches held the green at
+120/130/150 yd where the game held 56/58/82%, and check 53 said the record would have to change the day that closed.
+This is the day. What closed it is not a mixture and not a widening — it is the uncertainty of the *number* the
+landing is priced against.
+
+**The diagnosis came from `--approach`, which is why it exists.** At 120 yd the settled athlete takes a 3-wood at
+60%, its notebook says 124, the flight gives it 128 — and the objective's depth model put the ball **13 ft** past the
+flag with a **7 ft** scatter, while 240 played shots put it **26 ft** past with a **9 ft** scatter. The model was
+half as wide as the shots it was describing, and its centre was twelve feet nearer the flag than the balls were.
+Both errors are the same one: a cell with n observations holds `(prior + Σobs)/(n + 1)`, so its *mean* is halfway
+between a prior and a measurement (half the error gone) and its *value* still carries `1/(n + 1)` of the prior's
+width. The objective had the first and not the second.
+
+**The term.** How far apart first swings at a gear are is learned from the same residuals that teach pass 29's
+lesson — a mean and now a second moment, `gear_sd`, shrunk toward **10%** with a pseudo-observation and floored at
+2%, because six clubs are six samples and 10% is the middle of the 8–19% the prior's error actually spreads across
+the bag. The depth scatter is the hypotenuse of the hands and the number:
+
+    s_along = √( (sig_dist · cell)² + (gear_sd(gear) · prior / (n + 1))² )
+
+It is the same gate as pass 29: a cell nobody has hit keeps the old centre and width, because an unhit number is a
+prior and pricing it is pass 19's fatalism. The term narrows to the hands alone as the cell is learned (check 58:
+28.8 ft at one observation, 23.7 at nine, against 23.5 from the hands — the floor is the hands, which is what it
+should be).
+
+**What it did to the belief, distance by distance, on check 53's own seeds:**
+
+| distance | believes before | believes now | the game holds |
+|---|---|---|---|
+| 120 yd | 95% | 70% | 54% |
+| 130 yd | 92% | 74% | 57% |
+| 150 yd | 96% | 78% | **85%** |
+| 170 yd | 12% | 30% | 12% |
+
+The gaps sum to +0.43 and peak at +0.18 — inside check 53's bound, on the *other side of the same line* it read for
+two passes. At 150 yd the objective is now **cruel** by seven points where it used to be kind by fourteen, which is
+the honest direction for a model that had been half as wide as its own shots.
+
+**What it cost, because it costs something and the cost is the interesting part.** The along width enters the
+price through the distance from each lateral cell to the pin, so widening it *dilutes* the lateral gradient: the
+aim moves by at most two feet, and the price of the pin over the best aim falls from 0.54 to 0.48 at 150 yd and
+from 0.62 to 0.46 at 120. The paired ten-course table moves with it — aimed at the pin against aimed where the putt
+is likeliest reads **−0.67 ± 1.10** (it was −0.23 ± 1.26), and the sign is against the objective in four of the five
+hole groups. That is not resolvable and this game has never resolved it; what it *is* is the measurement saying the
+objective's lateral edge over the pin is worth less than a stroke, which every pass since 19 has half-said. The
+season card is unmoved by it (146.8–149.2 against 147.8–149.8), because the aim on these pins was never the card's
+story.
+
+**What is still wrong, with its number.** At 170 yd a cell hit twice still reads **78%** believed against **0%**
+held on the `--approach` scan, because that cell's number is 8% long and a Gaussian wide enough to carry an 8%
+error in the mean is wide enough to make every target on the green the same — pass 19's fatalism, measured. The
+shape that can carry *that* is still the mixture proper: a weight on "the club was never going to get there", whose
+price is the same for every lateral target and therefore moves the level without touching the choice. The
+Gaussian term is the honest half of that mixture, and the other half is the next object.
+
+**Green:** 58 selftest checks, 667 tests, 198 page checks, 47/47 template. Renders regenerated. No page change,
+nothing to deploy.
+
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
@@ -1608,11 +1669,13 @@ deploy.
   that a ball sometimes does not have the club. The cause is the notebook's prior being linear in effort while the
   flight is not — 27% long at a 60% gear, 153% at a quarter — and pass 29 removed it from the two places it was
   acted on: the club choice now learns what a first swing at a gear teaches, and the depth of the landing is the
-  club's number rather than the distance wanted (see the section above). What is still wrong is the belief over a
-  cell hit once or twice, whose number is still mostly prior: 95/92/96% on the green at 120/130/150 yd where the
-  game holds 56/58/82%. The shape that can carry that without going fatalistic is a **mixture** on the along axis —
-  most shots where the notebook says, a measured fraction far short — because a mixture multiplies every target's
-  price by the same fraction and leaves the choice alone. Direction is *not* missing any more,
+  club's number rather than the distance wanted, and pass 30 priced the landing over the *number's* own
+  uncertainty, so the belief now tracks the game at every distance check 53 resolves (70/74/78/30% against
+  54/57/85/12%). What is still wrong is the tail of it — at 170 yd a twice-hit cell reads 78% believed against 0%
+  held, because its number is 8% long and a Gaussian wide enough to carry that flattens every target (pass 19's
+  fatalism, measured). The shape that can carry it is a **mixture**: a weight on "the club was never going to get
+  there", whose price is the same for every lateral target and therefore moves the level without touching the
+  choice. Direction is *not* missing any more,
   and it is not missed: the break cancels exactly against a landing that is as likely short as long, so the
   objective's mean curve is the right answer (pass 20) — and the game's own break has been zero since pass 24
   (**+0.00 ± 0.00**), because the athlete reads to the centre of the hole rather than anywhere inside the rim

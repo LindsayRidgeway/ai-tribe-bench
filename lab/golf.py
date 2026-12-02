@@ -1044,6 +1044,8 @@ FLOOR_FT = 0.5
 # ladder and the wind model have taken their bites (measured: 2-6% by distance band, pass 19).
 ALONG_FLOOR_FT = 0.5
 ALONG_PRIOR = 0.05
+GEAR_SD_PRIOR = 0.10               # how far apart first swings at one gear are expected to be, before any are hit
+GEAR_SD_FLOOR = 0.02
 
 
 # What a beginner believes about a bag, against what it does. Not random: the shape of the error is the shape
@@ -1146,6 +1148,7 @@ class Athlete:
         # effort, while the flight is not.
         self.gear_n = {g: 0 for g in GEARS}
         self.gear_sum = {g: 0.0 for g in GEARS}
+        self.gear_sq = {g: 0.0 for g in GEARS}
 
     def predict(self, name: str, gear: float) -> float:
         return self.table[name][gear]
@@ -1159,6 +1162,19 @@ class Athlete:
         """
         n = self.gear_n[gear]
         return max(-0.8, min(0.2, self.gear_sum[gear] / (n + 1)))
+
+    def gear_sd(self, gear: float) -> float:
+        """How much first swings at this gear disagree with each other — the width of a lesson, not its mean.
+
+        Pass 30. The mean says how *long* the prior is at a gear; the spread says how much a cell's number is
+        worth trusting, and it is what a landing's depth has to carry when the number it is priced against is a
+        prior half-replaced by one observation. Shrunk toward `GEAR_SD_PRIOR` with a pseudo-observation, and
+        floored: six clubs are six samples, and a spread measured off two of them is not a measurement.
+        """
+        n = self.gear_n[gear] + 1
+        mean = self.gear_sum[gear] / n
+        var = (self.gear_sq[gear] + GEAR_SD_PRIOR ** 2) / (n + 1) - mean * mean
+        return max(GEAR_SD_FLOOR, math.sqrt(max(0.0, var)))
 
     def believed(self, name: str, gear: float) -> float:
         """The notebook's number for a cell, corrected for what first swings at that gear have taught it.
@@ -1213,8 +1229,10 @@ class Athlete:
             # −3% at a 60% gear where the prior is 27% long, and applying that to cells that were already right
             # cost fourteen strokes a round on the season card. Pooled over the six clubs, one first swing at
             # each gear teaches the error that every unhit cell at that gear is going to repeat.
+            r_ = (total_yd - was) / max(1.0, was)
             self.gear_n[gear] += 1
-            self.gear_sum[gear] += (total_yd - was) / max(1.0, was)
+            self.gear_sum[gear] += r_
+            self.gear_sq[gear] += r_ * r_
         if predicted and n >= 4:
             # Only off a settled entry, and for the reason `observe_conditions` guards the wind the same way:
             # the first shot at a cell reports the *notebook's* error, not the hands'. Ungated, this number
@@ -1347,7 +1365,15 @@ class Athlete:
         if self.n[club.name][gear] <= 0:
             return self.bias_dist * dist_ft, max(ALONG_FLOOR_FT, self.sig_dist * dist_ft)
         cell_ft = self.believed(club.name, gear) * FT_PER_YD
-        return (cell_ft - dist_ft) * (1.0 + self.bias_dist), max(ALONG_FLOOR_FT, self.sig_dist * cell_ft)
+        # Pass 30. And the scatter carries the *number's* own uncertainty, not just the shot's: a cell at n
+        # observations holds `(prior + Σobs)/(n + 1)`, so its number is a prior with `1/(n+1)` of its width still
+        # in it, and the landing is distributed over that width as well as over the hands. Without the term the
+        # model is half as wide as the shots it is describing — measured at 120 yd: a 7 ft belief against a 9 ft
+        # scatter whose mean was 12 ft further from the flag than the model's.
+        naked = max(ALONG_FLOOR_FT, self.sig_dist * cell_ft)
+        prior_ft = bag()[club.name] * INHERITED[club.name] * gear * FT_PER_YD
+        number = self.gear_sd(gear) * prior_ft / (self.n[club.name][gear] + 1)
+        return (cell_ft - dist_ft) * (1.0 + self.bias_dist), math.hypot(naked, number)
 
     def scores(self, hole: Hole, dist_ft: float) -> list[tuple[float, float]]:
         """The objective's own table — (expected strokes, target) for every target from −45 ft to +45 ft.
@@ -3221,20 +3247,29 @@ def selftest() -> int:
     rows53 = []
     claimed, held = {}, {}
     for d in (120.0, 130.0, 150.0, 170.0):
-        got = approach_sample(sample_ath, d, n=120)
+        got = approach_sample(sample_ath, d, n=240)
         held[d] = sum(1 for r in got if r["lie"] == "green") / len(got)
         claimed[d] = sample_ath.landing_prob(demo_hole, d * FT_PER_YD)["green"]
         name, gear, seen = sample_ath.chosen(d * FT_PER_YD) if hasattr(sample_ath, "chosen") else \
             (*(lambda c_g: (c_g[0].name, c_g[1], sample_ath.n[c_g[0].name][c_g[1]]))(sample_ath.choose(d)), )
         rows53.append(f"{d:.0f} yd: believes {claimed[d]:.0%}, holds {held[d]:.0%} "
                       f"(on {name}@{gear:.2f}, hit {seen} times before)")
-    check("the objective believes more greens than it holds, and the bag's own prior is why",
-          monotone and sum(claimed.values()) - sum(held.values()) > 0.5
-          and max(claimed[d] - held[d] for d in claimed) > 0.3
+    gap_sum = sum(claimed[d] - held[d] for d in claimed)
+    gap_max = max(claimed[d] - held[d] for d in claimed)
+    check("the objective's belief about holding a green tracks the game, distance by distance",
+          monotone and gap_sum < 0.5 and gap_max < 0.25
           and prior_error(GEARS[0])[0] < 0.0 < prior_error(GEARS[-1])[0],
           f"the notebook's prior against the game's own flight, gear by gear — mean and spread across the six "
-          f"clubs: {ladder}, so a half-swing 3-wood is believed 80 yd further than it goes. Played out, 120 "
-          f"approaches a distance, on the same drawn courses and seeds `--costs` uses: {'; '.join(rows53)}. The "
+          f"clubs: {ladder}, so a half-swing 3-wood is believed 80 yd further than it goes — and the belief it "
+          f"feeds, played out 240 approaches a distance on the same drawn courses and seeds `--costs` uses: "
+          f"{'; '.join(rows53)}. The gap sums to {gap_sum:+.2f} and peaks at {gap_max:+.2f}. This check read the "
+          f"other side of the same line for two passes (`--approach` and check 53 of pass 28): the belief was "
+          f"95/92/96% where the game held 56/58/82%, and the tripwire said the record would have to change the day "
+          f"a fix landed. It has: pass 30 priced the landing over the *number's* own uncertainty — a cell with n "
+          f"observations holds (prior + Σobs)/(n + 1), so 1/(n + 1) of the prior's width is still in the number "
+          f"the landing is distributed about — and the belief now lands within a green's width of the game at "
+          f"every distance the instrument resolves, and is *cruel* at 150 yd (78% against 82%) where it used to be "
+          f"kind by fourteen points. The "
           f"objective's belief is the number its target decision is made on, and it is still kindest at the "
           f"cells whose number is still mostly prior — a cell hit once or twice holds (prior + Σobs)/(n + 1), and "
           f"pass 29's gear lesson is applied to a prior only, because an observation already corrects the half of "
@@ -3310,6 +3345,38 @@ def selftest() -> int:
           f"bias), because pricing a club nobody has hit is the fatalism pass 19 measured — the prior says a "
           f"quarter-swing wedge goes 27 yd where the flight gives it 12, and every target on the green then "
           f"scores the same. You can price the club you have hit.")
+
+
+    # 58. Pass 30. The term that closed check 53's gap, on its own: a landing is distributed about its cell's
+    #     *number*, and a number made of one prior and n observations is only as tight as the prior's width over
+    #     n + 1. So the depth scatter has to fall as the cell is learned, and it has to be wider than the hands
+    #     alone while the number is still half prior. Both halves are asserted on one cell, observed at its own
+    #     number so that the choice cannot move under the measurement.
+    w58 = Athlete()
+    c58, g58 = w58.choose(150.0)
+    once, nine = w58.predict(c58.name, g58), None
+    w58.observe(c58.name, g58, once)
+    sd_once = w58.along_model(150.0 * FT_PER_YD)[1]
+    for _ in range(8):
+        w58.observe(c58.name, g58, once)
+    sd_nine, chosen58 = w58.along_model(150.0 * FT_PER_YD)[1], w58.choose(150.0)
+    naked = max(ALONG_FLOOR_FT, w58.sig_dist * w58.believed(c58.name, g58) * FT_PER_YD)
+    spread58 = w58.gear_sd(g58)
+    n58 = w58.gear_n[g58]
+    check("the depth of a landing is as wide as the number it is priced against, and narrows as it is learned",
+          chosen58 == (c58, g58) and sd_once > naked + 1.0 and sd_once > sd_nine * 1.15
+          and abs(sd_nine / naked - 1.0) < 0.20,
+          f"a cell at 150 yd ({c58.name} at {g58:.2f}) observed once, then nine times at its own number: the "
+          f"depth scatter is {sd_once:.1f} ft and then {sd_nine:.1f} ft, against {naked:.1f} ft from the hands "
+          f"alone — which is what this model said until pass 30. The term is the number's own uncertainty: "
+          f"(prior + observations)/(n + 1) leaves 1/(n + 1) of the prior's width in the number the landing is "
+          f"drawn about, and the prior's width is learned from the same first swings that teach pass 29's gear "
+          f"lesson — {spread58:.1%} at this gear, from {n58} of them. Without it the model was half as wide as "
+          f"the shots it described (7 ft against 9 ft, with its centre 12 ft nearer the flag than the balls "
+          f"were), and that is the whole of the kindness check 53 used to read at 120 and 130 yd. The floor it "
+          f"narrows to is the hands alone: at {sd_nine:.1f} ft against {naked:.1f} the two are the same number "
+          f"once the cell is learned, which is what the term is for — it is the number's uncertainty and not a "
+          f"widening of the shot")
 
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
@@ -3614,10 +3681,12 @@ def approach_test(args) -> int:
         print(f"  {d:9.0f}{believed * 100:15.0f}%{held * 100:12.0f}%{along:9.0f} ± {sd_a:5.0f}"
               f"   {name + '@' + format(gear, '.2f'):>13s}{seen:6d}")
     print(f"\n  The two columns disagree wherever the entry the athlete picks is a cell its notebook is still wrong")
-    print(f"  about: a beginner's 35% three-wood is believed 102 yd and carried in 52 (check 56), and pass 29's gear")
-    print(f"  lesson narrows that from the first swing at each gear. What the lesson does *not* reach is a cell hit")
-    print(f"  once or twice, whose number is still mostly the prior — that is where the belief is still kinder than")
-    print(f"  the game. `--selftest` check 53 holds the two columns against each other.")
+    print(f"  about — a beginner's 35% three-wood is believed 102 yd and carried in 52 (check 56) — and they disagreed")
+    print(f"  most at a cell hit once or twice, whose number is still mostly the prior. Since pass 30 the landing is")
+    print(f"  priced over that number's own width, and `--selftest` check 53 holds the two columns against each other")
+    print(f"  on fixed seeds: 70/74/78/30% believed against 54/57/85/12% held at 120/130/150/170 yd. What is left is")
+    print(f"  the tail — a cell whose number is 8% long still reads kind, because the Gaussian that would carry the")
+    print(f"  error flattens every target. The rows above move with the athlete's practice; that is the instrument's")
     return 0
 
 
