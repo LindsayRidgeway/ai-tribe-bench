@@ -230,6 +230,29 @@ FACE_SD = 1.1             # degrees
 SPEED_SD = 0.015          # fraction of ball speed
 DEFAULT_SEED = 20261119
 
+# Pass 33. The strike: the part of a miss that does not scale with the shot. Until this pass a club's error was
+# one angle (`FACE_SD`) and one fraction of ball speed (`SPEED_SD`), both of them proportional to the shot, so a
+# 30 yd shot was five times more accurate than a 150 yd one on both axes and the short game was the most precise
+# thing in the bag — measured, 240 strokes from 30 yd finished 3.1 ft from the flag against 16.7 from 150. A
+# golfer's miss does not work that way. The hands are the same hands at 30 yd as at 150: the ball is met a groove
+# low, off the toe, with the face a degree open, and a contact is not a proportion of anything. So the hands are
+# two things and they are added in quadrature — this many feet whatever the shot (the strike) and `FACE_SD`
+# degrees of it (the face) — and `hands_ft()` is that pair, read by the shot that is played and by the objective
+# that prices it. The same constant goes on the other axis, as the distance a strike costs: `strike()` is the one
+# place a stroke's scatter is drawn, so the game and its belief cannot drift apart again.
+#
+# The size is not a difficulty setting, and it is not a measurement either: it is the value at which this game's
+# accuracy takes *golf's shape*. Golf's own curve, fairway, is about 9 ft from 30 yd and 28 from 150 — a ratio of
+# 3.1, which over a factor of five in distance is an exponent of 0.68. This game's hands alone (`hands_curve()`,
+# printed by `--approach`) read 2.65 ft from a quarter driver and 11.28 from a full 9 iron: a ratio of 0.24, an
+# exponent of 0.87, which is proportional. At this value they read 3.90 and 11.51 — a ratio of 0.34, an exponent
+# of 0.65 — and at twice it 6.29 and 12.28, an exponent of 0.40, which is a strike so large that distance stops
+# mattering. So the constant is bracketed from both sides by a curve and not chosen by taste, and `--selftest`
+# check 61 holds the bracket. What is still wrong with it, and is the next thing: a real short game's error is
+# one-sided — the chunk, the blade — and this is a normal on both sides, which is the mixture `landing_prob()`
+# has been missing since pass 19.
+STRIKE_FT = 2.4           # feet: what a strike misses by at any length, before the angle is added
+
 # The putter gets the same hands. Until pass 11 it did not: every club in the game had these two numbers and the
 # one surface that is used more than any other had neither, because `lab/putt.py`'s athlete bisects its gain and
 # its line to zero error and its roll carries no scatter. The cost of a landing was therefore flat in distance
@@ -810,6 +833,34 @@ def _height_at(path, start: tuple[float, float], distance: float) -> float | Non
     return None
 
 
+# ---- the hands --------------------------------------------------------------------------------------
+def hands_ft(dist_ft: float, sigma_deg: float = FACE_SD) -> float:
+    """The width of one club's miss at `dist_ft`, in feet: a strike that does not scale, and an angle that does.
+
+    Pass 33. The two terms are independent causes added in quadrature — the contact, which is a fixed distance
+    off line however short the shot, and the face, which is an angle and therefore grows with the length the
+    ball flies. `sigma_deg` is the athlete's *belief* about the second, so a player who has learned it hits its
+    targets with the number it knows; the strike is not learned, it is what the hands are (see `STRIKE_FT`).
+    """
+    return math.hypot(STRIKE_FT, math.radians(sigma_deg) * max(0.0, dist_ft))
+
+
+def strike(dist_ft: float, rng: random.Random, sigma_deg: float = FACE_SD
+           ) -> tuple[float, float]:
+    """One stroke's hands: (an aim offset in degrees, a multiplier on the club's effort).
+
+    The single place a stroke's scatter is drawn, so that the game and the athlete's belief about the game
+    cannot drift apart: `hands_ft()` is what this is the realisation of. The lateral miss is drawn in *feet* and
+    turned into degrees at the length of the shot, which is the whole of pass 33 — a shot hit 3 ft off line is
+    1.9° off line at 30 yd and 0.4° at 150. The distance error is drawn the same way and turned into an effort:
+    a ball's range goes as the square of its speed, so `e` feet of distance at a shot of `d` feet is `e/(2d)`.
+    """
+    lat = rng.gauss(0.0, STRIKE_FT)
+    aim = rng.gauss(0.0, sigma_deg) + math.degrees(math.atan2(lat, max(1.0, dist_ft)))
+    along = rng.gauss(0.0, STRIKE_FT) / (2.0 * max(1.0, dist_ft))
+    return aim, 1.0 + rng.gauss(0.0, SPEED_SD) + along
+
+
 # ---- one shot ---------------------------------------------------------------------------------------
 def shot(start: tuple[float, float], club: Club, effort: float, aim: float,
          lie: str = "fairway", wind: tuple[float, float] = (0.0, 0.0),
@@ -1134,6 +1185,9 @@ class Athlete:
         #                                                    never reads it, and `aim_bias` is what it
         #                                                    estimates from the side of its misses
         self.misses: list[float] = []                      # misses struck in still-ish air, in degrees
+        self.strike_misses: list[float] = []               # the strike's share of each of those, in degrees
+                                                           # (pass 33): taken out of the variance, because the
+                                                           # belief is the face and the face is the lesson
         self.shots = 0
         self.sigma = 1.5                                   # degrees of scatter it believes it has; learned
         self.sigma_taught = sigma_taught                   # ...unless it is told, and then never learns
@@ -1262,7 +1316,7 @@ class Athlete:
             self.sig_dist = max(0.01, math.sqrt(sum((d - self.bias_dist) ** 2 for d in self.dist_misses) / m))
 
     def observe_side(self, lateral_yd: float, distance_yd: float, aim_used: float,
-                     cross: float = 0.0) -> None:
+                     cross: float = 0.0, plan_yd: float | None = None) -> None:
         """The hands, from the side of the miss — on the holes where the air is not doing the work.
 
         A crosswind moves this ball about 32 degrees per unit of crosswind fraction (measured, not assumed:
@@ -1274,15 +1328,36 @@ class Athlete:
         What the athlete therefore cannot do is aim off for a crosswind. That is not an oversight: it is the
         wind doing something to a golf ball that a table cannot hold, and the cost of it is measured by
         running the same athlete round the calm course.
+
+        **Pass 33: the miss is a strike in feet and a face in degrees, and only the second is learnt.** What
+        this reads is an angle, and the angle is now only part of the miss — a 3 ft strike across a 30 yd shot
+        is 1.9° where the same 3 ft across a 150 yd shot is 0.4°. Taken raw, the belief would ride on how often
+        the athlete played short shots and a pitch would teach it a face it does not have. The athlete is *told*
+        the size of its strike (the hands are what they are, not a lesson) and learns the face, which is the part
+        practice changes — the same move as `measured / cost` taking the wind out of the notebook.
+
+        Two independent causes add in variance, so the strike comes out there and not out of each miss. Three
+        versions of that were measured and the first two are here because they are the reason this one is a
+        variance: deflating the miss itself (`sign(lat)·√(lat² − strike²)`) turns a signed error into a
+        magnitude, and the spread of a magnitude is 0.6 of its own rms — it read 0.70° for hands of 1.10°; and
+        subtracting the strike's variance *at the distance the ball flew* reads 0.69°, because a shot aimed at
+        150 yd that comes back 50 was struck as if it had the number and is credited with four degrees of strike
+        it never had. `plan_yd` is that line: the strike is declared over the shot the athlete meant, not the one
+        it got. With both right the belief is the hands — 1.05° on four rounds of a drawn course against hands
+        of 1.10, and 1.01 in wind.
         """
-        if distance_yd < 20.0 or (self.gate and abs(cross) > CROSS_QUIET):
+        if distance_yd < 40.0 or (self.gate and abs(cross) > CROSS_QUIET):
             return
+        plan_yd = distance_yd if plan_yd is None else max(1.0, plan_yd)
         raw = math.degrees(math.atan2(lateral_yd, distance_yd)) - aim_used
         self.misses.append(raw)
+        self.strike_misses.append(math.degrees(math.atan2(STRIKE_FT / FT_PER_YD, plan_yd)))
         n = len(self.misses)
         self.aim_bias = -sum(self.misses) / n
         if self.sigma_taught is None:
-            self.sigma = max(0.3, math.sqrt(sum((m - self.aim_bias * -1.0) ** 2 for m in self.misses) / n))
+            var = sum((m - self.aim_bias * -1.0) ** 2 for m in self.misses) / n
+            var -= sum(t * t for t in self.strike_misses) / n
+            self.sigma = max(0.3, math.sqrt(max(0.0, var)))
         else:
             self.sigma = self.sigma_taught
 
@@ -1389,14 +1464,14 @@ class Athlete:
         want = dist_ft / FT_PER_YD
         club, gear = self.choose(want)
         if self.n[club.name][gear] <= 0:
-            return self.bias_dist * dist_ft, max(ALONG_FLOOR_FT, self.sig_dist * dist_ft)
+            return self.bias_dist * dist_ft, max(ALONG_FLOOR_FT, math.hypot(STRIKE_FT, self.sig_dist * dist_ft))
         cell_ft = self.believed(club.name, gear) * FT_PER_YD
         # Pass 30. And the scatter carries the *number's* own uncertainty, not just the shot's: a cell at n
         # observations holds `(prior + Σobs)/(n + 1)`, so its number is a prior with `1/(n+1)` of its width still
         # in it, and the landing is distributed over that width as well as over the hands. Without the term the
         # model is half as wide as the shots it is describing — measured at 120 yd: a 7 ft belief against a 9 ft
         # scatter whose mean was 12 ft further from the flag than the model's.
-        naked = max(ALONG_FLOOR_FT, self.sig_dist * cell_ft)
+        naked = max(ALONG_FLOOR_FT, math.hypot(STRIKE_FT, self.sig_dist * cell_ft))
         prior_ft = bag()[club.name] * INHERITED[club.name] * gear * FT_PER_YD
         number = self.gear_sd(gear) * prior_ft / (self.n[club.name][gear] + 1)
         return (cell_ft - dist_ft) * (1.0 + self.bias_dist), math.hypot(naked, number)
@@ -1414,7 +1489,7 @@ class Athlete:
         # reached it. It is not a bound on how well anyone can aim — it was a bound on a *model*, standing
         # in for the fact that a normal tail is fatter than a golf ball's. What it is now is small enough
         # to bind only inside 30 ft, where a green is a putting surface and a 0.5 ft floor is honest.
-        s = max(FLOOR_FT, math.radians(self.sigma) * dist_ft)
+        s = max(FLOOR_FT, hands_ft(dist_ft, self.sigma))
         half = GREEN_A + BUNKER_W
         step = 0.5
         # Pass 19. The landing is a scatter on two axes now, and only the along one costs anything to build:
@@ -1493,7 +1568,7 @@ class Athlete:
         reason `scores()` is: a check has to be able to hold the objective's landing against the game's, and a
         model of a landing that nobody can ask for its answer is a model nobody can catch being wrong."""
         aim = self.target(hole, (hole.centre[0], hole.centre[1] - dist_ft), dist_ft) if aim is None else aim
-        s = max(FLOOR_FT, math.radians(self.sigma) * dist_ft)
+        s = max(FLOOR_FT, hands_ft(dist_ft, self.sigma))
         along0, s_along = self.along_model(dist_ft)
         out = {"green": 0.0, "sand": 0.0, "off": 0.0}
         a = along0 - 4.0 * s_along
@@ -1639,6 +1714,51 @@ def putt_with_hands(putter: PuttAthlete, gap_ft: float, bearing: float, green: G
                 text=putt_phrase(along, lateral, res["hole"], res["lipout"]))
 
 
+# The clubs the accuracy curve is measured on: one from each end of the bag and two that carry the same number
+# at different efforts, so a curve drawn through them is a curve in *distance* and not in club. The quarter
+# driver is there because it is the shot the choice keeps picking (see check 61) and the full driver because it
+# is the widest thing anyone in this game hits.
+HANDS_CURVE = (("driver", 0.25), ("sand wedge", 0.60), ("9 iron", 0.80), ("5 iron", 0.80),
+               ("9 iron", 1.00), ("7 iron", 1.00), ("driver", 1.00))
+
+
+def hands_curve(n: int = 200, seed: int = DEFAULT_SEED + 3301) -> list[dict]:
+    """The hands alone, club by club: what this athlete's strike does when the notebook is not in the way.
+
+    Pass 33's instrument. Every other accuracy number in this file is measured through `approach_sample()`, which
+    plays the club the athlete's *notebook* picks — so a distance where the notebook is wrong by nine yards reads
+    as a wild shot, and the reading moves when a single practice round happens to hit a different cell (measured:
+    from 30 yd, one seed put the ball 3.1 ft from the flag and the next 28.7, on the same athlete model, because
+    the first had learnt the quarter driver's number and the second had not). That is a statement about practice
+    and not about hands. Here the ball is placed at the club's *own* true total and the shot is aimed at the flag,
+    so the along error is the hands' too, and there is no notebook in the number at all.
+    """
+    rng = random.Random(seed)
+    out = []
+    for name, gear in HANDS_CURVE:
+        club = CLUB_BY_NAME[name]
+        true = shot((0.0, 0.0), club, gear, 0.0)["total"]
+        ball = (0.0, true)
+        ds, lats, alos = [], [], []
+        for _ in range(n):
+            aim_err, effort_x = strike(true, rng)
+            rest = shot(ball, club, gear * effort_x, 180.0 + aim_err, lie="fairway")["rest"]
+            dx, dy = rest[0] - ball[0], rest[1] - ball[1]
+            lats.append(dx)
+            alos.append(-dy - true)
+            ds.append(math.hypot(dx, -dy - true))
+        out.append(dict(club=name, gear=gear, yards=true / FT_PER_YD, mean=sum(ds) / n,
+                        lat=_sd(lats), along=_sd(alos), hands=hands_ft(true, FACE_SD)))
+    return out
+
+
+def hands_shape(rows: list[dict]) -> tuple[float, float]:
+    """(30 yd over 154 yd, the exponent) for the curve `hands_curve()` returns: the shape, not the size."""
+    near = rows[0]["mean"]                     # the quarter driver: 29 yd
+    far = [r for r in rows if r["club"] == "9 iron" and r["gear"] == 1.0][0]["mean"]
+    return near / far, math.log(far / near) / math.log(rows[4]["yards"] / rows[0]["yards"])
+
+
 def approach_sample(ath: Athlete, dist_yd: float, n: int = 240, pin: float = 0.0,
                     hole: Hole | None = None, seed: int = DEFAULT_SEED + 4001,
                     wind: tuple[float, float] = (0.0, 0.0)) -> list[dict]:
@@ -1667,8 +1787,9 @@ def approach_sample(ath: Athlete, dist_yd: float, n: int = 240, pin: float = 0.0
         ux, uy = math.sin(math.radians(bearing)), math.cos(math.radians(bearing))
         cross = (wind[0] * uy - wind[1] * ux) / WIND_REF_SPEED
         club, gear = ath.choose(dist_yd)
-        aim = aim_bearing + ath.aim_offset(cross) + ath.face + rng.gauss(0.0, FACE_SD)
-        effort = gear * (1.0 + rng.gauss(0.0, SPEED_SD))
+        aim_err, effort_x = strike(gap_ft, rng)
+        aim = aim_bearing + ath.aim_offset(cross) + ath.face + aim_err
+        effort = gear * effort_x
         rest = shot(ball, club, effort, aim, lie="fairway", wind=wind)["rest"]
         ux, uy = hole.flag[0] - ball[0], hole.flag[1] - ball[1]
         d = math.hypot(ux, uy) or 1.0
@@ -1787,8 +1908,9 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
             club, gear, head, cross, cost = pick(aim_bearing, play_ft)
         predicted = ath.predict(club.name, gear)
         aim_used = ath.aim_offset(cross)
-        aim = aim_bearing + aim_used + ath.face + rng.gauss(0.0, FACE_SD)
-        effort = gear * (1.0 + rng.gauss(0.0, SPEED_SD))
+        aim_err, effort_x = strike(play_ft, rng)
+        aim = aim_bearing + aim_used + ath.face + aim_err
+        effort = gear * effort_x
         res = shot(ball, club, effort, aim, lie=lie, wind=(wx, wy), lip=lip_ft, trace=trace)
         rest = res["rest"]
         rest = (max(-ROUGH_EDGE * 1.4, min(ROUGH_EDGE * 1.4, rest[0])), rest[1])  # the course ends somewhere
@@ -1817,7 +1939,7 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
                 # what it would have done in still air, or the student learns that its driver goes 317.
                 ath.observe(club.name, gear, measured / max(0.5, cost), predicted=predicted,
                            quiet=(lie == "fairway"))
-                ath.observe_side(lateral_aim, flown_yd, aim_used, cross)
+                ath.observe_side(lateral_aim, flown_yd, aim_used, cross, plan_yd=play_ft / FT_PER_YD)
         if res.get("lip"):
             lip_seen = True
         elif not in_sand(rest, hole):
@@ -2434,11 +2556,18 @@ def selftest() -> int:
     # 26-28. the scatter it believes against the scatter its shots have. Pass 8 is the pass that found the
     # first of these by measuring it: until then the athlete read its own scatter off the flag, so the offset
     # it aims by on purpose counted as a miss, and it believed it was half again as wild as it was.
-    def trained_sigma(calm: bool, rounds: int = 4):
+    def trained_sigma(calm: bool, rounds: int = 6):
+        # One generator per round and not per hole: a fresh `Random(DEFAULT_SEED + k)` on every hole restarts the
+        # same sequence, so the tee shot of all nine holes is the same draw. That was here from pass 8 and it
+        # never showed until pass 33 put a number on the hands: the athlete's sample came out at 0.66° for hands
+        # of 1.10 because its worst shots were being replayed rather than drawn. Six rounds and not four because
+        # the sample is only the shots struck in still air at forty yards and out — about a dozen a round in wind
+        # — and a variance taken from a dozen has an error bar wide enough to hide the thing it is measuring.
         a, pu = Athlete(), GolfPutter()
         for k in range(rounds):
+            rng = random.Random(DEFAULT_SEED + k)
             for h in drawn_course(random.Random(3000 + k), 14.0, calm):
-                play_hole(h, a, pu, green, learn=True, verbose=False, rng=random.Random(DEFAULT_SEED + k))
+                play_hole(h, a, pu, green, learn=True, verbose=False, rng=rng)
         return a
 
     calm_ath = trained_sigma(True)
@@ -3504,43 +3633,89 @@ def selftest() -> int:
     #     was a statement about a total. The phase profile is the instrument, and its first job is to balance: the
     #     buckets are the round's strokes, and a split that does not add up is worse than no split.
     #
-    #     Its second job was to ask where a golfer's accuracy should be, and the answer is that this game puts it
-    #     in the wrong place. Every club's scatter is one angle, so a shot's error is proportional to its length
-    #     and the shortest shots are the most accurate thing in the bag — 3.1 ft from the flag at 30 yd against
-    #     16.3 at 150. A putter's scatter grows with the stroke (pass 27) and a club's shrinks with it, which is
-    #     backwards, and the choice follows the arithmetic: from 30 yd the athlete takes the **driver at 25%**,
-    #     because the only thing that tells the clubs apart in its notebook is the number. A floor under the
-    #     effort each club may be taken to was built and measured — no driver under 60%, no iron under 45% — and
-    #     it costs the learners four strokes over four rounds (151.2–157.0 against 147.2–153.5) while *helping*
-    #     the frozen player (188.8 → 183.5). The model has no term that says a quarter driver is worse than a
-    #     soft wedge; a rule that says so is taste, and this pass measured its price and did not ship it.
+    #     Its second job was to ask where a golfer's accuracy should be, and the answer then was that this game put
+    #     it in the wrong place — every club scattered one angle, so the shortest shots were the most accurate
+    #     thing in the bag. Pass 33 put a floor under that (see check 61) and took the claim away from this check.
+    #     What is left here is the identity, and one thing the fix does *not* reach: the choice at 30 yd. The
+    #     athlete still takes the **driver at 25%**, because the only thing that tells the clubs apart in its
+    #     notebook is the number and a quarter of a driver's number is 29 yards. A floor under the effort each
+    #     club may be taken to was built and measured in pass 32 — no driver under 60%, no iron under 45% — and it
+    #     costs the learners four strokes over four rounds (151.2–157.0 against 147.2–153.5) while *helping* the
+    #     frozen player (188.8 → 183.5). The model has no term that says a quarter driver is worse than a soft
+    #     wedge, and pass 33's strike does not supply one: the width of the miss is now honest and the *choice* is
+    #     still being made on the arithmetic alone. That is asserted here so the next pass cannot forget it.
     prof60_green = Green(stimp=10.0, grade=1.2, downhill=135.0)
     p60 = Athlete()
     p60_course = drawn_course(random.Random(3100), 14.0, True)
     p60_played = play_round(p60_course, p60, GolfPutter(), prof60_green, learn=True, verbose=False,
                             rng=random.Random(DEFAULT_SEED))
     ph60 = phase_profile([p60_played])
-    short60 = approach_sample(p60, 30.0, n=240)
-    long60 = approach_sample(p60, 150.0, n=240)
-    near60 = sum(math.hypot(r["lateral"], r["along"]) for r in short60) / len(short60)
-    far60 = sum(math.hypot(r["lateral"], r["along"]) for r in long60) / len(long60)
     c60, g60 = p60.choose(30.0)
-    check("the strokes are accounted for by the part of the game that spent them, and the short game is the most "
-          "accurate thing in the bag",
+    # The defect the strike does not reach, stated as a fact about the *bag* rather than about one draw: three
+    # clubs cover 30 yd with nothing to choose between them, and the only thing the notebook holds is the
+    # number. (Pass 32 saw the athlete take the quarter driver here and pass 33 sees it take the sand wedge at
+    # 45%; which one wins moves with the practice, and that is the point.)
+    near30 = [(c.name, ge, shot((0.0, 0.0), c, ge, 0.0)["total"] / FT_PER_YD)
+              for c in CLUBS for ge in GEARS
+              if 26.0 <= shot((0.0, 0.0), c, ge, 0.0)["total"] / FT_PER_YD <= 34.0]
+    check("the strokes are accounted for by the part of the game that spent them, and 30 yd has three clubs in the "
+          "bag with nothing between them",
           sum(ph60.values()) == p60_played["strokes"] and all(ph60[k] > 0 for k in ("tee", "approach", "putt"))
-          and near60 < 0.35 * far60 and g60 <= 0.35,
+          and len({name for name, _, _ in near30}) >= 3,
           f"a round of nine on a drawn course, split by the position the shot was played from: off the tee "
           f"{ph60['tee']}, approach {ph60['approach']}, short game {ph60['short']}, putts {ph60['putt']} — "
           f"{sum(ph60.values())} strokes against a card of {p60_played['strokes']}. The identity is the first "
-          f"half. The second is what the split showed: 240 shots from 30 yd finish {near60:.1f} ft from the "
-          f"flag and 240 from 150 yd finish {far60:.1f}, so the game's accuracy is greatest where a golfer's is "
-          f"least, because every club scatters one angle — a 30 yd shot is one sixth of a 180 yd shot and misses "
-          f"by one sixth as much. The choice follows: at 30 yd the notebook's nearest number is the "
-          f"{c60.name} at {g60:.0%}. Taking that option away was built and measured this pass — a floor under "
-          f"each club's effort — and it costs the learners four strokes over four rounds while helping the "
-          f"frozen player by five, which is the model saying a quarter driver is as good as a soft wedge. What "
-          f"would make it true is a law this game does not have: a long shaft at a short swing is not the same "
-          f"tool as a short one, and no term here knows it")
+          f"half. The second is the defect pass 33's strike does not reach: "
+          + ", ".join(f"{n} at {g:.0%} ({t:.0f} yd)" for n, g, t in near30)
+          + f" — and this athlete's notebook, after one round, picks the {c60.name} at {g60:.0%}. Taking those "
+          f"options away was built and measured in pass 32 — a floor under each club's effort — and it costs the "
+          f"learners four strokes over four rounds while helping the frozen player by five, which is the model "
+          f"saying a quarter driver is as good as a soft wedge. The strike made the quarter driver's miss as wide "
+          f"as it is (see check 61) and left the *choice* alone: what would make the choice true is a law this "
+          f"game does not have, in which a 45-inch shaft at a quarter swing is not the same tool as a wedge at "
+          f"half, and no term here knows it")
+
+    # 61. Pass 33. The hands are a strike in feet and a face in degrees. Two halves, and a third that keeps the
+    #     second honest: the curve has golf's *shape* (and has it because of the constant, not in spite of it),
+    #     the game realises the width `hands_ft()` says it does, and the athlete's belief is still the face —
+    #     because the strike is told to it and only the face is learned.
+    rows61 = hands_curve()
+    ratio61, expo61 = hands_shape(rows61)
+    keep61 = globals()["STRIKE_FT"]
+    globals()["STRIKE_FT"] = 0.0
+    flat61 = hands_shape(hands_curve())
+    globals()["STRIKE_FT"] = keep61
+    near61, far61 = rows61[0], rows61[4]
+    settle61 = Athlete()
+    for k in range(4):
+        play_round(drawn_course(random.Random(3600 + k), 14.0, True), settle61, GolfPutter(),
+                   green, learn=True, verbose=False, rng=random.Random(DEFAULT_SEED + k))
+    # ...and what the belief would have read without the strike taken out of it: two independent causes add in
+    # variance, so putting the strike's own share back is how much of the raw scatter the fix is removing.
+    strike61 = math.sqrt(sum(t * t for t in settle61.strike_misses) / max(1, len(settle61.strike_misses)))
+    raw61 = math.hypot(settle61.sigma, strike61)
+    check("a club's miss has a floor in feet, so the short game is not the most accurate thing in the bag, and the "
+          "floor is told to the athlete while the angle is still learned",
+          0.55 < expo61 < 0.78 and flat61[1] > 0.80
+          and abs(near61["lat"] / near61["hands"] - 1.0) < 0.10
+          and abs(far61["lat"] / far61["hands"] - 1.0) < 0.10
+          and abs(settle61.sigma - FACE_SD) < 0.15 and raw61 > settle61.sigma,
+          f"the hands alone, with the ball at each club's own true total and no notebook in the number: "
+          f"{near61['mean']:.2f} ft from {near61['yards']:.0f} yd against {far61['mean']:.2f} from "
+          f"{far61['yards']:.0f} — a ratio of {ratio61:.2f}, an exponent of {expo61:.2f}, where golf's own curve "
+          f"(9 ft from 30 yd against 28 from 150) is a ratio of 3.1 and an exponent of 0.68. With the constant at "
+          f"zero the same measurement reads a ratio of {flat61[0]:.2f} and an exponent of {flat61[1]:.2f}, which "
+          f"is one angle and is what fourteen passes had. The game realises the width the law claims: "
+          f"{near61['lat']:.2f} ft of lateral scatter at {near61['yards']:.0f} yd against hands_ft's "
+          f"{near61['hands']:.2f}, and {far61['lat']:.2f} against {far61['hands']:.2f} at {far61['yards']:.0f}. "
+          f"And the athlete still believes in degrees: after four rounds on drawn courses it believes it hits "
+          f"{settle61.sigma:.2f}° where its hands are {FACE_SD:.2f}°, because the strike is taken out of the miss "
+          f"before the angle is read — the way the wind is taken out of a cell before the notebook is written. "
+          f"What the subtraction is worth is small and it is stated anyway: the strike's mean share of a learned "
+          f"miss is {strike61:.2f}° — a third of the side at forty yards, nothing at three hundred, and most "
+          f"learned shots are long — so the belief would have been {raw61:.2f}° read the way fourteen passes read "
+          f"it. The gate is what keeps that share small: below forty yards the strike is wider than the face, and "
+          f"there the athlete is told instead of taught")
 
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
@@ -3857,6 +4032,17 @@ def approach_test(args) -> int:
     print(f"  on fixed seeds: 70/74/78/30% believed against 54/57/85/12% held at 120/130/150/170 yd. What is left is")
     print(f"  the tail — a cell whose number is 8% long still reads kind, because the Gaussian that would carry the")
     print(f"  error flattens every target. The rows above move with the athlete's practice; that is the instrument's")
+    print(f"\n  THE HANDS ALONE, with no notebook in the number (the ball at each club's own true total, aimed at the flag)")
+    rows33 = hands_curve()
+    print(f"  {'club':>13s}{'yd':>7s}{'mean, ft':>10s}{'lateral':>9s}{'along':>8s}{'hands_ft':>10s}")
+    for r in rows33:
+        print(f"  {r['club'] + '@' + format(r['gear'], '.2f'):>13s}{r['yards']:7.0f}{r['mean']:10.2f}"
+              f"{r['lat']:9.2f}{r['along']:8.2f}{r['hands']:10.2f}")
+    ratio33, expo33 = hands_shape(rows33)
+    print(f"  from 30 yd to 154: {rows33[0]['mean']:.2f} ft against {rows33[4]['mean']:.2f}, a ratio of {ratio33:.2f}"
+          f" (exponent {expo33:.2f})")
+    print(f"  golf's own curve is 9 ft from 30 yd against 28 from 150 — a ratio of 3.1, an exponent of 0.68 — and")
+    print(f"  `STRIKE_FT` is the value at which this one takes that shape. A pure angle would read 0.20 / 1.00.")
     return 0
 
 

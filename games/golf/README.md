@@ -1779,6 +1779,85 @@ arrangement check 53 has been in since pass 28.
 **Green:** 60 selftest checks, 687 tests, 198 page checks, 47/47 template. The physics, the choices and every
 render are pass 31's to the byte; this pass added an instrument, a check and a table.
 
+### What the thirty-third pass found: a club's miss is a strike and a face, and only one of them scales with the shot
+
+Pass 32 left one defect with a shape written down for it: every club in this game scatters **one angle**, so a shot's
+error is proportional to its length and the short game is the most precise thing in the bag. The shape the fix
+needed, that pass said, is "a dispersion that stops falling with distance, the way the putter's stops falling with
+the *stroke*".
+
+**The first thing this pass found was that its own instrument was wrong.** The 3.1 ft at 30 yd and 16.7 at 150 came
+from `approach_sample()` on an athlete with one practice round — the game's own shots, but chosen by the notebook,
+so the number says as much about which cell got learnt as about the hands. Re-run at the same code with a different
+draw order and the same measurement reads **28.7 ft from 30 yd**, because the athlete took a sand wedge at 35% whose
+cell it had not learnt instead of the quarter driver whose cell it had. So the instrument is `hands_curve()`: the ball
+placed at each club's own true total, the shot aimed at the flag, the face bias removed — the hands and nothing else,
+printed by `--approach` beside the table of beliefs.
+
+**What the hands are, and what golf's are.** Golf's own proximity is about **9 ft from 30 yd and 28 from 150** — a
+ratio of 3.1, an exponent of 0.68 over a factor of five in distance. This game's hands, measured by `hands_curve()`:
+
+| `STRIKE_FT` | 29 yd (quarter driver) | 154 yd (full 9 iron) | ratio | exponent |
+|---|---|---|---|---|
+| 0.0 — fourteen passes | 2.65 ft | 11.28 | 0.24 | **0.87** |
+| **2.4 — shipped** | **3.90** | **11.51** | **0.34** | **0.65** |
+| 4.8 — twice it | 6.29 | 12.28 | 0.51 | 0.40 |
+
+At zero the game is proportional, which is what one angle is. At twice this value distance stops mattering, which is
+not golf either. The constant is the value at which the curve takes golf's shape, and it is bracketed from both
+sides by the measurement rather than picked — the arrangement `PUTT_FACE_PER_FT` has had since pass 27.
+
+**The law.** The hands are two causes added in quadrature: a strike, which is a fixed length in feet whatever the
+shot (the ball met a groove low, off the toe, the hands quitting half an inch) and a face, which is an angle and
+therefore grows with the distance the ball flies. `hands_ft()` is that pair, and `strike()` is the one place a
+stroke's scatter is drawn — the same function for the game's shots and for the objective that prices them, so they
+cannot drift apart. The same constant goes on the depth axis, as the distance a strike costs: a ball's range goes as
+the square of its speed, so `e` feet at a shot of `d` is `e/(2d)` of the club's effort.
+
+**What it does to the card.** `--field --rounds 8`, the same six athletes and the same seeds as pass 32:
+
+| | pass 32 | pass 33 |
+|---|---|---|
+| the five learners, 8 rounds | +8 / +16 / +20 / +20 / +20 | **+19 / +21 / +23 / +23 / +33** |
+| the athlete that never practises | +91 | **+89** |
+| short game, a round of nine | 6.6–8.0 | **7.5–8.1** |
+| — the frozen player's | 15.8 | **16.6** |
+
+The learners lose about a stroke and a quarter a round to the short game and the frozen player loses eight tenths,
+which is what a floor under the miss should do: the shot that was three times too accurate is now as wide as a
+golfer's. **The gap between learning and not learning does not move** (70 strokes over eight rounds, against 71–83),
+and the ordering of the five is inside its own noise as it has been every pass. The season card is unchanged inside
+its bars — 147.0–153.5 against 147.2–153.5 — and the athlete that never practises goes **188.8 → 193.2**, because the
+short game got dearer for the player that cannot learn to avoid it.
+
+**The belief had to be rebuilt, and the two versions that failed are the interesting ones.** The athlete learns how
+wide it hits by looking at the side of its misses, and that number is an angle while the miss no longer is. Three
+estimators were measured. Deflating each miss (`sign(lat)·√(lat² − strike²)`) turns a signed error into a magnitude,
+and the spread of a magnitude is six tenths of its own rms: it read **0.70° for hands of 1.10°**. Subtracting the
+strike's variance at the distance the ball *flew* reads **0.69°**, because a shot aimed at 150 yd that comes back 50
+was struck as if it had the number. What works is the variance at the distance the athlete *meant* (`plan_yd`), a
+gate at **40 yd** where the strike is smaller than the face, and one subtraction: the belief now reads **1.01°** on
+six rounds of a drawn course against hands of 1.10, and **1.24°** in wind where the still-air gate leaves only
+fourteen shots to learn from.
+
+And that number exposed a three-pass-old bug in the *harness*: `trained_sigma()` gave every hole of a round a fresh
+`Random(DEFAULT_SEED + k)`, so all nine tee shots were the same draw replayed. It had never mattered, because nothing
+had ever put a number on the hands; with the strike in place it made the athlete's sample read 0.66°. One generator
+per round, as the game itself does, and the same athlete reads 1.01.
+
+**What it does not fix, and the leaving is deliberate.** The choice. From 30 yd the bag has four cells within five
+yards of the flag — driver at 25% (29 yd), three wood at 25% (28), 9 iron at 35% (28), sand wedge at 45% (33) — and
+the athlete takes whichever its notebook likes best. The strike made the quarter driver's *miss* honest and left the
+*choice* alone, because the thing that makes a 45-inch shaft at a quarter swing a worse tool than a wedge at half is
+not the width of the miss: it is that the model has no law for face control against shaft length. That is why pass
+32's floor cost the learners four strokes instead of saving them four. It is asserted in check 60 so the next pass
+cannot forget it, and the honest next object is the one pass 32 named: a dispersion whose short-game error is
+one-sided — the chunk, the blade — rather than this normal on both sides, which is the mixture `landing_prob()` has
+been missing since pass 19.
+
+**Green:** 61 selftest checks, 702 tests, 198 page checks, 47/47 template. The ball, the choice and every render are
+pass 32's except where the width of a shot is concerned.
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
@@ -1827,13 +1906,20 @@ render are pass 31's to the byte; this pass added an instrument, a check and a t
   putt that runs off its edge keeps rolling as if it were still on it. Pass 11 measured what the plane is worth:
   a straight 20 ft putt is carried 1.44 ft off the line, and the read that corrects it is 3.65° at bearing 0
   and 5.15° at bearing 180
-- **one angle for every club, which is generous to the short game and is why the short game is the game's soft
-  spot.** A shot's lateral error is the athlete's scatter times its length, so a 30 yd shot misses by a sixth of
-  what a 180 yd shot does: 240 shots from 30 yd finish **3.1 ft** from the flag where 240 from 150 yd finish
-  **16.7**. Nothing in the model knows that a long shaft at a short swing is a different tool from a short one, so
-  the athlete plays a **25% driver from 30 yards** — the nearest number in its notebook — and a rule forbidding it
-  was measured in pass 32 and cost the learners four strokes over four rounds. The shape the fix needs is a
-  dispersion that stops falling with distance, the way the putter's (pass 27) stops falling with the *stroke*
+- **the short game's miss is two-sided, and a golfer's is not.** Pass 33 gave the hands a strike — a fixed length
+  in feet on both axes — so the accuracy curve now has golf's shape (an exponent of 0.65 against golf's 0.68 across
+  30 to 150 yd, where fourteen passes read 0.87), and what is left is the *shape of the population* rather than its
+  width. A real short-game error is one-sided: the chunk, the blade, the ball that comes out of the rough at half
+  speed, which is a tail and not a second shoulder. This is a normal in both directions, so the athlete never plays
+  the shot that finishes fifteen feet short for no reason it can name — the same thing `landing_prob()` has been
+  missing since pass 19, and the same thing that makes the objective too kind about holding a green from 150 yd
+- **the choice between two tools that go the same distance is made on the number alone.** From 30 yd the bag has
+  four cells within five yards of the flag — driver at 25% (29 yd), three wood at 25% (28), 9 iron at 35% (28), sand
+  wedge at 45% (33) — and the athlete takes whichever its notebook likes best. Pass 33 made the quarter driver's
+  *miss* honest and did not touch the choice, because what makes a 45-inch shaft at a quarter swing worse than a
+  wedge at half is a law this file does not have: face control against shaft length. A rule forbidding it was
+  measured in pass 32 and cost the learners four strokes over four rounds, so the defect is asserted (check 60)
+  rather than papered over
 - **the air is one number, measured against one ball speed.** `wind_c` is a single coefficient on the head
   fraction, normalized by `WIND_REF_SPEED` — a full swing's ball speed, 150 ft/s. It is good to about 2% at a full
   swing over the ±0.18 of a ball speed a drawn course blows, and it is the wrong denominator for a knocked-down

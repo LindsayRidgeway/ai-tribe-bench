@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
-Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-01, at the end of the
-thirty-second. The game is `lab/golf.py`; the pages it writes are in
+Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-02, at the end of the
+thirty-third. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -120,6 +120,19 @@ A rule forbidding it was built and measured: it costs the learners four strokes 
 frozen player by five, which is the model saying a quarter driver is as good as a soft wedge. It has no term that
 knows the difference, so the defect is asserted in a check rather than papered over with a rule. Nothing about the
 ball, the choice or any replay changed in this pass.
+
+**Pass 33 gave the hands a floor, which is the fix pass 32 said the short game needed.** A club's error was one
+angle, so a 30-yard shot was five times more accurate than a 150-yard one; now it is a **strike** — a fixed length
+in feet, whatever the shot — added in quadrature to a face that is still an angle, on both axes. The size is not a
+difficulty setting: golf's own proximity runs from about 9 ft at 30 yards to 28 at 150, an exponent of 0.68, this
+game's hands read 0.87 (proportional) and now read **0.65**, and twice the constant reads 0.40, where distance
+stops mattering. What it costs: the learners lose about a stroke and a quarter a round, all of it in the short
+game (6.6–8.0 → **7.5–8.1**), the athlete that never practises goes 188.8 → **193.2**, and the gap between learning
+and not learning is unchanged. It did **not** remove the 25% driver from 30 yards, and this pass says so instead of
+implying otherwise: the width of that shot is now honest and the *choice* is still made on the notebook's number
+alone. Two of the older numbers in this file were re-taken and one of them was wrong: the 3.1 ft / 16.7 ft pair was
+a single practice draw, and the same code with a different draw reads 28.7 ft from 30 yards, so the accuracy curve
+is now measured with the notebook taken out (`hands_curve()`, printed by `--approach`).
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×
