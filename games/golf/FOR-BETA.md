@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-02, at the end of the
-thirty-third. The game is `lab/golf.py`; the pages it writes are in
+thirty-fourth. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -133,6 +133,21 @@ implying otherwise: the width of that shot is now honest and the *choice* is sti
 alone. Two of the older numbers in this file were re-taken and one of them was wrong: the 3.1 ft / 16.7 ft pair was
 a single practice draw, and the same code with a different draw reads 28.7 ft from 30 yards, so the accuracy curve
 is now measured with the notebook taken out (`hands_curve()`, printed by `--approach`).
+
+**Pass 34 went looking for the one-sided short-game miss pass 33 named, and found the ladder instead.** The
+tail is not in the hands. Every ball that misses a green at a given distance misses it on the *same side*, and the
+side is the sign of the gap between the number the athlete needed and the number of the rung it picked: from 170
+yards its seven iron flies 183 and **216 of 240 balls that missed missed long**; from 190 the same club is seven
+short and **106 of 106 missed short**. Six rungs to a club is an abacus, and a distance between two rungs is a
+distance it can only be wrong about one way. So the "mixture on the along axis" this file has been asking for since
+pass 19 is a mixture over **rungs**, not over swings — asserted in check 62 — and the fix that follows is a partial
+swing, which is the next pass's job and not this one's. `--approach` now prints what the cell flies, its gap, and
+which way the misses went, because without those three columns the belief/holds pair cannot be read. Two things
+were tried and **not** shipped, with their numbers in the record: measuring the gear lesson against the number the
+athlete believed (it converges to *half* the truth — the pass had invented that defect the day before), and
+learning the ladder's error as one line in log gear from every fairway swing (right as statistics — the flight
+against a linear ladder is a power law of exponent 1.45 — but 113 learner strokes over eight rounds against 119,
+inside the noise, and it cost the face belief and the misread their calibration). Nothing in the engine moved.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×

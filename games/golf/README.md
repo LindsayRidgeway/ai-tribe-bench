@@ -1858,6 +1858,70 @@ been missing since pass 19.
 **Green:** 61 selftest checks, 702 tests, 198 page checks, 47/47 template. The ball, the choice and every render are
 pass 32's except where the width of a shot is concerned.
 
+### What the thirty-fourth pass found: the along miss is one-sided, and the side is the rung
+
+Pass 33 left one object with a shape written down for it: a short game whose miss is **one-sided** — the chunk, the
+blade, the ball that comes out of the rough at half speed — rather than the normal this game has priced on both axes
+since pass 19. The pass went looking for the tail in the hands. It is not there.
+
+**The first thing it found was a defect it had made itself.** The pass opened by patching `Athlete.observe()` so
+that the gear lesson was measured against the number the athlete *believed* (`table × (1 + gear_corr)`) instead of
+against the raw prior, on the argument that a correction measured against the thing it has already corrected never
+arrives. That argument is exactly backwards. If the truth at a gear is `t` and the belief is `C`, each sample then
+reads `t − C`, and the shrunk mean has its fixed point at **n·t/(2n+1)** — 0.46 of the truth at six first swings,
+not the 0.86 the shrinkage intends. Measured, ten rounds: **−0.347 against a truth of −0.603** at a 25% gear, and
+the analytic fixed point is −0.265. The estimator it replaced was already unbiased: a first swing happens on a cell
+with `n == 0`, where `table` *is* the ladder, so the residual has no belief in it at all, and `sum/(n+1)` shrinks to
+86% **by design**. The patch was reverted, and the lesson is in the file's comment so the next pass does not repeat it.
+
+**The second thing tried was the honest version of the idea, and it did not earn its place.** Two changes: take the
+lesson on every fairway swing rather than only a cell's first (the ladder is the one number no swing has edited, so
+the residual is unbiased on the first shot and the tenth — twenty samples a round where there was one), and fit the
+ladder's error as **one line in log gear** instead of six numbers, so that the gears a player avoids are still
+believed correctly. Both work as statistics. The truth, club by club from `shot()` with no athlete in it, is
+**+2 / −7 / −21 / −35 / −47 / −60 per cent** of the ladder at full / 80 / 60 / 45 / 35 / 25 per cent of the swing,
+and one slope with one intercept reads that column to within 1.5 points — the flight's distance against a ladder that
+is linear in effort is very nearly a power law, exponent 1.45. It also fills the gears nobody uses: at 45% and 35%
+the athlete may have three observations in ten rounds and the curve still puts its belief within seven points. What it
+did not do is win a stroke. `--field --rounds 8`: **17 / 17 / 24 / 26 / 29** for the five learners against pass 33's
+19 / 21 / 23 / 23 / 33 — 113 against 119 over eight rounds, inside the draw's own noise — and the wider sample moved
+*other* learners: the face belief came out at 0.94° for hands of 1.10°, and the misread's block test stopped reading
+a correction across a drawn course. So it is not shipped; the refutation is the pass's result, and it is written down
+here because the next pass will want the exponent.
+
+**What shipped is the instrument that found the real object.** `--approach` gains three columns — what the cell the
+athlete picked actually flies, the gap between that and the number it needed, and which way the balls that missed the
+green missed:
+
+| asked | cell it took | flies | gap | missed green, short / long | holds |
+|---|---|---|---|---|---|
+| 100 yd | 5 iron @ 0.60 | 102 | +2 | 0 / 3 | 99% |
+| 120 | 9 iron @ 0.80 | 113 | −7 | **58 / 0** | 76% |
+| 130 | 7 iron @ 0.80 | 136 | +6 | **0 / 38** | 84% |
+| 150 | 5 iron @ 0.80 | 155 | +5 | **0 / 47** | 80% |
+| 170 | 7 iron @ 1.00 | 183 | +13 | **0 / 216** | **10%** |
+| 190 | 7 iron @ 1.00 | 183 | −7 | **106 / 0** | 56% |
+| 200 | 5 iron @ 1.00 | 210 | +10 | **0 / 177** | 26% |
+
+**Every miss at a distance goes the same way, and the way is the sign of the gap.** At 170 yd no ball of 240 that
+missed the green missed it short; twenty yards later, with the same club in its hand, none of 106 missed it long. That
+is not a tail on the swing — a tail would leave most misses on the mean and a few far out. It is the abacus: six
+rungs to a club and six clubs, and the athlete takes the rung whose *number* is nearest, so a distance that falls
+between two rungs is a distance it can only be wrong about on one side. Which is also why the objective is not kind
+at these ranges any more, and cruel instead: it centres the landing on the cell's own number (pass 29), so it knows
+the ball is going thirteen yards past the flag, and it believes only 26% hold where the game holds 10%. The record's
+long-standing "mixture on the along axis" is therefore not a mixture over shots. It is a mixture over **rungs**, and
+check 62 asserts the pair — one-sided at every distance, and the side is the gap's sign.
+
+**What would fix it is a partial swing**, and that is the next pass's object rather than this one's: a golfer does
+not have six gears, it has an effort, and it pulls the seven iron back to the number instead of hitting it 183. The
+pull has to be priced by the curve the gear lesson learns — a linear pull of a 7% gap is 3% wrong, a linear pull of a
+30% gap is 10% wrong — which is why the refuted experiment above was worth running and writing down.
+
+**Green:** 62 selftest checks, 710 tests, 198 page checks, 47/47 template. Nothing in the engine moved: the ball, the
+choice, the beliefs and every render are pass 33's to the byte. This pass added an instrument, a check, and a
+refutation.
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at

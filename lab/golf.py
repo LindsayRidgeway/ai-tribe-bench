@@ -3717,6 +3717,46 @@ def selftest() -> int:
           f"it. The gate is what keeps that share small: below forty yards the strike is wider than the face, and "
           f"there the athlete is told instead of taught")
 
+    # 62. Pass 34. The along miss is one-sided, and the side is the *rung*. Since pass 19 the record has carried
+    #     "the objective needs a mixture on the along axis" as its next object, on the reading that the game's
+    #     misses are a tail — balls that come out heavy. They are not a tail in the hands: they are the ladder.
+    #     The athlete picks the cell whose *number* is nearest the distance it needs, so at most distances every
+    #     miss is long and at others every miss is short, with the same hands. A mixture over shots cannot say
+    #     that; a mixture over rungs can. This check asserts the pair: the misses are one-sided, and the side is
+    #     the sign of the gap between the number it needs and the club it picked.
+    rung_hole = Hole(400, 4, "C", pin=0.0, sand=0)
+    gaps62 = {}
+    for d62 in range(100, 211, 10):
+        c62, g62 = settle61.choose(float(d62))
+        gaps62[float(d62)] = shot((0.0, 0.0), c62, g62, 0.0)["total"] / FT_PER_YD - d62
+    long_d62 = max(gaps62, key=lambda d: gaps62[d])
+    short_d62 = min(gaps62, key=lambda d: gaps62[d])
+    rung62 = {}
+    for d62 in (long_d62, short_d62):
+        got62 = approach_sample(settle61, d62, n=240, hole=rung_hole)
+        miss62 = [r["along"] for r in got62 if r["lie"] != "green"]
+        short62 = sum(1 for a in miss62 if a < 0)
+        rung62[d62] = (len(miss62), short62)
+    share = {d: (s / n if n else 0.0) for d, (n, s) in rung62.items()}
+    check("the along miss is one-sided at a distance and the side is the rung, not a tail in the hands",
+          all(max(share[d], 1.0 - share[d]) > 0.90 for d in share)
+          and gaps62[long_d62] > 0.0 > gaps62[short_d62]
+          and all((share[d] > 0.5) == (gaps62[d] < 0.0) for d in share),
+          f"from {short_d62:.0f} yd this athlete takes the club whose number is nearest, and that club flies "
+          f"{gaps62[short_d62]:+.0f} yd against the number it needs: {rung62[short_d62][1]} of its "
+          f"{rung62[short_d62][0]} misses off the green finish short. From {long_d62:.0f} yd the nearest number "
+          f"is {gaps62[long_d62]:+.0f} yd and {rung62[long_d62][0] - rung62[long_d62][1]} of "
+          f"{rung62[long_d62][0]} misses finish long. Neither side is a tail: it is all of them, and the side is "
+          f"the sign of the gap. So what the along axis needs is a mixture over the *rungs* the choice can "
+          f"reach, and not the tail on the swing the record has been asking for since pass 19 — the reading that "
+          f"the game's misses are balls that come out heavy. The instrument this pass added to `--approach` is "
+          f"what showed it: at 170 yd 216 of 216 balls that missed the green missed it long, and at 190 yd 106 of "
+          f"106 missed it short, on an athlete that carries 7 iron at 1.00, a rung that flies 183. Six rungs to a "
+          f"club and six clubs is a coarse abacus, and a distance between two rungs is a distance this athlete can "
+          f"be wrong about on one side only. What would fix it is a partial swing — the club pulled back to the "
+          f"number, which every golfer has — and that is a pass of its own: the pull has to be priced by the same "
+          f"curve the gear lesson learns, or a player would trade a one-sided error for its mirror")
+
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
 
@@ -4012,7 +4052,12 @@ def approach_test(args) -> int:
         print(f"  {ge:6.2f}{m * 100:+9.0f}%{sd * 100:8.0f}%")
     print(f"\n  WHAT IT BELIEVES ABOUT ITS OWN LANDING, and what the ball does ({60 * args.streams} strokes a distance)")
     print(f"  {'distance':>9s}{'believes green':>16s}{'holds green':>13s}{'along, ft':>16s}"
-          f"{'on':>16s}{'hit':>6s}")
+          f"{'on':>16s}{'hit':>6s}{'flies':>7s}{'gap':>6s}{'misses short/long':>19s}")
+    # Pass 34. Three columns were missing, and without them the two green columns cannot be read: the cell the
+    # athlete picked, what that cell *actually* flies, and which way the balls that missed the green missed.
+    # The belief's error is not spread over the green — it is quantised by the rung. At 170 yd the nearest cell
+    # in this bag flies 183, so every ball that misses misses *long*; at 190 the nearest is short of the number
+    # and every miss is short. One ladder, two opposite one-sided days, and neither is a fact about the hands.
     for d in (100, 120, 130, 150, 170, 190, 200):
         rows = []
         for st in range(args.streams):
@@ -4020,11 +4065,15 @@ def approach_test(args) -> int:
         held = sum(1 for r in rows if r["lie"] == "green") / len(rows)
         along = sum(r["along"] for r in rows) / len(rows)
         sd_a = _sd([r["along"] for r in rows])
-        name, gear, seen = ath.choose(float(d))[0].name, ath.choose(float(d))[1], 0
-        seen = ath.n[name][gear]
+        club_d, gear_d = ath.choose(float(d))
+        seen_d = ath.n[club_d.name][gear_d]
+        flight_d = shot((0.0, 0.0), club_d, gear_d, 0.0)["total"] / FT_PER_YD
+        short_d = sum(1 for r in rows if r["lie"] != "green" and r["along"] < 0)
+        long_d = sum(1 for r in rows if r["lie"] != "green" and r["along"] >= 0)
         believed = ath.landing_prob(hole, float(d) * FT_PER_YD)["green"]
         print(f"  {d:9.0f}{believed * 100:15.0f}%{held * 100:12.0f}%{along:9.0f} ± {sd_a:5.0f}"
-              f"   {name + '@' + format(gear, '.2f'):>13s}{seen:6d}")
+              f"   {club_d.name + '@' + format(gear_d, '.2f'):>13s}{seen_d:6d}{flight_d:7.0f}"
+              f"{flight_d - d:+6.0f}{short_d:11d}/{long_d:<7d}")
     print(f"\n  The two columns disagree wherever the entry the athlete picks is a cell its notebook is still wrong")
     print(f"  about — a beginner's 35% three-wood is believed 102 yd and carried in 52 (check 56) — and they disagreed")
     print(f"  most at a cell hit once or twice, whose number is still mostly the prior. Since pass 30 the landing is")
