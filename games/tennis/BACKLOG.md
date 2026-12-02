@@ -1688,6 +1688,56 @@ promises (`RACQUET_REACH`, and `reachTo`'s ladder), or the frame must be aimed f
 rather than from the target it was asked for. Item 16's remainder and item 5's 1.88ft median feet-to-contact are the
 same question asked about the feet.
 
+### the walk's handoff was two orientations half a turn apart, and half a turn has two arcs (DONE 2026-12-01)
+
+The last of the 2.8ft moves was 437.43, and it was **not** the defect above — the aim was 2.0ft from the hand there,
+nowhere near the frame's own length. It was a slerp. The walk's cross-fade handed the racquet over as a whole
+orientation, `rac0.q.slerp(tq, walkK)`, and **two rotations near 180 degrees apart have two equal arcs; which one you
+get is the sign of a dot product that walks through zero.** A new instrument — `?slerpdebug`, printing the two
+endpoints' shafts and their dot — says how often, on `records/item31-after`:
+
+| | |
+|---|---|
+| walk frames inside 0.5 of that dot | **4,436** |
+| angle between the branch's shaft and the carry's | median **110deg**, p90 119, max 122 |
+| times the dot crosses zero between one frame and the next | **53** |
+| at T=437.42 | dot **-0.002**, shafts `[0.64,0.77,0.00]` and `[0.53,-0.85,0.00]` |
+| at T=437.43 | dot **+0.007** — same two shafts, other arc — head **2.84ft**, from `[-1.92,4.17,1.63]` to `[0.86,4.40,1.66]`, on a hand that moved **0.13ft** |
+
+**The cure is the one the file keeps finding: blend the inputs, not the outputs.** Two DIRECTIONS have exactly one
+arc between them; two orientations half a turn apart have two. So `aimDir` slerps *unit vectors* (not a lerp — two
+opposed shafts would shrink to nothing) and the frame is placed **once**, from the hand as the arm blend has just
+left it. The shaft is `aimDir(branch shaft, down-by-the-thigh, walkK)` and the face is `aimDir(branch bed normal,
+fwd, walkK)`; at walkK 1 that is the carry's own placement and at walkK 0 the branch's, both to the last bit.
+
+That also removed something that had nothing to do with the flip: **the butt used to be lerped along a straight line
+between two hands the picture never showed.** It sat, on this film, as far as **1.72ft from the hand** — 2,933 frames
+over 0.5ft, 487 of them over 1ft. It is now 0.35ft (`PALM`) on **every one of 112,428 frames**, p99 0.851 → 0.358.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before this | now |
+|---|---|---|
+| frames over 1ft of racquet head, Colette / Gwen | 42 / 33 | **27 / 23** |
+| ... of those, in the walk's fade (`strike+walk` / `noprep+walk`) | 19 / 19 | **0 / 13** |
+| worst move inside `strike+walk` | 2.66ft | **0.95ft** |
+| frames over 0.5ft | 385 / 347 | **395 / 359** |
+| biggest one-frame head move, Colette / Gwen | 2.84 / 3.37ft | **2.74 / 3.37ft** |
+| butt-to-hand, worst of 112,428 frames | 1.72ft | **0.365ft** |
+| everything else the reader prints | — | **byte identical** |
+
+The diff of the reader's whole output is **10 lines, all in the head section**. The over-0.5ft count rose by 22 and
+that is the price, paid knowingly: the butt now follows the hand along the arc the arm actually swings, where before
+it took the chord. A shorter path that leaves the racquet 1.7ft from the hand is not the cheaper option.
+
+**What is left, restated.** The peak is now entirely the receiver: **3.37ft** at 285.72 and 3.02 at 426.48, aim a
+half-foot from the hand, arm 1.5-2.2ft short of its own target — the same item as before, and 23 of the remaining 50
+over-1ft frames. And one new finding, the same coin toss one link up the chain: **24 of the film's 584 one-frame hand
+moves over 1ft happen with the shoulder moving under 0.2ft**, which is an arm being blended between two poses a
+half-turn apart, not an arm swinging. Worst: Gwen at 511.00, hand `[2.76,4.94,11.92]` -> `[0.36,4.24,11.09]`
+(**2.58ft**) while the shoulder moved **0.03ft**; the racquet now follows that hand faithfully, so it is a 2.73ft
+head move and 13 of the remaining `noprep+walk` frames. The per-bone `slerp` in the arm fade is the same blade, and
+the same medicine is not obviously available — a chain of quaternions has no "direction" to blend — so the next
+candidate is to blend the arm's IK target rather than its joints.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of

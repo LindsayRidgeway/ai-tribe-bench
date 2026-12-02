@@ -11088,10 +11088,13 @@ class TestACarriedFrameIsPutAwayOnTheClock(unittest.TestCase):
         self.assertIn("`seg.hold` is the wrong end of the break to phase a fade on", self.page)
 
     def test_the_cross_fade_restores_both_ends_exactly(self):
-        # at walkK 1 the block must be the old block, at walkK 0 the branch's pose must come back untouched
+        # at walkK 1 the block must be the old block, at walkK 0 the branch's pose must come back untouched. The
+        # racquet no longer gets there by lerping two orientations to each other — see
+        # TestTheWalkHandsTheFrameOverAsDirections for why that had two arcs to choose from — but the two ends are
+        # still exact: at walkK 1 `aimDir` is the carry's own direction and at 0 the branch's own.
         self.assertIn("b.quaternion.copy(was[i]).slerp(target, walkK);", self.page)
-        self.assertIn("rig.racquet.position.copy(rac0.p).lerp(tp, walkK);", self.page)
-        self.assertIn("rig.racquet.quaternion.copy(rac0.q).slerp(tq, walkK);", self.page)
+        self.assertIn("carryAxis = aimDir(_w0, _w1, walkK, _wX);", self.page)
+        self.assertIn("placeRacquet(rig, hp.clone().addScaledVector(carryAxis, 1.9), q0 ? _wF : fwd);", self.page)
 
     def test_the_two_windows_are_sweepable_and_the_old_switch_is_still_drawable(self):
         self.assertIn('const WALK_IN = q.has("walkin")', self.page)
@@ -11341,6 +11344,84 @@ class TestAShaftIsAimedByAGapOfInches(unittest.TestCase):
         # different directions. The aim point has to stay inside the reach the record already promises.
         self.assertIn("the receiver's swing is aimed at `meet`", (REPO / "games" / "tennis" / "BACKLOG.md")
                       .read_text(encoding="utf-8"))
+
+
+class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
+    """2026-12-01. The last of the 2.8ft one-frame racquet-head moves was T=437.43, and it was NOT the defect in
+    `placeRacquet` — the aim was 2.0ft from the hand there, nowhere near the frame's own 1.74ft. It was the walk's
+    cross-fade, which handed the racquet over as a WHOLE ORIENTATION: `rac0.q.slerp(tq, walkK)`. Two rotations near
+    180 degrees apart have two equal arcs, and which one you get is the sign of a dot product that walks through
+    zero. Measured on `records/item31-after` with `?slerpdebug`:
+
+      | walk frames inside 0.5 of that dot                                    | **4,436** |
+      | angle between the branch's shaft and the carry's                     | median **110deg**, p90 119 |
+      | times the dot crosses zero between one frame and the next            | **53** |
+      | at T=437.42                                                           | dot **-0.002** |
+      | at T=437.43                                                           | dot **+0.007**, head **2.84ft**, hand moved **0.13ft** |
+
+    Two directions have exactly one arc between them. So the fade blends the two DIRECTIONS and places the frame
+    once, from the hand as the arm blend left it — which also stopped the butt from being lerped along a straight
+    line between two hands the picture never showed (it sat up to **1.72ft** from the hand)."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_racquet_is_no_longer_handed_over_as_a_whole_orientation(self):
+        self.assertNotIn("rig.racquet.quaternion.copy(rac0.q).slerp(tq, walkK);", self.page,
+                         "the fade is slerping two orientations again, and near 180 degrees that is a coin toss")
+        self.assertNotIn("rig.racquet.position.copy(rac0.p).lerp(tp, walkK);", self.page,
+                         "the butt is back on the straight line between two hands the picture never showed")
+        self.assertIn("carryAxis = aimDir(_w0, _w1, walkK, _wX);", self.page)
+        self.assertIn("aimDir(_w0, fwd, walkK, _wF);", self.page)
+
+    def test_a_direction_has_one_arc_and_the_helper_takes_that_one(self):
+        body = self.page[self.page.index("function aimDir(a, b, t, out) {"):]
+        body = body[:body.index("\n}")]
+        self.assertIn("const th = Math.acos(d), s = Math.sin(th);", body)
+        self.assertIn("Math.sin((1 - t) * th) / s", body)
+        # a lerp of two opposed directions shrinks to nothing, and that is the defect this replaces
+        self.assertIn("if (d > 0.9995) return out.copy(a).lerp(b, t).normalize();", body)
+        self.assertIn("if (d < -0.9995) return out.copy(t < 0.5 ? a : b);", body)
+
+    def test_the_two_endpoints_the_fade_blends_between_are_named(self):
+        self.assertIn("_w0.set(0, 1, 0).applyQuaternion(q0);       // the shaft the branch drew", self.page)
+        self.assertIn("_w0.set(0, 0, 1).applyQuaternion(q0);       // and the bed's normal it squared to the shot",
+                      self.page)
+        self.assertIn(".addScaledVector(_up, -1.35).addScaledVector(fwd, 0.85).normalize();", self.page)
+
+    def test_the_butt_rides_the_hand_the_picture_draws(self):
+        # The arm blend runs BEFORE the placement now, so the hand the shaft is measured from is the drawn one.
+        self.assertLess(self.page.index("b.quaternion.copy(was[i]).slerp(target, walkK);"),
+                        self.page.index("carryAxis = aimDir(_w0, _w1, walkK, _wX);"),
+                        "the frame is placed before the arm is blended, so it is placed from an undrawn hand")
+        self.assertIn("const hand = rig.bones[\"handR\"];\n      const hp = hand ? "
+                      "hand.getWorldPosition(new THREE.Vector3()) : rig.root.position.clone();\n"
+                      "      _w1.set(0, 0, 0)", self.page)
+
+    def test_the_endpoints_are_in_the_log_and_the_numbers_are_in_the_prose(self):
+        self.assertIn('if (q.has("slerpdebug")) {', self.page)
+        self.assertIn('console.log("debug slerp", JSON.stringify([pl.name, +T.toFixed(3), +walkK.toFixed(3),',
+                      self.page)
+        self.assertIn("4,436", self.page)
+        self.assertIn("53 times", self.page)
+        self.assertIn("-0.002", self.page)
+
+    def test_what_it_bought_and_what_it_cost_are_both_recorded(self):
+        self.assertIn("27 / 23", self.backlog)
+        self.assertIn("0.95ft", self.backlog)
+        self.assertIn("1.72ft", self.backlog, "the butt's distance from the hand is not recorded")
+        self.assertIn("112,428", self.backlog)
+        # the over-0.5ft count went UP by 22 and the note has to say so
+        self.assertIn("395 / 359", self.backlog)
+        self.assertIn("the butt now follows the hand along the arc the arm actually swings", self.backlog)
+
+    def test_the_arm_fade_is_left_open_with_the_numbers_it_was_found_by(self):
+        # The same coin toss one link up: 24 one-frame hand moves over 1ft with the shoulder under 0.2ft.
+        self.assertIn("24 of the film's 584 one-frame hand", self.backlog)
+        self.assertIn("moves over 1ft happen with the shoulder moving under 0.2ft", self.backlog)
+        self.assertIn("2.58ft", self.backlog)
+        self.assertIn("0.03ft", self.backlog)
 
 
 if __name__ == "__main__":
