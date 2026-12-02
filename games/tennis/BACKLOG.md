@@ -1910,6 +1910,47 @@ ramp, 3.4ft over 0.03s) traced through `rootY`, `yaw`, `walkK`, `rest`, `carryAm
 T=308.83 was traced — the difference being that a ramp needs to be split into "how much of this is the body moving"
 and "how much is the arm being re-pointed", which is what `debug ik4`/`ik5` now print for the walk's own fade.
 
+#### displacement is not a discontinuity, and the metric that says so (OPEN 2026-12-02)
+
+The cluster above was traced first, and it is **not a defect**. At 218.30-218.70 Colette is the receiver in segment
+44; `yaw` is constant at -1.571 and the root moves 0.005ft a frame, and the entire head move is in the head's
+body-frame offset — a swing arc. Per frame it is 1.08, 1.09, 0.98, 0.83ft and then 0.41, i.e. **a bell, not a step**:
+the speed rises and falls through the through-phase and settles to 0.03ft a frame. Its peak is **110ft/s = 75mph of
+racquet head**, which is what a racquet head does. Counting frames over 1ft therefore counts SWINGS, and a threshold
+on displacement cannot tell a swing from a step — that is the instrument defect, and it is the reason 34 looked like
+"almost done" and 8 would have.
+
+**The metric that can:** a step is a change of VELOCITY, and a fast smooth swing has none. Per consecutive frame
+pair, `v` = displacement/0.01s; the kick is `|v(T) - v(T-0.01)|`. On the same film, median head speed is 3.2ft/s
+(Colette) / 3.1 (Gwen) and p90 is 18, so the film is slow and still almost everywhere and the swings are the rare
+fast thing.
+
+| biggest velocity changes, `/tmp/cs9.log` | Colette | Gwen |
+|---|---|---|
+| the swing stops dead: one frame at ~110ft/s, then 5ft/s | **105.5** at T=348.26 (shot 71) | **102.6** at T=413.82 (shot 82) |
+| ...next | 101.1 at 488.49 (97) | 101.8 at 87.40 (20) |
+| ...next | 97.9 at 202.03 (38) | 94.8 at 338.34 (70) |
+| **out and back in two frames** (0.3 -> 88 -> 0.3ft/s) | **87.7** at 192.11 (37) | **93.4** at 265.13 (52) |
+| ...same class | 86.9 at 338.34 (70), 86.7 at 124.49 (26) | 94.4 at 403.90 (81), 91.1 at 124.48 (26) |
+| max head speed anywhere | 159.3ft/s | 148.0ft/s |
+
+Two classes, and **neither is in the 1ft list** (the out-and-back ones are 0.88ft each way, under the threshold by
+0.12ft):
+
+1. **The swing arrives at the strike at full speed and is gone the next frame.** T=348.26 is segment 71 (Gwen's
+   serve, contact at 350.26), so this is a RECEIVER's pre-swing: `relRH` runs `[-0.90,6.41,1.85]` at 348.25 to
+   `[0.00,6.87,1.86]` at 348.26 — 0.90ft and 0.46ft up, in one frame, with `rootY` stepping **-0.257 -> -0.067**
+   (0.19ft UP) at the same instant — and then both continue smoothly from the new place. `yaw` is unchanged and
+   `xz` is constant, so it is neither a turn nor a run.
+2. **A one-frame excursion and back**, 0.88ft out and 0.88ft home.
+
+**Ruled out by reading, not by measurement:** `splitDip(tlc)` is `SPLIT_DIP*sin(pi*u)` gated to `0 < u < 1`, so it
+is 0 at `tlc <= 0` and continuous through it; `moving` is false across this window (the root's `xz` does not change);
+`upK`/`thruK` need `tl >= seg.dur - swing` = 2.50 and `tl` is 0.84. Three candidates left, and the next instrument
+prints all of them in ONE row: `moving`, `idleAmt`, `dip`, `poseSrc`, `rest`, and the drawn hand — a `?posedebug`
+on the pose block, one line per player-frame, gated like the rest. That row is what T=348.25 -> .26 needs, and it
+will also answer the out-and-back class, which is the same instant seen with a different phase.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the
