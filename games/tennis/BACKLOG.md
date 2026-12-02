@@ -1951,6 +1951,58 @@ prints all of them in ONE row: `moving`, `idleAmt`, `dip`, `poseSrc`, `rest`, an
 on the pose block, one line per player-frame, gated like the rest. That row is what T=348.25 -> .26 needs, and it
 will also answer the out-and-back class, which is the same instant seen with a different phase.
 
+#### two moves in the air at once, and `grow` could only hold one (DONE 2026-12-02)
+
+The instrument already existed. `?noprep` prints, per drawn frame, the racquet head in the body's frame and the
+numbers the branch worked from — `grow`, `pumpGrow`, `walkK`, `moving`, `windup`, `upK`, `thruK`, the palm and the
+hand bone — and the answer was in two fields:
+
+```
+  T=348.20  relH[-2.08,+6.29,+1.84]  grow 1.000  pump 1.000  mov 1
+  T=348.25  relH[-0.90,+6.41,+1.85]  grow 0.795  pump 0.317  mov 0
+  T=348.26  relH[+0.01,+6.87,+1.86]  grow 0.005  pump 0.017  mov 0     <-- the frame
+  T=348.27  relH[-0.03,+6.84,+1.86]  grow 0.060  pump 0.200  mov 0
+```
+
+**`grow` fell 0.795 -> 0.005 in one frame and climbed back 0.060, 0.110, 0.160.** It is a window on ONE move —
+0.20s in, 1 in the middle, 0.20s out — and `whereAt` walks the plan's move list and writes `mStart`/`mLen` when a
+move is in progress or has just finished. Those are the same two variables, so when a NEW move began 0.04s after
+the old one ended, its fade-in **overwrote the old move's fade-out**, and the pose that is scaled by `grow` (the
+carry, and the gait's own amplitude) went from 80% of the standing pose to none of it in a single frame: `relRH`
+**[-0.90,6.41,1.85] -> [0.01,6.87,1.86]**, 0.90ft across and 0.46ft up. That is a **105ft/s kick** on a film whose
+median head speed is 3.2ft/s — the biggest one-frame move of its kind, and it was there because two fades crossed
+at zero instead of at each other.
+
+**The cure is a window on the move before as well, and the larger of the two.** `whereAt` now keeps
+`mPrevStart`/`mPrevLen`/`mPrevLocal` beside the current pair; `strideWin` and `pumpWin` each ask one move, and
+`grow` and `pumpGrow` take the `Math.max`. The incoming fade rises while the outgoing one falls, so the pose never
+passes through a value neither move asked for.
+
+**The amplitude was half of it.** With the stride cured the frame still stepped **0.51ft** across, because `phase`
+counts from the move's own start and `sin(phase)` is 0 on a new move's first frame — a reset of the SIGN, which no
+amplitude cross-fade can reach. The pump is now two sinusoids mixed by their own windows,
+`(sin(phase)*_pwC + sin(phasePrev)*_pwP) / max(1, _pwC+_pwP)`, so the pump that was at full swing a frame ago
+arrives instead of vanishing. T=348.25 -> .26 is now -0.90, -0.64, -0.36: the same 0.27ft a frame as its
+neighbours, i.e. the swing's own climb and nothing else.
+
+| `records/item31-after`, full 0.8:529:0.01 | before | after |
+|---|---|---|
+| the biggest kick on the film (Colette) | 105.5ft/s at T=348.26 | **90.1 at T=80.37** (a swing starting) |
+| ...(Gwen) | 102.6 at T=413.82 | **101.8 at T=87.4** |
+| frames over 1ft (Colette / Gwen) | 19 / 15 = 34 | **16 / 14 = 30** |
+| frames over 0.5ft | 322 / 288 = 610 | **319 / 286 = 605** |
+| the toe over 10ft/s (Colette / Gwen) | 77 / 89 | **70 / 78** |
+| T=348.26 | 0.90ft in one frame | 0.26ft |
+| the 108 contacts are byte identical | — | **yes** |
+
+The toe improving is the point of the stride: `grow` is the gait's amplitude too, so every run that began just
+after another run began was entering the walk through a hole. Item 4b's crossing numbers moved by up to 0.1s in
+phase and **not one near-foot verdict changed** (still L-first everywhere it was).
+
+**And the out-and-back class is not this.** T=192.11 is a break in play: both players' `relRH` steps the same
+0.72ft across and 0.47 down at the same frame and stays there — a settle beginning, not a fumble. It is the next
+item, and it is a different one.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the

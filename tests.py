@@ -4754,9 +4754,13 @@ class TestAStrideIsEnteredAndLeft(unittest.TestCase):
     def test_the_stride_ramps_in_and_out_instead_of_switching(self):
         self.assertIn("const STRIDE_IN = 0.20;", self.page)
         self.assertIn("const STRIDE_OUT = 0.20;", self.page)
-        self.assertIn("Math.min(Math.max(0, Math.min(1, el / STRIDE_IN)), "
-                      "Math.max(0, Math.min(1, (left + STRIDE_OUT) / STRIDE_OUT)))", self.page,
-                      "grow is not the smaller of the ramp in and the ramp out")
+        # ...and since 2026-12-02 the same window is asked of the previous move as well: a fade-out and a fade-in
+        # can be in the air at once, and `grow` takes the larger so the handover cannot dip.
+        self.assertIn("Math.min(Math.max(0, Math.min(1, e / STRIDE_IN)), "
+                      "Math.max(0, Math.min(1, (l + STRIDE_OUT) / STRIDE_OUT)))", self.page,
+                      "a single move's grow is not the smaller of the ramp in and the ramp out")
+        self.assertIn("const grow = Math.max(strideWin(mStart, mLen), strideWin(mPrevStart, mPrevLen));",
+                      self.page, "grow is one move's window again, so a step after a step dips")
         # legs() must take the ramp and use it for BOTH the stride amplitude and the idle sway, or one of them
         # switches while the other fades
         self.assertIn("function legs(rig, phase, moving, face, turn, load, idle, walk, ramp)", self.page)
@@ -10748,8 +10752,10 @@ class TestTheArmComesBackToTheHittingSide(unittest.TestCase):
         self.assertIn('solveArm(rig, prep, "R");', self.page,
                       "the no-ball branch solves the hand to the carry but leaves the frame where it was")
         self.assertIn("placeRacquet(rig, prepAim, _face);", self.page)
-        self.assertIn("const pump = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow * (1 - windup) : 0;", self.page,
+        self.assertIn("const pump = CARRY ? pumpMix * CARRY_PUMP * (1 - windup) : 0;", self.page,
                       "the carry's swing is not faded out as the take-back comes in")
+        self.assertIn("const pumpMix = (Math.sin(phase) * _pwC + Math.sin(phasePrev) * _pwP) / Math.max(1, _pwC + _pwP);",
+                      self.page, "the pump is one sinusoid again, so its phase resets at a move boundary")
         self.assertNotIn("const sway = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;", self.page,
                          "the second carry is back")
 
@@ -10769,7 +10775,10 @@ class TestTheArmComesBackToTheHittingSide(unittest.TestCase):
         # The pump's ramp is its own: a 3ft run at 8ft/s lasts 0.375s, and the stride's 0.20s-in/0.20s-out ramp
         # never reaches 1 in that time, which cost the crossings on the short moves.
         self.assertIn("const PUMP_IN = 0.06;", self.page)
-        self.assertIn("const pumpGrow = Math.min(Math.max(0, Math.min(1, el / PUMP_IN))", self.page)
+        # ...and since 2026-12-02 the ramp is asked of the move BEFORE this one as well, and the larger wins, so a
+        # step taken right after a step does not pass through the pump's zero.
+        self.assertIn("const pumpGrow = Math.max(pumpWin(mStart, mLen), pumpWin(mPrevStart, mPrevLen));", self.page)
+        self.assertIn("return Math.min(Math.max(0, Math.min(1, e / PUMP_IN))", self.page)
 
     def test_the_reader_splits_a_walk_from_a_run_and_says_why(self):
         self.assertIn("def measure(t, name, carry_only):", self.reader)
@@ -11588,6 +11597,54 @@ class TestTheTorsoPassesThroughTheContact(unittest.TestCase):
         self.assertIn("let _TORSOKEY = new Set();", self.page)
         self.assertIn("+coil.toFixed(3), +rel.toFixed(3), +relTurn.toFixed(3)",
                       self.page, "the handover's own weights are not in the row")
+
+
+class TestTwoMovesInTheAirAtOnce(unittest.TestCase):
+    """2026-12-02. `grow` was one number for two consecutive moves, and the second move's fade-in OVERWROTE the
+    first one's fade-out: measured at T=348.25 -> 348.26 on records/item31-after (Colette, a receiver inside segment
+    71, so no stance change and no yaw move), `grow` fell 0.795 -> 0.005 in one frame and climbed back 0.060,
+    0.110, 0.160. The carry is scaled by `grow`, so the hand went with it — `relRH` [-0.90,6.41,1.85] ->
+    [0.01,6.87,1.86], 0.90ft across and 0.46ft up, a 105ft/s kick on a film whose median head speed is 3.2ft/s.
+    The cure is a window on the move before as well, and the pose takes the larger of the two."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_move_before_this_one_is_kept(self):
+        self.assertIn("let mPrevStart = 0, mPrevLen = 0, mPrevLocal = 0;", self.page)
+        self.assertIn("      mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;", self.page)
+        self.assertIn("mPrevStart, mPrevLen, mPrevLocal, local, lastDir };", self.page)
+        self.assertIn("const { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, "
+                      "mPrevLocal, local, lastDir } = whereAt(pl.name, T);", self.page)
+
+    def test_both_fades_are_asked_and_the_larger_wins(self):
+        self.assertIn("const grow = Math.max(strideWin(mStart, mLen), strideWin(mPrevStart, mPrevLen));", self.page)
+        self.assertIn("const pumpGrow = Math.max(pumpWin(mStart, mLen), pumpWin(mPrevStart, mPrevLen));", self.page)
+        # the old single-window form is gone, and it is gone in both terms
+        self.assertNotIn("const grow = Math.min(Math.max(0, Math.min(1, el / STRIDE_IN)), "
+                         "Math.max(0, Math.min(1, (left + STRIDE_OUT) / STRIDE_OUT)));", self.page)
+        self.assertNotIn("const pumpGrow = Math.min(Math.max(0, Math.min(1, el / PUMP_IN)), "
+                         "Math.max(0, Math.min(1, (left + PUMP_OUT) / PUMP_OUT)));", self.page)
+
+    def test_the_pumps_phase_does_not_reset_at_the_boundary_either(self):
+        # The amplitude cross-fade alone was not enough: `phase` counts from the move's own start, so sin(phase) is 0
+        # on the new move's first frame. After the stride cure the frame still stepped 0.51ft across, and that was
+        # the sign, not the amplitude.
+        self.assertIn("const phasePrev = 2 * Math.PI * ((mPrevLocal || 0) / cycle) + near * NEAR_LEAD * grow;",
+                      self.page)
+        self.assertIn("const pumpMix = (Math.sin(phase) * _pwC + Math.sin(phasePrev) * _pwP) / "
+                      "Math.max(1, _pwC + _pwP);", self.page)
+        self.assertIn("const carrySwing = carryAmt > 0 ? pumpMix * CARRY_PUMP : 0;", self.page)
+
+    def test_the_numbers_it_bought_are_in_the_prose(self):
+        for s in ("`grow` fell 0.795 -> 0.005 in one frame", "105ft/s kick", "**16 / 14 = 30**", "**70 / 78**",
+                  "the 108 contacts are byte identical"):
+            self.assertIn(s, self.backlog)
+
+    def test_the_metric_that_could_see_it_is_in_the_prose_too(self):
+        for s in ("a step is a change of VELOCITY", "**105.5** at T=348.26", "**102.6** at T=413.82"):
+            self.assertIn(s, self.backlog, s)
 
 
 class TestTheCarryHasASideAndASideIsAReach(unittest.TestCase):

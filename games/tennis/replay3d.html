@@ -1241,6 +1241,12 @@ function whereAt(name, T) {
   let sw = null;
   for (const s of (SWAP[name] || [])) if (T >= s.t && (!sw || s.t >= sw.t)) sw = s;
   let pos = start, moving = false, travelled = 0, dir = null, mStart = 0, mLen = 0, local = 0;
+  // THE MOVE BEFORE THIS ONE, kept because a fade-out and a fade-in can be in the air at the same time (2026-12-02).
+  // Each move's window is written here when it starts or when it finishes, and the loop below rewrites it — so with
+  // one pair of numbers the second move's fade-in OVERWROTE the first move's fade-out, and a player who took a step
+  // and then another step had `grow` fall 0.795 -> 0.005 in one frame and climb back. Two pairs, and the pose asks
+  // for the larger of the two, which is a cross-fade and cannot dip.
+  let mPrevStart = 0, mPrevLen = 0, mPrevLocal = 0;
   let lastDir = null;      // the direction of the last move, which survives the move ending (see the phase below)
   // The swap is a move in the plan now, so all this does is say when the body is arriving at the other end and its
   // yaw should be reset rather than turned through the whole 180 degrees (see the change-of-ends note below).
@@ -1253,6 +1259,7 @@ function whereAt(name, T) {
       // The window of the move just finished, kept so the pose can fade a stride OUT instead of switching it
       // off. Measured 2026-11-25: at the end of a run both toes dropped 0.5ft in one frame, which is a body
       // arriving at a dead stop rather than at the ball.
+      mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;
       mStart = m.t0; mLen = m.t1 - m.t0; local = d;
       if (d > 0.5) lastDir = [(m.to[0] - from[0]) / d, (m.to[1] - from[1]) / d];
     }
@@ -1271,6 +1278,7 @@ function whereAt(name, T) {
       if (d > 0.5) { dir = [(m.to[0] - from[0]) / d, (m.to[1] - from[1]) / d]; lastDir = dir; }
       // WHEN this move began, because a stride has to ease in from the standing pose it replaced and the phase
       // offset that puts the near foot first is only safe while the stride is still growing.
+      mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;
       mStart = m.t0; mLen = m.t1 - m.t0; local = d * k;
       moving = true; break;
     } else break;
@@ -1278,7 +1286,7 @@ function whereAt(name, T) {
   // the gait's phase is the ground covered, integrated over the planned runs, so scrubbing backwards and
   // jumping to a shot both put the legs where they belong. A phase counted frame by frame would only be right
   // in continuous play, which is the one case a still cannot show.
-  return { pos, moving, travelled, dir, swapped, mStart, mLen, local, lastDir };
+  return { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir };
 }
 
 /* Which end is this player at during this segment of the film. `pl.north` is the end they started the match at
@@ -1651,7 +1659,7 @@ function tick(now) {
     const rig = rigs[pl.body];
     if (!rig) continue;
     // the end this player is at *now*, from the record, not the end they began the film at
-    const { pos, moving, travelled, dir, swapped, mStart, mLen, local, lastDir } = whereAt(pl.name, T);
+    const { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir } = whereAt(pl.name, T);
     // ...AND IT IS THEIR BODY'S END, NOT THE END OF THE SHOT THEY WILL STRIKE NEXT (2026-12-01). This was
     // `northIn(seg, name)`, which is the segment's own `sh.north` — so it changed at the SEGMENT boundary, and the
     // segment boundary is the first frame of the next serve's toss, 0.84s before that serve is struck. The record's
@@ -1780,13 +1788,30 @@ function tick(now) {
     // run began and BOTH toes dropping 0.5ft in one frame as it ended (Dmitri at T=65.16: x stops advancing and
     // both feet fall half a foot in the same frame). `grow` is 0 until the standing pose is left, 1 in the middle,
     // and 0 again once the move is over — so the gait is entered and left rather than switched.
+    // ...AND IT IS ASKED OF BOTH MOVES, NOT THE LAST ONE TO WRITE ITS WINDOW (2026-12-02). The formula above is
+    // right for one move; it is wrong for two moves back to back, because the second move's window REPLACES the
+    // first one's and the second move's fade-in starts at 0 while the first one's fade-out still had 0.795 to run.
+    // Measured on records/item31-after at T=348.25 -> 348.26 (Colette, receiver in segment 71, so no stance change
+    // and no yaw move): `grow` **0.795 -> 0.005**, then 0.060, 0.110, 0.160 climbing back — and because the carry is
+    // scaled by `grow` the hand went with it, `relRH` **[-0.90,6.41,1.85] -> [0.01,6.87,1.86]**: 0.90ft across and
+    // 0.46ft up in one frame, a 105ft/s kick, and the frame's own speed 110.4 -> 4.8. Taking the larger of the two
+    // windows makes the handover a cross-fade: the incoming fade rises while the outgoing one falls, so the pose
+    // never passes through a value neither move asked for.
+    const strideWin = (s0, len) => {
+      const e = T - (s0 || -99), l = (s0 || -99) + (len || 0) - T;
+      return Math.min(Math.max(0, Math.min(1, e / STRIDE_IN)), Math.max(0, Math.min(1, (l + STRIDE_OUT) / STRIDE_OUT)));
+    };
     const el = T - (mStart || -99), left = (mStart || -99) + (mLen || 0) - T;
-    const grow = Math.min(Math.max(0, Math.min(1, el / STRIDE_IN)), Math.max(0, Math.min(1, (left + STRIDE_OUT) / STRIDE_OUT)));
+    const grow = Math.max(strideWin(mStart, mLen), strideWin(mPrevStart, mPrevLen));
     // The carry's own ramp, much shorter than the stride's. A run of 3ft at 8ft/s lasts 0.375s, so `grow` — 0.20s in
     // and 0.20s out — never reaches 1 and the pump scaled by it never arrives; measured on this film that cost most
     // of the crossings on the short recovery moves. The pump needs no ramp at all to start (sin(phase) is 0 at the
     // first frame of a move by construction), only enough to leave it before the pose snaps back.
-    const pumpGrow = Math.min(Math.max(0, Math.min(1, el / PUMP_IN)), Math.max(0, Math.min(1, (left + PUMP_OUT) / PUMP_OUT)));
+    const pumpWin = (s0, len) => {
+      const e = T - (s0 || -99), l = (s0 || -99) + (len || 0) - T;
+      return Math.min(Math.max(0, Math.min(1, e / PUMP_IN)), Math.max(0, Math.min(1, (l + PUMP_OUT) / PUMP_OUT)));
+    };
+    const pumpGrow = Math.max(pumpWin(mStart, mLen), pumpWin(mPrevStart, mPrevLen));
     // WHICH FOOT GOES FIRST (item 4b). The body faces the ball, not the way it is going, so a sideways run has a
     // near side: dot the travel direction with the body's own lateral axis — the same axis rel[] reports, so
     // `lateral` is positive when the run is towards the LEFT toe's side. `NEAR_LEAD` then rotates the gait by a
@@ -1807,6 +1832,14 @@ function tick(now) {
     // the offset was noise. Counting from the move's own start makes the first frame of every run phase = +-quarter
     // by construction, and the fade in/out above is what makes that jump invisible.
     const phase = 2 * Math.PI * ((local || 0) / cycle) + near * NEAR_LEAD * grow;
+    // THE PUMP'S PHASE COUNTS FROM THE MOVE'S OWN START, SO IT RESETS TO sin(0) AT EVERY MOVE BOUNDARY — which is
+    // the one thing a cross-faded amplitude cannot fix, because the sign is inside the reset (2026-12-02). The
+    // previous move's phase is the same expression on ITS own distance, and the two are mixed by their own windows,
+    // so a pump that was at full swing a frame ago arrives instead of vanishing. Measured at T=348.25 -> .26 after
+    // the stride's own cross-fade: `pumpGrow` 0.317 -> 0.167 while `relRH` still stepped 0.51ft across.
+    const phasePrev = 2 * Math.PI * ((mPrevLocal || 0) / cycle) + near * NEAR_LEAD * grow;
+    const _pwC = pumpWin(mStart, mLen), _pwP = pumpWin(mPrevStart, mPrevLen);
+    const pumpMix = (Math.sin(phase) * _pwC + Math.sin(phasePrev) * _pwP) / Math.max(1, _pwC + _pwP);
     if (q.has("probe") && Math.abs(T - parseFloat(q.get("probe"))) < 0.12 && pl.name === q.get("who"))
       console.log("debug grow", pl.name, T.toFixed(2), "moving", moving, "mStart", mStart, "mLen", mLen,
         "local", (local || 0).toFixed(2), "grow", grow.toFixed(3), "phase", phase.toFixed(2), "near", near);
@@ -2163,7 +2196,7 @@ function tick(now) {
       // eased in over STRIDE_IN as the run starts and out over STRIDE_OUT as it stops — so the carry rides it, and
       // the only thing the boolean still does is nothing at all.
       const carryAmt = CARRY ? Math.max(0, Math.min(1, 1 - walkK)) * grow : 0;
-      const carrySwing = carryAmt > 0 ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
+      const carrySwing = carryAmt > 0 ? pumpMix * CARRY_PUMP : 0;
       // WHICH SIDE THE CARRY IS ON IS A PLACE, AND A PLACE IS REACHED (2026-12-02). `back` is the SHOT's own hand,
       // so a backhand groundstroke followed by a forehand serve turns the carry's lateral from -0.55 to +0.85 in
       // one frame — **0.77ft of hand, 0.73 of it in that single frame**, which the 1.74ft lever turns into the
@@ -2378,7 +2411,7 @@ function tick(now) {
       // `1 - windup`: the pump belongs to the carry, and a take-back is not a carry. Without this the swing went on
       // pushing the hand 1.7ft sideways through the quarter second in which the arm is deliberately taking the frame
       // back, which is a wobble in the one part of the stroke a beginner is actually being taught.
-      const pump = CARRY ? Math.sin(phase) * CARRY_PUMP * pumpGrow * (1 - windup) : 0;
+      const pump = CARRY ? pumpMix * CARRY_PUMP * (1 - windup) : 0;
       const carryK = CARRY ? CARRY_READY * grow : 0;
       if (q.has("pumpdebug")) console.log("debug pump", pl.name, T.toFixed(2), "pump", pump.toFixed(3),
         "grow", grow.toFixed(2), "phase", phase.toFixed(2), "moving", moving ? 1 : 0, "walking", walking ? 1 : 0);
