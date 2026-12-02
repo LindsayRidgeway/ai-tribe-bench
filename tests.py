@@ -11182,9 +11182,11 @@ class TestTheBoundaryIsNotAPoseSwitch(unittest.TestCase):
     crossings are unchanged, and were diffed rather than assumed.
 
     What is left is a new one, and it is NOT this: at T=285.72 (3.37), 426.48 (3.02), 437.43 (2.84), 66.14 (2.81) and
-    96.28 (2.79) the head flips sideways in a single frame at a MOVE boundary — the pump's phase and amplitude both
-    restart with the move — and at T=437.43 the page's own still puts the racquet head at y=6.76 while the sweep's
-    row reads 4.09 above the same root, which says the arm solver's answer depends on the pose it arrives in."""
+    96.28 (2.79) the head flips in a single frame. The MOVE-boundary reading of it (the pump's phase and amplitude
+    both restarting with the move) is superseded: the aim point was found to come 0.147ft from the hand it was aiming
+    from at T=285.71, and `placeRacquet` reads the shaft's direction off that gap — see
+    `TestAShaftIsAimedByAGapOfInches`. The instrument that found it also settled the 6.76-versus-4.09 disagreement:
+    the old readout printed before the `walkK` cross-fade re-placed the frame, and 4.09 is what is drawn."""
 
     page = None
     reader = None
@@ -11241,6 +11243,80 @@ class TestTheBoundaryIsNotAPoseSwitch(unittest.TestCase):
     def test_the_reader_reports_the_frame_between_all_consecutive_frames_and_not_only_at_boundaries(self):
         self.assertIn("the frame, frame to frame", self.reader)
         self.assertIn("def head_world(row):", self.reader)
+
+
+class TestAShaftIsAimedByAGapOfInches(unittest.TestCase):
+    """2026-12-01. The next item after the segment-boundary switches: T=285.72 (3.37ft of racquet head), 426.48 (3.02),
+    437.43 (2.84), 66.14 (2.81), 96.28 (2.79). The page now measures the frame WHERE IT IS DRAWN and names the branch
+    that produced it, and that readout answered the question in one sweep after a day of guessing:
+
+      | at T=285.71, Gwen, the receiver's swing        | value |
+      | gap between the aim point and the hand         | **0.147ft** |
+      | how far the hand was from its own target       | 1.48ft |
+      | how far the hand moved in that frame           | 0.07ft |
+      | how far the racquet HEAD moved in it           | 3.37ft |
+
+    `placeRacquet` builds the shaft from `aim - hand`, so the direction of a 1.74ft lever was being read off a gap of
+    inches. Three cures were built and measured on the whole film, and every one of them is worse than the defect:
+    interpolating the shaft's direction (4.21 / 3.93ft, 96 / 83 frames over 1ft against 2.84 / 3.37 and 67 / 60),
+    ending that arc on the ball, and inheriting the previous frame's direction below a 0.9ft floor (4.16 / 4.21,
+    120 / 127). All are reverted; the build is byte for byte the behaviour it was, and the tests below hold that line
+    as much as they hold the instrument."""
+
+    page = None
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+
+    def test_the_pose_is_read_where_it_is_drawn_and_not_where_it_was_set(self):
+        # The first version printed inside the branch, before the `walkK` cross-fade re-placed the racquet, and read
+        # headY 6.76 where the frame reads 4.09 above the same root. An instrument that reads a pose the picture
+        # never shows is worse than none, because it is believed.
+        self.assertIn('console.log("debug pose", JSON.stringify([pl.name, +T.toFixed(3), poseSrc,', self.page,
+                      "the drawn-pose readout is gone")
+        self.assertGreater(self.page.index('console.log("debug pose"'),
+                           self.page.index("if (walkK > 0.001) {"),
+                           "the readout is taken before the walk cross-fade, so it reads a pose nobody sees")
+        self.assertIn("const _h = rig.racquet ? rig.racquet.position.clone()", self.page)
+        self.assertIn(".addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(rig.racquet.quaternion), 1.74)",
+                      self.page)
+
+    def test_the_readout_names_the_branch_that_drew_the_arm(self):
+        # "Which code path could have changed this number" is the question every one of the last four defects was
+        # found by asking, so the row answers it without a second instrument.
+        self.assertIn('poseSrc = "strike";', self.page)
+        self.assertIn('poseSrc = "recv";', self.page)
+        self.assertIn('poseSrc = "noprep";', self.page)
+        self.assertIn('poseSrc += "+walk";', self.page)
+
+    def test_one_instant_is_printed_once_however_often_it_is_ticked(self):
+        # The contact instrument ticks the last second before every contact, so a print inside `tick` fires thousands
+        # of times for a handful of frames: the first version of this wrote 9,257 lines all carrying T=435.02.
+        self.assertIn("if (_h && !_POSEKEY.has(_key))", self.page)
+        self.assertIn("_POSEKEY.add(_key);", self.page)
+        self.assertIn("let _POSEKEY = new Set();", self.page)
+
+    def test_the_two_points_the_shaft_is_drawn_between_are_in_the_row(self):
+        # A 1.74ft lever swinging 3ft in a frame: the question is always which end moved, so both are in the row.
+        self.assertIn("_rq ? _rq.position.toArray().map(v => +v.toFixed(2)) : null,", self.page)
+        self.assertIn("aimPt ? +aimPt.distanceTo(_hbw).toFixed(3) : null,", self.page)
+        self.assertIn("+upK.toFixed(3), +thruK.toFixed(3),", self.page)
+
+    def test_the_frame_is_still_aimed_at_a_point_because_every_cure_measured_worse(self):
+        # The three cures are in the file as prose with their numbers, and the code is the code that was measured.
+        self.assertIn("function placeRacquet(rig, aim, face) {", self.page)
+        self.assertIn("_shaft.subVectors(aim, _hp);", self.page)
+        self.assertNotIn("if (dir) _shaft.copy(dir);", self.page, "the forced swing direction is back")
+        self.assertNotIn("AIM_FLOOR", self.page, "the inherited-direction floor is back")
+        self.assertIn("0.147ft", self.page, "the gap of inches that started the item is not next to the answer")
+        self.assertIn("96 and 83", self.page, "the first cure's cost is not recorded")
+        self.assertIn("120 and 127", self.page, "the floor's cost is not recorded")
+
+    def test_the_spot_inside_the_target_that_the_cure_has_to_attack_is_named(self):
+        # Not `placeRacquet`: it is the last place that can see both points, and both of its answers are wrong in
+        # different directions. The aim point has to stay inside the reach the record already promises.
+        self.assertIn("the receiver's swing is aimed at `meet`", (REPO / "games" / "tennis" / "BACKLOG.md")
+                      .read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

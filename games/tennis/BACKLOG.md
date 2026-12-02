@@ -1610,6 +1610,52 @@ head at y=6.76 while the sweep's row reads 4.09 above the same root: the arm sol
 arrives in, which is either a real snap or the next instrument to distrust. **Two instruments disagreeing is the
 finding; the cheaper one is not the one to believe.** That is the next item.
 
+### a shaft is aimed by a gap, and a gap of inches is not a direction (OPEN 2026-12-01 — three cures, all measured worse)
+
+**The instrument first, because the item could not be found without it.** The 3.37ft at T=285.72 lived in the branch
+for a player with NO ball to strike, and that branch had no pose readout at all. The page now has `?noprep`: one row
+per DRAWN frame per player, printed at the END of the body rather than where the pose was set, carrying the racquet
+head in the body's own frame — the sweep's 9th field to the hundredth — the branch that drew it, `grow`, `pumpGrow`,
+`walkK`, `windup`, the hand side, the move the body is in, the racquet's origin and the hand bone, and the two points
+the branch aimed between. It is deduped on the clock, because `tick` is called many times for one instant and the
+first version of this, printing inside the branch, wrote **9,257 lines all carrying T=435.02** — a log that costs a
+minute and answers nothing. The first version also printed *before* the `walkK` cross-fade re-placed the frame, and
+so read headY 6.76 where the sweep row read 4.09 above the same root: an instrument reading a pose the picture never
+shows is worse than no instrument, because it is believed.
+
+**What it found.** At T=285.71, Gwen, the aim point was **0.147ft** from the hand it was aiming from — 1.7 inches —
+and the racquet head moved 3.37ft in the next 0.01s while the hand moved 0.07ft. `placeRacquet` builds the shaft
+from `aim − hand`, so the direction of a 1.74ft lever was being read off a gap of inches; the head is always exactly
+one racquet from the hand, and what had been unconstrained was which way. The reason the gap closed: the hand was
+**1.48ft short of its own target**, because the receiver's swing is aimed at `meet` — the next contact, shifted away
+from the body by the run that is still to come (`sh.run.to − pos`) — and the arm cannot reach a point that far out.
+A gap of inches, then, is not a stroke: it is the remainder of an arm that did not arrive.
+
+**Three cures, all measured on the whole film, all worse than the defect:**
+
+| cure | biggest head move, Colette / Gwen | frames over 1ft |
+|---|---|---|
+| **the committed build** | **2.84 / 3.37ft** | **67 / 60** |
+| interpolate the shaft's DIRECTION (an arc from the take-back) and hand it to `placeRacquet` | 4.21 / 3.93ft | 96 / 83 |
+| ...with the arc ending on the ball instead of along the shot | 4.21 / 3.93ft | 96 / 84 |
+| ...and `meet`'s shift faded to zero at the contact | 4.21 / 3.93ft | 96 / 84 |
+| inherit the previous frame's direction when the gap is under 0.9ft | 4.16 / 4.21ft | 120 / 127 |
+
+Each one is right about something and wrong about the film. A shaft held along the shot points the **wrong way**
+wherever the arm has gone PAST the ball, which this film does; a shaft frozen below a floor and then read off the gap
+again is a hard switch at the floor, i.e. a different flip; and the shift at `meet` does not even matter at the frames
+in question, because `thruK` is already 1 and both builds aim at the same point. **All four are reverted.** The
+committed build is byte for byte the behaviour it was, and the numbers are identical to the table two sections up —
+the 108 contacts (0.07 / 0.33 / 0.56ft), item 2b (0.25ft, 2 and 6 frames over 25ft/s), item 12's crossings (77/95
+and 73/107), the toss section and item 4b — so nothing here is a story about a page that changed.
+
+**What is left, and where the cure has to be.** Not in `placeRacquet`: it is the last place that can still see both
+points, and both of its answers are wrong in different directions. The defect is upstream — an aim point the arm
+cannot reach, so the drawn direction is the leftover of a miss. Either the receiver's `meet` must stay inside the
+reach the record already promises (`RACQUET_REACH`, and `reachTo`'s ladder), or the frame must be aimed from where
+the hand actually got to rather than from the target it was asked for. Item 16's remainder and item 5's 1.88ft median
+feet-to-contact are the same question asked about the feet.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of
