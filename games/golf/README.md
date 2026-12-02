@@ -1924,6 +1924,17 @@ within **0.9%** at the top of the bag. The global exponent describes a factor of
 approximation; the pull is nearly free of arithmetic. What it multiplies is not the curve but the club's own number,
 which is exactly why practice and not algebra is what makes it work — and it is the shape of the next pass.
 
+**Two traps the next pass will walk into, written down from a build of this that was measured and thrown away.**
+First, whatever scales a club's number with effort must clamp at the lowest *rung* and not at the pull's floor: the
+first version clamped the shape at 30%, so a 25% chip was priced a fifth long and swung at more effort than a full
+quarter — the most-used shot in the short game, wrong, and the harness went to eleven failures. Second, the *choice*
+becomes the whole problem once a pull exists, because the two sides of a gap stop being equal — a cell that is short
+is a gap nobody can recover, a cell that is long is nearly free — and a rule that prices them the same takes a club
+twelve yards short at 100 yd and holds 8% of greens. Making the choice price "long is free" is right and is a pass
+of its own: measured, it moved every shot in the game and ten checks with it, most of them downstream of the same
+reshuffle. Neither trap is in the engine; both are in this paragraph so that the pass that builds the pull does not
+have to find them twice.
+
 **Green:** 62 selftest checks, 710 tests, 198 page checks, 47/47 template. Nothing in the engine moved: the ball, the
 choice, the beliefs and every render are pass 33's to the byte. This pass added an instrument, a check, and a
 refutation.
