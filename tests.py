@@ -11424,6 +11424,50 @@ class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
         self.assertIn("0.03ft", self.backlog)
 
 
+class TestTheReceiverSwingIsAimedOnAStraightLineThroughTheHand(unittest.TestCase):
+    """2026-12-01. The instrument for the last block of one-frame moves: `?recvdebug`. It prints the ball's aimed
+    point, the hand target, the plan position, the DRAWN root, the run's destination, the shoulder and the three
+    distances, on every receiver frame — and it says the aim is not short because the BALL is unreachable but
+    because `head.lerp(meet, thruK)` slides the aim along a straight line from the take-back to the ball, and the
+    hand is ON that line:
+
+      | on all 23 remaining `recv` jumps over 1ft        | value |
+      | miss (hand short of its own target)              | 0.58 to 2.29ft, arm straight at 1.85 |
+      | tlc                                              | +0.95 to +1.79 |
+      | drawn root against the plan position             | up to 3.0ft apart |
+      | aim-to-hand gap at the flip                      | **0.147ft** at 285.71, **0.519** at 285.72 |
+      | at 285.72, aim-to-hand                            | **0.147ft** (T=285.71) and then a 3.37ft head move |
+
+    NOT CURED. The cure this row names is a rotating aim about the drawn hand, and the numbers that must not move
+    when it is written are the contact gate (head-to-ball, median 0.08ft) and the 108 contacts (0.07 / 0.33 / 0.56)."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_receiver_instrument_prints_the_ball_the_hand_and_the_drawn_body(self):
+        self.assertIn('if (q.has("recvdebug")) {', self.page)
+        self.assertIn('console.log("debug recv", JSON.stringify([pl.name, +T.toFixed(2),', self.page)
+        # the DRAWN root and the plan position are both in the row: the lean is the difference between them
+        self.assertIn("[+pos[0].toFixed(2), +pos[1].toFixed(2)],", self.page)
+        self.assertIn("[+rig.root.position.x.toFixed(2), +rig.root.position.z.toFixed(2)],", self.page)
+        self.assertIn('(sh.run && sh.run.player === pl.name) ? [+sh.run.to[0].toFixed(2), +sh.run.to[1].toFixed(2)] : null,',
+                      self.page)
+
+    def test_the_aim_is_still_a_point_lerp_and_the_entry_says_what_that_costs(self):
+        # Not a licence: the line `head.lerp(meet, thruK)` is the defect this item is named after, and it is still
+        # here. The entry has to say so plainly or the next reader will think the numbers above are old.
+        self.assertIn("head.lerp(meet, thruK);", self.page)
+        self.assertIn("the hand is on that line", self.backlog)
+        self.assertIn("0.147ft", self.backlog)
+        self.assertIn("NOT YET CURED", self.backlog)
+
+    def test_the_cure_that_is_named_is_a_rotation_about_the_drawn_hand(self):
+        self.assertIn("the aim ROTATES about the hand instead of sliding past it", self.backlog)
+        self.assertIn("measured\nfrom the hand that is DRAWN", self.backlog)
+        self.assertIn("aimDir", self.backlog, "the helper this cure reuses is not named")
+
+
 if __name__ == "__main__":
     leftovers = debris()
     if leftovers:

@@ -2332,6 +2332,28 @@ function tick(now) {
         const shaftNow = head.clone().sub(hand).normalize();
         if (back) solveArm(rig, hand.clone().addScaledVector(shaftNow, 0.36), "R");   // the butt hand
         placeRacquet(rig, head, _face);
+        if (q.has("recvdebug")) {
+          // THE RECEIVER'S TARGET IS EXPRESSED IN A BODY FRAME, AND THE BODY IS NOT IN IT YET. `meet` is the contact
+          // shifted by the run still to come, so the whole strike is rigid in the body's frame; anything that moves
+          // the body by a different amount — the lean below, the r ramp that phases it — moves the ball's drawn
+          // place relative to the arm by exactly that difference. Printed here, after the step and the solve, so the
+          // row is the frame: the target, the hand it got, the shoulder it came from, and how far the body was
+          // drawn (root) from the plan (pos).
+          const _hb = rig.bones["hand" + lead], _ub = rig.bones["upperarm" + lead];
+          const _hw = _hb ? _hb.getWorldPosition(new THREE.Vector3()) : null;
+          const _sw = _ub ? _ub.getWorldPosition(new THREE.Vector3()) : null;
+          console.log("debug recv", JSON.stringify([pl.name, +T.toFixed(2),
+            meet ? [+meet.x.toFixed(2), +meet.y.toFixed(2), +meet.z.toFixed(2)] : null,
+            [+hand.x.toFixed(2), +hand.y.toFixed(2), +hand.z.toFixed(2)],
+            [+pos[0].toFixed(2), +pos[1].toFixed(2)],
+            [+rig.root.position.x.toFixed(2), +rig.root.position.z.toFixed(2)],
+            (sh.run && sh.run.player === pl.name) ? [+sh.run.to[0].toFixed(2), +sh.run.to[1].toFixed(2)] : null,
+            _sw ? [+_sw.x.toFixed(2), +_sw.y.toFixed(2), +_sw.z.toFixed(2)] : null,
+            _hw ? +_hw.distanceTo(hand).toFixed(3) : null,
+            _sw ? +_sw.distanceTo(hand).toFixed(3) : null,
+            _hw && _sw ? +_hw.distanceTo(_sw).toFixed(3) : null,
+            +thruK.toFixed(2), +tlc.toFixed(2)]));
+        }
         if (q.has("debug")) {
           const h = (rig.bones["hand" + lead] || rig.root).getWorldPosition(new THREE.Vector3());
           const rel = h.clone().sub(chest), hd = head.clone().sub(chest);

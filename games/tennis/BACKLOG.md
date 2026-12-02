@@ -1738,6 +1738,35 @@ head move and 13 of the remaining `noprep+walk` frames. The per-bone `slerp` in 
 the same medicine is not obviously available — a chain of quaternions has no "direction" to blend — so the next
 candidate is to blend the arm's IK target rather than its joints.
 
+#### and the receiver's is the same swallow, arriving by a different route (MEASURED 2026-12-01, NOT YET CURED)
+
+`?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the
+DRAWN root, the run's destination, the shoulder, the miss, and the three distances. It answers the question the last
+section left open, and the answer is not the one written there. Across the film's 23 remaining `recv` jumps over 1ft:
+
+| what the row says, on all 23 | |
+|---|---|
+| `miss` (hand short of its own target) | **0.58 to 2.29ft** — the arm is straight, at exactly its **1.85ft** |
+| `tlc` | **+0.95 to +1.79** — these frames are not the contact, they are well after it |
+| drawn root vs plan position | up to **3.0ft** apart: the lean is already doing its work |
+| aim-to-hand gap at the flip | **0.147ft** at T=285.71, **0.519ft** at 285.72 |
+
+So the aim is near the hand here too — but not because the arm cannot reach the BALL. It cannot reach the point
+2.09ft short of the ball either, so the hand sits on the straight line between the take-back and the ball, and the
+aim is a POINT LERP from the take-back's head to the ball:
+
+`head.lerp(meet, thruK)` walks the aim along a straight line, and **the hand is on that line**. At thruK 0.72 the aim
+is 0.147ft from the hand; at 0.79 it is 0.519ft away and has crossed, so the direction of a 1.74ft lever is read off a
+half-foot remainder and the head turns 3.37ft in one frame (T=285.72, Gwen: axis `[-0.84,0.16,0.51]` ->
+`[0.53,-0.67,0.53]`, ~100 degrees, on a hand that moved 0.06ft).
+
+**Which names the cure, and it is not `reachTo`.** A point that lerps between two places on opposite sides of the hand
+must pass through it; the cure is that the aim ROTATES about the hand instead of sliding past it — the same `aimDir`
+this turn wrote for the walk, used on the swing's own path. It has to be applied after the arm is solved and measured
+from the hand that is DRAWN, because `placeRacquet` reads `aim - drawnHand` and the drawn hand is 1.5ft from its
+target on exactly these frames. Cost of getting this wrong is known: the contact gate (head-to-ball, median 0.08ft)
+and the 108 contacts are the numbers that must not move.
+
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
 Found while checking that Item 15's tail had not broken anything, which is the only reason it was found at all. Of
