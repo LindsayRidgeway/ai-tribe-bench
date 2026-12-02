@@ -1884,6 +1884,32 @@ the founder's eyes, not for this instrument. **34 frames over 1ft are left, from
 backhand in the film (the hands are together on the grip now). Nothing else in the reader moved, but that is a
 change of POSE and it belongs on the twenty-point film.
 
+#### the 34 frames over 1ft that are left are ramps, not steps (OPEN 2026-12-02)
+
+Listed from `/tmp/cs9.log` (the sweep the carry cure was measured on), every frame over 1ft with its player and its
+shot number:
+
+```
+1.59 139.81 Colette 28   1.48 36.62 Gwen 13*   1.46 87.41 Gwen 20   1.43 220.87 Gwen 45   1.41 139.82 Colette 28
+1.33 72.27 Gwen 15       1.21 511.00 Gwen 102  1.19 87.42 Gwen 20   1.17 36.63 Gwen 13*   1.16 510.99 Gwen 102
+1.14 436.67 Colette 89   1.14 80.38 Colette 18 1.13 218.41 Colette 44  1.12 218.42 C 44  1.12 218.43 C 44
+1.11 426.44 Gwen 86      1.10 426.45 Gwen 86   1.10 426.43 Gwen 86  1.10 348.26 Colette 71  1.07 413.82 Gwen 82
+1.06 488.49 Colette 97   1.06 202.03 Colette 38 1.05 315.19 C 68    1.04 315.20 C 68   1.04 304.97 C 64
+1.03 315.21 C 68         1.03 21.56 C 6         1.03 21.57 C 6       1.02 426.42 Gwen 86 1.02 304.98 C 64
+1.01 443.88 Gwen 92      1.01 315.18 C 68       1.01 304.96 C 64    1.01 282.46 Gwen 56*  (* = hitter)
+```
+
+**They are not the shape of the two defects just cured.** Those were one frame against a still frame — 1.65 at one
+instant, 0.10 on either side. These come in **clusters of three or four consecutive frames** whose moves sum to
+about 3ft (218.41/.42/.43; 426.42-.45; 315.18-.21; 304.96-.98; 21.56/.57; 139.81/.82; 87.41/.42; 510.99/511.00;
+36.62/.63). A four-frame ramp of 0.9ft per frame is a move the eye reads as fast, not as a discontinuity, and the
+question is whether it should be there at all — not whether it is smooth. Only 2 of the 34 are hitter frames.
+
+So the next instrument is **per-frame, over a cluster**, not a boundary probe: one of `218.41-218.43` (the largest
+ramp, 3.4ft over 0.03s) traced through `rootY`, `yaw`, `walkK`, `rest`, `carryAmt` and the drawn hand, the way
+T=308.83 was traced — the difference being that a ramp needs to be split into "how much of this is the body moving"
+and "how much is the arm being re-pointed", which is what `debug ik4`/`ik5` now print for the walk's own fade.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the
