@@ -2060,7 +2060,15 @@ function tick(now) {
       // fractional version of that same boolean, ramped in and out on the walk's own clock, so the carry is weighted
       // by 1 - walkK and the offset arrives as the walk leaves. Measured at the same boundary: 0.75ft of hand in
       // the one frame the flag dropped, which is what was left of the 3.61ft once the toss was fixed.
-      const carryAmt = (CARRY && moving) ? Math.max(0, Math.min(1, 1 - walkK)) : 0;
+      // AND IT IS A CLOCK, NOT A FLAG (2026-12-01). `moving` is a BOOLEAN that flips on the frame a move begins and
+      // on the frame it ends, and the carry it switched on and off is 0.74ft of hand solving to a point that moves
+      // in one frame — which the frame then turns into 2ft of racquet head, because the shaft is aimed from the hand
+      // and a hand that moves a foot under a lever two feet long is a swing. Measured on `records/item31-after` over
+      // the whole film: of the **58** one-frame head moves over 1ft that stay inside the striker's branch, **56 have
+      // `moving` flipping between the two frames**. `grow` is the same fact as a clock — 0 on the standing pose,
+      // eased in over STRIDE_IN as the run starts and out over STRIDE_OUT as it stops — so the carry rides it, and
+      // the only thing the boolean still does is nothing at all.
+      const carryAmt = CARRY ? Math.max(0, Math.min(1, 1 - walkK)) * grow : 0;
       const carrySwing = carryAmt > 0 ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
       const carryHand = CARRY ? wait.clone()
         .addScaledVector(rightW, (CARRY_READY * grow * (back ? -0.55 : 0.85) + carrySwing) * carryAmt)
@@ -2106,7 +2114,18 @@ function tick(now) {
       // hitting side and back. Measured on the same film with `?carry=0` against this build, the frame crossed the
       // body's centre line 0.19 times per stride pair; so the run's own carry takes over 0.30s after the finish
       // instead, and the pump in it is what moves the frame from then on.
-      if (CARRY && moving && !walking) relax = Math.max(relax, Math.min(1, (tlc - 0.17) / 0.30));
+      // ...and the other hand of the same switch, which cannot be a gate either. `relax` is how far the frame has
+      // come back from the finish; a player who is RUNNING gets it back in 0.30s whatever is left of the shot, so
+      // that a recovery does not stand in the finish for two seconds. Written as a gate — `if (running) relax =
+      // max(relax, ...)` — the whole difference lands on the one frame the run starts or ends: measured at T=315.92,
+      // `grow` 0.03 -> 0.00, and the aim went from the ready pose to the finish, 3.44ft of racquet head while the
+      // hand moved 0.05ft. It is a WEIGHT now: the running answer is taken up by `grow`, which is zero on the
+      // standing pose, one through the run and eased out afterwards, so nothing about this pose can change between
+      // two frames without something having moved in between.
+      if (CARRY && !walking) {
+        const runRelax = Math.min(1, (tlc - 0.17) / 0.30);
+        relax += (Math.max(relax, runRelax) - relax) * grow;
+      }
       if (q.has("pumpdebug")) console.log("debug carry", pl.name, T.toFixed(2), "tlc", tlc.toFixed(2),
         "moving", moving ? 1 : 0, "walking", walking ? 1 : 0, "grow", grow.toFixed(2),
         "phase", phase.toFixed(2), "rest", rest.toFixed(2), "relax", relax.toFixed(2),
@@ -2408,7 +2427,16 @@ function tick(now) {
           // aim point is the whole frame turning round.
           +upK.toFixed(3), +thruK.toFixed(3),
           aimPt ? +aimPt.distanceTo(_hbw).toFixed(3) : null,
-          aimPt && handPt ? +aimPt.distanceTo(handPt).toFixed(3) : null]));
+          aimPt && handPt ? +aimPt.distanceTo(handPt).toFixed(3) : null,
+          // ...and HOW FAR THE ARM MISSED THE POINT IT WAS SOLVED TO. Every number in this item is downstream of
+          // this one: the shaft's direction is read off a gap between the drawn hand and the aim, so a hand that
+          // arrived 1.48ft from its own target is what puts the aim inside the racquet in the first place.
+          handPt ? +handPt.distanceTo(_hbw).toFixed(3) : null,
+          // and the shoulder, because the strike branch aims the frame along the line from the SHOULDER to the
+          // ball and this branch aims it along the shot — if those two disagree at the contact, the handoff is a
+          // jump by construction.
+          (rig.bones["upperarmR"] || rig.bones["chest"]).getWorldPosition(new THREE.Vector3())
+            .toArray().map(v => +v.toFixed(2))]));
       }
     }
   }

@@ -10738,7 +10738,9 @@ class TestTheArmComesBackToTheHittingSide(unittest.TestCase):
         # 2026-12-01: the last two built the carry TWICE, with different numbers, and the two met on the first frame
         # of every point's next segment — 3.17ft of racquet head at T=133.56. There is one carry now, `prep` and
         # `prepAim`, and all three branches draw it.
-        self.assertIn("const carryAmt = (CARRY && moving) ? Math.max(0, Math.min(1, 1 - walkK)) : 0;", self.page,
+        # ...and 2026-12-01: it rides `grow` rather than the `moving` boolean, because a carry switched between two
+        # frames is 0.7ft of hand under a 1.74ft lever (56 of the film's 58 striker jumps had `moving` flipping).
+        self.assertIn("const carryAmt = CARRY ? Math.max(0, Math.min(1, 1 - walkK)) * grow : 0;", self.page,
                       "the striker's recovery does not carry the frame")
         self.assertIn("const carryHand = CARRY ? wait.clone()", self.page)
         self.assertIn("const prep = wait.clone().add(carryOff).lerp(handPrep, windup);", self.page,
@@ -11311,6 +11313,28 @@ class TestAShaftIsAimedByAGapOfInches(unittest.TestCase):
         self.assertIn("0.147ft", self.page, "the gap of inches that started the item is not next to the answer")
         self.assertIn("96 and 83", self.page, "the first cure's cost is not recorded")
         self.assertIn("120 and 127", self.page, "the floor's cost is not recorded")
+
+    def test_the_carry_rides_the_stride_and_not_a_flag(self):
+        # Of the 58 one-frame head moves over 1ft that stay inside the striker's branch, 56 have `moving` flipping
+        # between the two frames: the boolean gated 0.7ft of hand, and the hand carries a 1.74ft lever.
+        self.assertIn("const carryAmt = CARRY ? Math.max(0, Math.min(1, 1 - walkK)) * grow : 0;", self.page)
+        self.assertNotIn("const carryAmt = (CARRY && moving)", self.page,
+                         "the carry is gated by the boolean again")
+
+    def test_the_running_answer_for_the_relax_is_a_weight_and_not_a_gate(self):
+        # The first version of this test's fix was `grow > 0` instead of `moving`, and that put a 3.44ft jump at
+        # T=315.92: a gate on a clock is still a gate.
+        self.assertIn("relax += (Math.max(relax, runRelax) - relax) * grow;", self.page)
+        self.assertNotIn("if (CARRY && grow > 0 && !walking)", self.page, "the gate-on-a-clock is back")
+        self.assertNotIn("if (CARRY && moving && !walking) relax", self.page, "the boolean gate is back")
+
+    def test_the_jumps_were_attributed_to_a_branch_before_anything_was_changed(self):
+        # 127 frame-pairs over 1ft; 120 of them stay inside one branch, so they are trajectories and not handoffs.
+        backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+        self.assertIn("120 of them stay inside ONE branch", backlog)
+        self.assertIn("56 have `moving` flipping between the two frames", backlog)
+        self.assertIn("42 / 33", backlog, "the result of the clock fix is not recorded next to the diagnosis")
+        self.assertIn("3.44ft", backlog, "the wrong turn (a gate on a clock) is not recorded")
 
     def test_the_spot_inside_the_target_that_the_cure_has_to_attack_is_named(self):
         # Not `placeRacquet`: it is the last place that can see both points, and both of its answers are wrong in

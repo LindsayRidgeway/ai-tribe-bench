@@ -1649,12 +1649,44 @@ committed build is byte for byte the behaviour it was, and the numbers are ident
 the 108 contacts (0.07 / 0.33 / 0.56ft), item 2b (0.25ft, 2 and 6 frames over 25ft/s), item 12's crossings (77/95
 and 73/107), the toss section and item 4b — so nothing here is a story about a page that changed.
 
-**What is left, and where the cure has to be.** Not in `placeRacquet`: it is the last place that can still see both
-points, and both of its answers are wrong in different directions. The defect is upstream — an aim point the arm
-cannot reach, so the drawn direction is the leftover of a miss. Either the receiver's `meet` must stay inside the
-reach the record already promises (`RACQUET_REACH`, and `reachTo`'s ladder), or the frame must be aimed from where
-the hand actually got to rather than from the target it was asked for. Item 16's remainder and item 5's 1.88ft median
-feet-to-contact are the same question asked about the feet.
+**But the bigger half of the item was two booleans, and both were in the striker's branch.** Joining every frame-pair
+of the film to the pose row of the frame it lands on (the `?noprep` row has the branch, so a jump can be attributed
+without a second instrument) changed the question:
+
+- **127 one-frame moves of the racquet head over 1ft**, and **120 of them stay inside ONE branch** — they are not
+  handoffs, they are trajectories. The branch mix is `strike` 58, `recv` 22, `strike+walk` 18, `noprep+walk` 18.
+- **Of the 58 inside the striker's branch, 56 have `moving` flipping between the two frames.** `moving` is a boolean
+  and it gated two things: `carryAmt`, which decides whether the striker carries the frame while recovering, and the
+  `relax` that takes the frame back to the ready pose. Both are 0.7ft of hand and 3.4ft of aimed racquet, switched
+  between one frame and the next, at the beginning and at the end of every run.
+- The medicine is the one this file has used six times: **a clock, not a flag.** `carryAmt` now rides `grow` — zero on
+  the standing pose, eased in over `STRIDE_IN`, eased out over `STRIDE_OUT` — and the running answer for `relax` is
+  taken up by `grow` as a WEIGHT instead of a gate.
+
+A wrong turn is worth recording, because it is the same mistake one level down: the first version of the second fix
+replaced the gate's `moving` with `grow > 0`, and that put a **3.44ft** jump at T=315.92 — `grow` went 0.03 to 0.00,
+the `relax` it gated fell from 1.0 to 0.17 in one frame, and the aim went from the ready pose to the finish. A gate on
+a clock is still a gate. As a weight the same change is continuous, and that jump went away.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before this | now |
+|---|---|---|
+| frames over 1ft of racquet head, Colette / Gwen | 67 / 60 | **42 / 33** |
+| frames over 0.5ft | 419 / 383 | **385 / 347** |
+| biggest one-frame head move | 2.84 / 3.37ft | **2.84 / 3.37ft** (unchanged) |
+| everything else the reader prints | — | **byte identical** |
+
+The diff of the reader's whole output between the two logs is **8 lines, all of them in this section**: item 2b, item
+4b, the toe, item 12's crossings (77/95 and 73/107), the toss section, the 108 contacts (0.07 / 0.33 / 0.56ft) and
+`debug square` are untouched.
+
+**What is left, and where the cure has to be.** The peak is still the receiver's swing: T=285.72 (3.37), 426.48
+(3.02) — aim a half-foot from the hand, arm 1.5-2.2ft short of its own target — and the walk's handoff: 437.43 (2.84),
+96.28 (2.79), 16.04 (2.79). Not in `placeRacquet`: it is the last place that can still see both points, and both of
+its answers are wrong in different directions. The defect is upstream — an aim point the arm cannot reach, so the
+drawn direction is the leftover of a miss. Either the receiver's `meet` must stay inside the reach the record already
+promises (`RACQUET_REACH`, and `reachTo`'s ladder), or the frame must be aimed from where the hand actually got to
+rather than from the target it was asked for. Item 16's remainder and item 5's 1.88ft median feet-to-contact are the
+same question asked about the feet.
 
 ## Item 17 — there is no ground past the run-off (DONE 2026-11-19)
 
