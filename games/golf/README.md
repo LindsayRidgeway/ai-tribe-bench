@@ -1661,6 +1661,70 @@ Gaussian term is the honest half of that mixture, and the other half is the next
 nothing to deploy.
 
 
+### What the thirty-first pass found: the notebook wrote the wind down, and the depth model trusted what it wrote
+
+Pass 30 left the tail of its own diagnosis standing: at 170 yd a cell hit twice read 78% believed against 0% held.
+It said the cause was that the cell's number was 8% long. It was not 8% long. It was **14 yards** long, and the
+8% was a coincidence of two observations.
+
+**The measurement.** `--approach` on a settled athlete (four practice rounds on drawn, windy courses), 240 played
+approaches at each distance: at 170 yd the depth model put the landing **4.3 ft** from the flag with a 24 ft
+scatter and believed 71% of them held the green. The balls went **47 ft** short, and one of 120 finished on the
+green. A model that is wrong about the level by fourteen yards is not a model that is slightly kind; it is a model
+reading the wrong number. So the number was read: the athlete takes a 9 iron at a full swing, its notebook says
+**168.5 yd**, and the flight gives the club **154.3**. Two observations had gone into that cell — 177.2 yd and
+159.8 — and the first of them was hit with an 18 mph wind behind it.
+
+**The cause is older than the symptom.** `observe()` folds the total the shot made into the cell, and the loop has
+divided that total by the air's cost since pass 19 (`measured / cost`), so the arithmetic to keep the wind out of
+the notebook has existed for twelve passes. It was fed `wind_c = 0.0` at the start of every athlete's life, and the
+coefficient could only be learned from a cell that already had **four** observations in it. A season is four
+rounds. So on every windy course the first rounds were written down at face value, the notebook came out long, the
+club choice came out short — and then the coefficient was finally fitted *against that notebook*, which is why it
+read 0.90 where the model's own line is 1.28. The lesson was measured against the error it was supposed to fix.
+
+**The fix, and its two halves.** The size of the wind is now a **prior**, not a hole: 1.28 per unit of head
+fraction, which is what the model's own line actually is (fitted club by club over ±0.12 of a ball speed: 1.26–1.30
+across the five clubs, residual rms 0.5–1.6% — a one-parameter line is good to about 2% here, and that is the
+honest limit of a notebook's wind). The prior is a pseudo-observation worth **0.09**, about four shots in a real
+wind, so the fold deflates from the first shot of an athlete's life and the evidence still moves the number. That
+is the same arrangement as the rough (`ROUGH_LOSS`) and the green (`COST_OFF_GREEN`): **told where a golfer is
+told, learned where a golfer learns** — everyone is told a wind takes the ball; nobody is told what it costs them.
+The `n ≥ 4` gate on the *evidence* stays, for the reason it was put there: below four observations the cell is
+half prior, and a ratio taken against a half-prior cell reports the notebook's error as if it were the wind's.
+
+**What it did to the notebook.** The 9 iron's cell: **168.5 → 153.0** against a calm total of 154.3. The belief at
+170 yd: **71% → 18%**, against 0–12% held. The depth model's centre at 170 yd: **−4.3 → −46 ft**, against −47 ft
+of played balls. That is the whole defect, closed, and check 59 is the tripwire that holds it: four rounds of a
+170 yd hole with an 18 mph wind behind the player leave the athlete on a 7 iron at 0.80, hit 33 times, believing
+134.8 for a club whose calm total is 135.7 (−0.7%); and the coefficient still moves off the prior when the course
+contradicts it (1.28 → 1.91 against a course where the wind costs 2.40).
+
+**What it did to the card, which is the part worth being careful about.** The practiser goes **149.2 → 147.2** and
+the learners' band 146.8–154.2 → **147.2–153.5**: inside the noise of four practice sessions, and said plainly
+rather than dressed up. The athlete that never practises goes **196.2 → 188.8**, seven and a half strokes, because
+it now knows what the air is worth even though it never corrects a number. That is where this pass's value is and
+it is the value the whole game is built to show: **the lesson shows up in the player who cannot learn from
+experience, and barely moves the one who can.** The practised athlete was already recovering most of a 14-yard
+error through its own corrections — it had three shots to average it away; the beginner has none.
+
+**What it did to the aim, which is the open question again.** Paired, sixteen courses and four bags, before and
+after: aimed at the pin minus aimed where the putt is likeliest reads **−0.31 ± 0.75** before and **−0.14 ± 0.17**
+after. The sign has not moved and neither has the size; what moved is the bar, which is six times tighter because
+four bags now agree about the difference instead of disagreeing by a stroke. The objective's edge over the pin is
+0.14 of a stroke a round and this game has never resolved it (passes 26–30 read +0.03 ± 0.48, −0.97 ± 0.51,
+−0.31 ± 0.93, +0.19 ± 1.37 against an objective price near half a stroke). Pass 31 sharpens the question and does
+not answer it.
+
+**What is still wrong, with its number.** The wind is measured against **one** ball speed, `WIND_REF_SPEED`, so a
+knocked-down swing's wind is under-priced in the notebook: the air is a larger fraction of a slower ball, and the
+model does not know that. Four rounds on a 170 yd hole into an 18 mph headwind leave the athlete on a driver at
+0.80 believing **227.0** for a club whose calm total is 216.1 (+5%). It is the same shape as the gear ladder —
+linear in the thing that is not linear — and it is the next object on this axis.
+
+**Green:** 59 selftest checks, 687 tests, 198 page checks, 47/47 template. Renders regenerated. No page change,
+nothing to deploy.
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
@@ -1671,11 +1735,14 @@ nothing to deploy.
   acted on: the club choice now learns what a first swing at a gear teaches, and the depth of the landing is the
   club's number rather than the distance wanted, and pass 30 priced the landing over the *number's* own
   uncertainty, so the belief now tracks the game at every distance check 53 resolves (70/74/78/30% against
-  54/57/85/12%). What is still wrong is the tail of it — at 170 yd a twice-hit cell reads 78% believed against 0%
-  held, because its number is 8% long and a Gaussian wide enough to carry that flattens every target (pass 19's
-  fatalism, measured). The shape that can carry it is a **mixture**: a weight on "the club was never going to get
-  there", whose price is the same for every lateral target and therefore moves the level without touching the
-  choice. Direction is *not* missing any more,
+  54/57/85/12%). What is still wrong is the tail of it — a cell hit once or twice is still half prior, and at
+  120 yd the belief runs sixteen points kind (70% against 54%) because that cell's number is still mostly the
+  ladder — and what pass 31 found under it was worse than an eight per cent number: the cell at 170 yd was
+  fourteen yards long because the wind was written into it, and the depth model believed it. That is fixed (see
+  the thirty-first pass); what remains is that a Gaussian wide enough to carry whatever error is left flattens
+  every target (pass 19's fatalism, measured). The shape that can carry it is a **mixture**: a weight on "the
+  club was never going to get there", whose price is the same for every lateral target and therefore moves the
+  level without touching the choice. Direction is *not* missing any more,
   and it is not missed: the break cancels exactly against a landing that is as likely short as long, so the
   objective's mean curve is the right answer (pass 20) — and the game's own break has been zero since pass 24
   (**+0.00 ± 0.00**), because the athlete reads to the centre of the hole rather than anywhere inside the rim
@@ -1707,6 +1774,13 @@ nothing to deploy.
   a straight 20 ft putt is carried 1.44 ft off the line, and the read that corrects it is 3.65° at bearing 0
   and 5.15° at bearing 180
 - a 25% wedge is modelled with the same 1.1° face error as a driver, which is generous to the short game
+- **the air is one number, measured against one ball speed.** `wind_c` is a single coefficient on the head
+  fraction, normalized by `WIND_REF_SPEED` — a full swing's ball speed, 150 ft/s. It is good to about 2% at a full
+  swing over the ±0.18 of a ball speed a drawn course blows, and it is the wrong denominator for a knocked-down
+  shot, whose slower ball the same wind is a larger fraction of: four rounds on a 170 yd hole into an 18 mph
+  headwind leave the athlete on a driver at 0.80 believing 227.0 for a club whose calm total is 216.1 (+5%). The
+  flight's response to the wind is also slightly curved and the notebook's is a line — the same shape as the gear
+  ladder, which is why it is the next object on this axis and not a fit
 - **no crosswind correction by the athlete** — it can read a headwind and it cannot read a sidewind
 - twelve strokes and the ball is picked up; the card records +4 and moves on
 - one athlete. Golf's other half — a field, a cut, a card read against other people's — is not here

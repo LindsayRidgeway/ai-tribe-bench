@@ -1025,6 +1025,23 @@ FULL_SWING_PREFERENCE = 1.5
 # The ball speed a headwind is measured against when the athlete is deciding how much club the wind is worth.
 # One number, because it is a ratio and the coefficient it is fitted with absorbs the choice.
 WIND_REF_SPEED = 150.0            # ft/s
+
+# Pass 31. What the air is worth before the athlete has hit a shot, and how much evidence it takes to move:
+# the notebook says a club goes one distance, and the air shortens it or lengthens it by `wind_c` per unit of
+# head fraction. `wind_c` was learned *from zero* for twenty passes, and that is a bug with a long tail: the
+# first shot on every cell of a windy course was folded into the notebook at face value, and the notebook then
+# believed a number the club could not hit (measured: the 9 iron's cell came out at 168.5 yd for a club whose
+# still-air total is 154.3, and the athlete took it to a 170 yd hole and finished 47 ft short).
+#
+# The coefficient is not something a golfer learns from nothing — "into a wind it doesn't go" is the first
+# thing anyone is told, exactly like the rough. What *is* learned is the size, and the prior is a pseudo-
+# observation worth `WIND_C_WEIGHT` of them (about four shots in a real wind), so the data moves it and never
+# replaces it. The prior is measured, not guessed (selftest: 1.26–1.31 across the five clubs over ±0.18 of a
+# ball speed, with residual rms 0.5–1.6%); a one-parameter line is good to about 2% here and that is the
+# honest limit of a notebook's wind.
+WIND_C_PRIOR = 1.28
+WIND_C_WEIGHT = 0.09
+
 # A wind blowing more sideways than this, as a fraction of a ball speed, is a wind the athlete cannot read a
 # face angle out of: about 5 mph across. Above it the shot still counts; it just does not teach the hands.
 CROSS_QUIET = 0.035
@@ -1128,7 +1145,7 @@ class Athlete:
         self.bias_dist = 0.0
         self.sig_dist = ALONG_PRIOR
         self.cnd_pairs: list[tuple[float, float]] = []      # (head fraction, how short the shot came back)
-        self.wind_c = 0.0                                  # how much wind takes off; learned from zero
+        self.wind_c = WIND_C_PRIOR                         # how much wind takes off; told the size, then learned
         self.read_fix = 0.0                                # pass 26: how much more the greens break than it
         #                                                    reads them to, as a fraction; learned from misses at
         #                                                    the crossing. It lives here and not on the putter
@@ -1282,6 +1299,14 @@ class Athlete:
         between holes rather than by its own choices — which is why one parameter works here and the
         five-parameter effort fit did not.
 
+        Pass 31: and the coefficient is not learned from nothing. Until this pass it was zero until a cell had
+        four shots in it, which meant every cell on a windy course was written down at face value for the
+        first rounds — the notebook then held a number the club could not hit. The size is now a prior
+        (WIND_C_PRIOR, measured) worth WIND_C_WEIGHT of observations, so the fold deflates from the first shot
+        and the shots still move the number. The n ≥ 4 gate on the *evidence* stays, for the reason it was put
+        there: below four observations the cell is half prior, and a ratio taken against a half-prior cell
+        reports the notebook's error as if it were the wind's.
+
         The lie is deliberately *not* learned. A first version fitted it alongside the wind and came out at
         0.46 for a true 0.20, because a rough lie is where a mis-clubbed ball ends up and the coefficient
         absorbed the notebook's own errors. Guarding it to settled entries then learned nothing (no rough
@@ -1290,9 +1315,10 @@ class Athlete:
         a constant here, `ROUGH_LOSS`, and the notebook stays clean.
         """
         self.cnd_pairs.append((head_fraction, 1.0 - ratio))
-        den = sum(h * h for h, _ in self.cnd_pairs)
+        den = WIND_C_WEIGHT + sum(h * h for h, _ in self.cnd_pairs)
+        num = WIND_C_WEIGHT * WIND_C_PRIOR + sum(h * y for h, y in self.cnd_pairs)
         if den > 1e-9:
-            self.wind_c = max(-1.0, min(3.0, sum(h * y for h, y in self.cnd_pairs) / den))
+            self.wind_c = max(-1.0, min(3.0, num / den))
 
     def target(self, hole: Hole, ball: tuple[float, float], dist_ft: float) -> float:
         """Where to aim, in feet right of the green's centre. The decision the game is really about.
@@ -1941,6 +1967,14 @@ def selftest() -> int:
     # random stream moved with it, that pair stopped occurring and the check reported "over 0 clubs" — a fact
     # about one seed dressed as a fact about the notebook. The claim was never about 0.6: it is that the
     # notebook has the shape of the curve, and it is measured here over every pair of gears it has hit twice.
+    # Pass 31, and the same trap one more turn of the screw: the count of repeated cells is a fact about the
+    # course, not about the notebook. Pricing the air correctly spread this athlete's practice over more cells
+    # (that is the fix working: it takes the club that gets there instead of the club its wind-inflated number
+    # liked), so three rounds of the one nine stopped repeating any gear twice and the check read four pairs.
+    # A fourth round, on a drawn course and its own seed, is more evidence for the same bar rather than a lower
+    # bar; the thresholds below have not moved.
+    play_round(drawn_course(random.Random(9100), 14.0, True), ath, putter, green,
+               learn=True, verbose=False, rng=random.Random(DEFAULT_SEED))
     pairs = []
     for c in CLUBS:
         for i, g1 in enumerate(GEARS):
@@ -1980,8 +2014,11 @@ def selftest() -> int:
     ath2, put2 = Athlete(), GolfPutter()
     for _ in range(4):
         play_round(windy, ath2, put2, green, learn=True, verbose=False)
-    check("it learns what the wind costs", 0.3 < ath2.wind_c < 1.4,
-          f"wind_c {ath2.wind_c:.2f} (the model's own response is about 0.7 per unit of head fraction)")
+    check("it learns what the wind costs", 0.9 < ath2.wind_c < 1.6,
+          f"wind_c {ath2.wind_c:.2f} after four rounds of the fixed course, against a prior of "
+          f"{WIND_C_PRIOR:.2f} and a model whose own response is 1.26 per unit of head fraction at a full swing "
+          f"(check 59 measures the line it is a prior for). Until pass 31 this started at zero and the check "
+          f"read 0.90: a coefficient fitted against a notebook the wind had already inflated")
     still = [Hole(*c) for c in CALM]   # the same flags on a still day
     trained = Athlete()
     trained.policy = "spread"
@@ -3377,6 +3414,54 @@ def selftest() -> int:
           f"narrows to is the hands alone: at {sd_nine:.1f} ft against {naked:.1f} the two are the same number "
           f"once the cell is learned, which is what the term is for — it is the number's uncertainty and not a "
           f"widening of the shot")
+
+    # 59. Pass 31. The notebook is a calm-day notebook, and until this pass it was not one: `observe()` folds
+    #     the total the shot made into the cell, and the wind is in that total. The coefficient that divides it
+    #     back out started at *zero* and could only learn from cells that already had four shots in them, so the
+    #     first rounds of a windy course were written down at face value and the athlete then believed a number
+    #     the club could not hit. Measured on the season this was found in: the 9 iron's cell held 168.5 yd for a
+    #     club whose calm total is 154.3, the depth model put its landing 4 ft from the flag on a 170 yd hole, and
+    #     120 played approaches finished 47 ft short of it (one on the green). Three halves now: the prior is the
+    #     line the model actually has; a cell hit in a tailwind holds the club and not the wind; and the evidence
+    #     still moves the number, because a prior that cannot be overruled is a constant wearing a hat.
+    slopes59 = []
+    for c59 in CLUBS:
+        base59 = shot((0.0, 0.0), c59, 1.0, 0.0)["total"]
+        num59 = den59 = 0.0
+        for h59 in (-0.12, -0.06, 0.06, 0.12):
+            t59 = shot((0.0, 0.0), c59, 1.0, 0.0, wind=(0.0, -h59 * WIND_REF_SPEED))["total"]
+            num59 += h59 * (1.0 - t59 / base59)
+            den59 += h59 * h59
+        slopes59.append(num59 / den59)
+    slope59 = sum(slopes59) / len(slopes59)
+    fresh59 = Athlete()
+    tail_hole59 = Hole(170, 3, "W", pin=0.0, sand=0, wind=(180, 18))    # 18 mph from behind the player
+    w59, put59 = Athlete(), GolfPutter()
+    for _ in range(4):
+        play_round([tail_hole59] * 9, w59, put59, green, learn=True, verbose=False)
+    cells59 = [(w59.n[c.name][g], c.name, g) for c in CLUBS for g in GEARS if w59.n[c.name][g]]
+    n59, name59, gear59 = max(cells59)
+    believe59 = w59.believed(name59, gear59)
+    truth59 = shot((0.0, 0.0), CLUB_BY_NAME[name59], gear59, 0.0)["total"] / FT_PER_YD
+    moved59 = Athlete()
+    for _ in range(8):
+        moved59.observe_conditions(0.12, 1.0 - 2.40 * 0.12)     # a course whose wind costs twice what this one's does
+    check("a cell hit in a tailwind holds the club and not the wind, and the size of the wind is told and then learned",
+          abs(WIND_C_PRIOR / slope59 - 1.0) < 0.08 and fresh59.wind_c == WIND_C_PRIOR
+          and abs(believe59 / truth59 - 1.0) < 0.05 and WIND_C_PRIOR < moved59.wind_c < 2.40,
+          f"the model's own line, fitted club by club over ±0.12 of a ball speed, is {slope59:.2f} per unit of "
+          f"head fraction (spread {min(slopes59):.2f}–{max(slopes59):.2f}), and the prior the athlete is told is "
+          f"{WIND_C_PRIOR:.2f}: a golfer is told that a wind takes the ball, the way he is told the rough does, "
+          f"and what he learns is the size. Four rounds of a 170 yd hole with an 18 mph wind behind him leave the "
+          f"athlete on {name59} at {gear59:.2f}, hit {n59} times, believing {believe59:.1f} yd for a club whose "
+          f"calm total is {truth59:.1f} ({believe59 / truth59 - 1.0:+.1%}). Without the deflation the same "
+          f"rounds wrote the wind into the number — the defect this check was written for read 168.5 yd for that "
+          f"154.3 yd club — and the depth model then trusted it. The third half is what keeps the prior a prior: "
+          f"fed eight pairs from a course where the wind costs {2.40:.2f} per unit of head — twice this model's "
+          f"own — the coefficient moves from {WIND_C_PRIOR:.2f} to {moved59.wind_c:.2f}, most of the way and not "
+          f"all of it, which is the weight doing its job. This is the same arrangement as the rough "
+          f"(`ROUGH_LOSS`) and the green's curve (`COST_OFF_GREEN`): told where a player would be told, learned "
+          f"where a player would learn")
 
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0

@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-01, at the end of the
-thirtieth. The game is `lab/golf.py`; the pages it writes are in
+thirty-first. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -83,10 +83,27 @@ the balls were. The depth scatter now carries that width (learned per gear from 
 the hands alone as the cell is learned) and the belief tracks the game: 70/74/78/30% on the green at
 120/130/150/170 yards against the game's 54/57/85/12%. It costs the aim something — the along width dilutes the
 lateral gradient, so the price of the pin over the best aim falls from 0.54 to 0.48 at 150 yards and the paired card
-reads −0.67 ± 1.10 for aiming at the pin, which is not resolvable and never has been. What is still wrong is the
-tail: at 170 yards a twice-hit cell reads 78% believed against 0% held, because its number is 8% long and a Gaussian
-wide enough for that flattens every target. That is the **mixture** — a weight on "the club was never going to get
-there" — and it is the next object, not this pair of repairs.
+reads −0.67 ± 1.10 for aiming at the pin, which is not resolvable and never has been. What pass 30 said was still
+wrong was the tail: a twice-hit cell at 170 yards reading 78% believed against 0% held, "because its number is 8%
+long". **Pass 31 went and looked at that number and it was fourteen yards long, not eight per cent** — see below.
+What survives of the tail is the honest version: a cell hit once or twice is half prior, and at 120 yards the belief
+runs sixteen points kind. That is the **mixture** — a weight on "the club was never going to get there" — and it is
+the next object, not this pair of repairs.
+
+**Pass 31 found the larger defect underneath it: the notebook had written the wind into its numbers.** The
+cell at 170 yards held **168.5 yards** for a 9 iron whose still-air total is **154.3**, because two shots had been
+folded into it at face value and one of them was hit with 18 mph behind. The depth model then trusted that number —
+it put the landing 4 ft from the flag on a 170 yard hole where 120 played approaches finished **47 ft short**, one
+of them on the green. The arithmetic to keep the wind out (`measured / cost`) has existed since the nineteenth
+pass; it was fed a coefficient that started at **zero** and could only learn from cells that already had four
+observations, and a season is four rounds, so the first rounds of every windy course were written down raw — and
+the coefficient, fitted at last against that inflated notebook, read 0.90 where the model's own line is 1.28. The
+size of the wind is now a measured **prior** (1.28, good to about 2% at full swings), worth four observations of
+evidence, so the fold deflates from the first shot and the shots still move it. The 9 iron's cell is 153.0 against
+a calm 154.3; the belief at 170 yards is 18% against 0–12% held; the depth centre is −46 ft against −47 ft of
+played balls. On the card the learners move inside their own noise (147.2–153.5 from 146.8–154.2) and the athlete
+that never practises gains **7.4 strokes** (196.2 → 188.8), which is where this pass's value is and exactly the
+shape the game exists to show: the player who cannot learn from experience gains most from being told a number.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×
