@@ -3754,8 +3754,9 @@ def selftest() -> int:
           f"106 missed it short, on an athlete that carries 7 iron at 1.00, a rung that flies 183. Six rungs to a "
           f"club and six clubs is a coarse abacus, and a distance between two rungs is a distance this athlete can "
           f"be wrong about on one side only. What would fix it is a partial swing — the club pulled back to the "
-          f"number, which every golfer has — and that is a pass of its own: the pull has to be priced by the same "
-          f"curve the gear lesson learns, or a player would trade a one-sided error for its mirror")
+          f"number, which every golfer has — and that is a pass of its own. It needs no curve: between two rungs "
+          f"the flight is straight to within 2.2% (measured chord by chord), so a pull multiplies the club's own "
+          f"number and nothing else, which is why it is practice and not arithmetic that makes it work")
 
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0

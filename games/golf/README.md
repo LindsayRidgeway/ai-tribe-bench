@@ -1914,9 +1914,15 @@ long-standing "mixture on the along axis" is therefore not a mixture over shots.
 check 62 asserts the pair — one-sided at every distance, and the side is the gap's sign.
 
 **What would fix it is a partial swing**, and that is the next pass's object rather than this one's: a golfer does
-not have six gears, it has an effort, and it pulls the seven iron back to the number instead of hitting it 183. The
-pull has to be priced by the curve the gear lesson learns — a linear pull of a 7% gap is 3% wrong, a linear pull of a
-30% gap is 10% wrong — which is why the refuted experiment above was worth running and writing down.
+not have six gears, it has an effort, and it pulls the seven iron back to the number instead of hitting it 183.
+
+*Corrected the same evening.* This paragraph first said the pull would have to be priced by the curve the gear lesson
+learns, on the strength of an exponent read off the six rungs — 3% wrong at a 7% pull, 10% at a 30% pull. That is not
+what the flight does. Measured chord by chord, the ball between any two adjacent rungs is within **2.2%** of the
+straight line a linear notebook draws (a third of a yard, on the worst gap in the bag, a sand wedge at 35→25%), and
+within **0.9%** at the top of the bag. The global exponent describes a factor of five in effort and is a poor local
+approximation; the pull is nearly free of arithmetic. What it multiplies is not the curve but the club's own number,
+which is exactly why practice and not algebra is what makes it work — and it is the shape of the next pass.
 
 **Green:** 62 selftest checks, 710 tests, 198 page checks, 47/47 template. Nothing in the engine moved: the ball, the
 choice, the beliefs and every render are pass 33's to the byte. This pass added an instrument, a check, and a
