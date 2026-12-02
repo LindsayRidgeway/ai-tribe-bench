@@ -11436,8 +11436,9 @@ class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
         # i < 2 returns before the per-bone blend: the right arm is not slerped any more, it is solved.
         self.assertIn("if (i < 2) return;                          // the right arm is handled below, as a hand",
                       self.page)
-        self.assertIn("solveArm(rig, shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK), \"R\");",
-                      self.page)
+        # the target is hoisted into a const so `?ikdebug` can print it (2026-12-02) — the expression is unchanged
+        self.assertIn("const armTarget = shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK);", self.page)
+        self.assertIn('solveArm(rig, armTarget, "R");', self.page)
         self.assertIn("aimDir(_r0.normalize(), _r1.normalize(), walkK, _rDir);", self.page)
         # the instrument that found it
         self.assertIn('if (q.has("armdebug")) {', self.page)
@@ -11582,11 +11583,72 @@ class TestTheTorsoPassesThroughTheContact(unittest.TestCase):
         self.assertIn("  _ikT = T;", self.page)
         self.assertIn('console.log("debug ik", JSON.stringify([+_ikT.toFixed(3), S,', self.page)
         self.assertIn('console.log("debug ik3", JSON.stringify([+T.toFixed(3), pl.name,', self.page)
-        self.assertIn("const handTarget = onGrip.lerp(carryHand, rest);", self.page)
+        self.assertIn("const handTarget = onGrip.lerp(carryLead, rest);", self.page)
         self.assertIn("if (q.has(\"torsodebug\")) {", self.page)
         self.assertIn("let _TORSOKEY = new Set();", self.page)
         self.assertIn("+coil.toFixed(3), +rel.toFixed(3), +relTurn.toFixed(3)",
                       self.page, "the handover's own weights are not in the row")
+
+
+class TestTheCarryHasASideAndASideIsAReach(unittest.TestCase):
+    """2026-12-02. The film's peak after the torso cure was 1.65ft at T=308.84, and `?ikdebug` said the solver was
+    exact and the POINT it was handed had moved. Two defects upstream of the arm, both about a BOOLEAN on a pose
+    that is already a WEIGHT:
+
+      | the frame's own hand, T=308.83 -> 308.84 | |
+      |---|:--|
+      | the target the branch asked for | `[2.44,5.02,13.56]` -> `[2.27,4.45,12.76]` — 0.58ft down, 0.80 across |
+      | `carryHand`'s lateral, `back` 1 -> 0 | -0.55 -> +0.85, i.e. **0.77ft** of hand, 0.73 of it in the frame |
+      | the butt hand at `rest` 1 | at `wait`, WITHOUT the carry, while the leading hand was at `carryHand` WITH it |
+
+    CURED both: the side crosses over a quarter second from the side the player's own last shot left it on, and the
+    lower hand is the carry point in both kinds of shot so the hand the frame hangs from does not move when the
+    shot changes underneath it."""
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_carrys_side_is_no_longer_the_shots_own_boolean(self):
+        self.assertNotIn("CARRY_READY * grow * (back ? -0.55 : 0.85)", self.page,
+                         "the carry's side is a boolean on the shot again")
+        self.assertIn("const carrySide = prevSide + (mySide - prevSide) * Math.max(0, Math.min(1, tl / CARRY_TURN));",
+                      self.page)
+        self.assertIn(".addScaledVector(rightW, (CARRY_READY * grow * carrySide + carrySwing) * carryAmt)",
+                      self.page)
+        self.assertIn("const CARRY_TURN = 0.28;", self.page)
+
+    def test_the_side_starts_where_the_players_own_last_shot_left_it(self):
+        self.assertIn("const PREV = {};", self.page)
+        self.assertIn("for (const s of D.shots) { PREV[s.n] = last[s.player]; last[s.player] = s; }", self.page)
+        self.assertIn("const prevSide = (prevMine && prevMine.player === pl.name)", self.page)
+        self.assertIn("? (prevMine.hand === \"back\" ? -0.55 : 0.85) : mySide;", self.page)
+
+    def test_the_lower_hand_is_the_carry_point_in_both_kinds_of_shot(self):
+        # `butt.lerp(wait, rest)` was the carry missing from a backhand's relaxed pose, and the frame hangs from the
+        # right hand.
+        self.assertNotIn("solveArm(rig, butt.lerp(wait, rest), \"R\")", self.page,
+                         "the butt hand relaxes to the ready point without the carry again")
+        self.assertIn('solveArm(rig, butt.lerp(carryHand, rest), "R");   // the butt hand — the LOWER one', self.page)
+        self.assertIn("const carryUpper = carryHand.clone().addScaledVector(readyShaft, 0.36);", self.page)
+        self.assertIn("const carryLead = (sh.hand === \"back\") ? carryUpper : carryHand;", self.page)
+        self.assertIn("const handTarget = onGrip.lerp(carryLead, rest);", self.page)
+        # 0.36ft is measured off the strike, not chosen: PALM+1.38 against PALM+1.74
+        self.assertIn("`PALM + 1.38` against `PALM + 1.74`", self.backlog)
+
+    def test_the_numbers_it_bought_are_in_the_prose_and_the_prose_is_in_the_page(self):
+        for s in ("**the film's biggest one-frame head move**",
+                  "**1.59ft at T=139.81**",
+                  "**19 / 15 = 34**",
+                  "**322 / 288 = 610**",
+                  "**0.77ft of lateral",
+                  "0.58ft down and 0.80ft across in one frame"):
+            self.assertIn(s, self.backlog, f"{s!r} is missing from the item")
+        self.assertIn("from 75 at the start of the session", self.backlog)
+
+    def test_the_instrument_that_found_the_second_one_is_still_there(self):
+        self.assertIn('console.log("debug ik4", JSON.stringify([+T.toFixed(3), pl.name,', self.page)
+        self.assertIn('console.log("debug ik5", JSON.stringify([+T.toFixed(3), pl.name,', self.page)
+        self.assertIn("const armTarget = shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK);", self.page)
 
 
 if __name__ == "__main__":

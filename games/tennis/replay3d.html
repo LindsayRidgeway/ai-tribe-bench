@@ -1037,6 +1037,14 @@ const AFTER = {};
 { const last = {};
   for (const pl of D.players) last[pl.name] = null;
   for (let i = D.shots.length - 1; i >= 0; i--) { const s = D.shots[i]; NEXT[s.n] = last[s.player]; last[s.player] = s; } }
+// ...and the shot BEFORE each shot by the same player, which is the one a carry can have been left on. Same walk,
+// the other way up. It exists because a carry is a PLACE the hand is taken to, and a place is reached rather than
+// switched to: when a player strikes twice in a row — a fault and its second serve, or the last shot of a point and
+// the serve that opens the next — the side of the carry changes with the SHOT, in one frame.
+const PREV = {};
+{ const last = {};
+  for (const pl of D.players) last[pl.name] = null;
+  for (const s of D.shots) { PREV[s.n] = last[s.player]; last[s.player] = s; } }
 
 const WINPOS = {};
 {
@@ -2156,10 +2164,36 @@ function tick(now) {
       // the only thing the boolean still does is nothing at all.
       const carryAmt = CARRY ? Math.max(0, Math.min(1, 1 - walkK)) * grow : 0;
       const carrySwing = carryAmt > 0 ? Math.sin(phase) * CARRY_PUMP * pumpGrow : 0;
+      // WHICH SIDE THE CARRY IS ON IS A PLACE, AND A PLACE IS REACHED (2026-12-02). `back` is the SHOT's own hand,
+      // so a backhand groundstroke followed by a forehand serve turns the carry's lateral from -0.55 to +0.85 in
+      // one frame — **0.77ft of hand, 0.73 of it in that single frame**, which the 1.74ft lever turns into the
+      // film's biggest head move (1.65ft at T=308.84, shot 65 -> shot 66, measured with `?ikdebug`: the solver was
+      // exact and the point it was handed moved `[2.27,4.45,12.77]` -> `[2.44,4.45,13.48]`). The flip itself is
+      // right — the founder's note of 2026-11-11, a forearm open on a forehand and crossing the body on a
+      // backhand — but a frame is not thrown from one side of the body to the other. It crosses, over the same
+      // quarter second a take-back takes, and it starts from the side the player's OWN LAST shot left it on, which
+      // is where the frame already was. On every other boundary the two sides are the same number and this is the
+      // constant it always was, because a receiver's side and the striker's side of the same shot are one shot.
+      const CARRY_TURN = 0.28;
+      const mySide = back ? -0.55 : 0.85;
+      const prevMine = PREV[sh.n];
+      const prevSide = (prevMine && prevMine.player === pl.name)
+        ? (prevMine.hand === "back" ? -0.55 : 0.85) : mySide;
+      const carrySide = prevSide + (mySide - prevSide) * Math.max(0, Math.min(1, tl / CARRY_TURN));
       const carryHand = CARRY ? wait.clone()
-        .addScaledVector(rightW, (CARRY_READY * grow * (back ? -0.55 : 0.85) + carrySwing) * carryAmt)
+        .addScaledVector(rightW, (CARRY_READY * grow * carrySide + carrySwing) * carryAmt)
         .addScaledVector(_up, -1.05 * CARRY_READY * grow * carryAmt) : wait.clone();
-      const handTarget = onGrip.lerp(carryHand, rest);   // `onGrip` is spent by this lerp; nothing below reads it
+      // WHICH HAND OF A TWO-HANDED GRIP THE CARRY POINT IS. The frame is drawn from the RIGHT hand in both cases,
+      // and the right hand is the LOWER one on a two-handed backhand — where the left is `onGrip` and the right is
+      // `butt`, 0.36ft apart along the shaft (PALM+1.38 against PALM+1.74). So `carryHand` is the LOWER hand's
+      // point, the upper hand relaxes a shaft's share in front of it, and a backhand and a forehand leave the hand
+      // the frame hangs from in the SAME place. Without that the two relax to different points and a player who
+      // strikes a backhand and then a forehand has the frame thrown 0.8ft across and 0.6ft down in one frame
+      // (T=308.83 -> 308.84, shots 65 -> 66). The direction is the ready frame's own: 0.70ft forward, 0.75ft up.
+      const readyShaft = new THREE.Vector3(Math.sin(rig.yaw) * 0.70, 0.75, Math.cos(rig.yaw) * 0.70).normalize();
+      const carryUpper = carryHand.clone().addScaledVector(readyShaft, 0.36);
+      const carryLead = (sh.hand === "back") ? carryUpper : carryHand;
+      const handTarget = onGrip.lerp(carryLead, rest);   // `onGrip` is spent by this lerp; nothing below reads it
       // `?ikdebug`: THE POINT THE BRANCH ASKED THE ARM FOR, and every weight that made it. The solver is exact
       // (see its own row), so a hand half a foot from where the last frame's hand was is a TARGET that moved —
       // and the only way to say which number moved it is to print the numbers beside it. This is how the frame at
@@ -2171,7 +2205,15 @@ function tick(now) {
         +grow.toFixed(3), +walkK.toFixed(3), +carryAmt.toFixed(3), +carrySwing.toFixed(3),
         wait.toArray().map(v => +v.toFixed(2))]));
       solveArm(rig, handTarget, lead);
-      if (sh.hand === "back") solveArm(rig, butt.lerp(wait, rest), "R");   // the butt hand
+      // ...AND THE LOWER HAND RELAXES TO THE SAME PLACE, which it did not (2026-12-02). This was `butt.lerp(wait,
+      // rest)`, and at `rest` 1 — a player with no ball left to strike — that is the plain ready point with the
+      // CARRY MISSING, while the leading hand two lines up relaxes to `carryHand` WITH it. So on a backhand the two
+      // hands ended 0.6 to 0.9ft apart for the whole of a recovery, and the frame — which is drawn from the lower
+      // hand — was carried in a different place from the forehand's. Measured at T=308.83 -> 308.84 (shot 65, a
+      // backhand, into shot 66, a forehand serve): the frame's own hand went `[2.44,5.02,13.56]` -> `[2.27,4.45,
+      // 12.76]`, 0.58ft down and 0.80 across, in one frame. `rest` 0 is unchanged to the last bit: at the strike
+      // both hands are still exactly where the shaft puts them, `onGrip` and `butt`.
+      if (sh.hand === "back") solveArm(rig, butt.lerp(carryHand, rest), "R");   // the butt hand — the LOWER one
       // The swing does not stop at the ball and drift home. It finishes: the racquet carries on up and across the
       // body to the shoulder on the hitting side and only then relaxes. Without that, a backhand — which starts on
       // the far side of the body and ends on the near one — passed straight through its own finish on the way back
@@ -2554,7 +2596,14 @@ function tick(now) {
         const r0 = _r0.length(), r1 = _r1.length();
         if (r0 > 0.10 && r1 > 0.10) {
           aimDir(_r0.normalize(), _r1.normalize(), walkK, _rDir);
-          solveArm(rig, shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK), "R");
+          const armTarget = shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK);
+          if (window.__ikdbg) console.log("debug ik4", JSON.stringify([+T.toFixed(3), pl.name,
+            +walkK.toFixed(3), +r0.toFixed(3), +r1.toFixed(3),
+            hb0.toArray().map(v => +v.toFixed(2)), armTarget.toArray().map(v => +v.toFixed(2)),
+            handRB.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))]));
+          solveArm(rig, armTarget, "R");
+          if (window.__ikdbg) console.log("debug ik5", JSON.stringify([+T.toFixed(3), pl.name,
+            handRB.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))]));
         }
       }
       // The butt now travels with the hand as the arm blend above actually left it, which is the hand in the

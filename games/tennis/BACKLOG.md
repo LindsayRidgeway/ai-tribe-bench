@@ -1838,6 +1838,52 @@ is that the side is a BOOLEAN on a pose that is already a WEIGHT. **Not cured** 
 change of shot, and `walkK` is not it (0.003 -> 0.000 across this boundary) any more than `grow` is (1 -> 1). The
 next instrument is `?ikdebug` on the other 40 frames over 1ft (25 + 16, less this one), the work of one sweep.
 
+#### the carry had a side, and a side is a place you reach (DONE 2026-12-02)
+
+`?ikdebug` on that frame said the solver was exact and the POINT it was handed moved, so the defect is upstream of
+the arm and it is two of them, and they were found in this order:
+
+1. **`carryHand`'s lateral side was the SHOT's own hand**: `CARRY_READY * grow * (back ? -0.55 : 0.85)`. A backhand
+   groundstroke followed by a forehand serve turns that from -0.55 to +0.85 in one frame — **0.77ft of lateral
+   hand**, 0.73 of it in a single frame. The flip is right (a forearm open on a forehand, crossing the body on a
+   backhand — the founder, 2026-11-11); what is wrong is that a side is a PLACE the hand is taken to. `carrySide`
+   now starts each segment on the side the player's **own last shot** left it on — `PREV`, a new map beside `NEXT`
+   and `AFTER` — and crosses over `CARRY_TURN` = **0.28s**, the same quarter second a take-back takes. On every
+   other boundary the two sides are the same number, because a receiver's side and the striker's side of the same
+   shot are one shot.
+2. **A two-handed backhand relaxed its two hands to two different places.** The leading hand relaxed to
+   `onGrip.lerp(carryHand, rest)` — with the carry. The butt hand relaxed to `butt.lerp(wait, rest)`, which at
+   `rest` 1 is the plain ready point — **without** it. So on every backhand the hands ended 0.6 to 0.9ft apart for
+   the whole of a recovery, and the frame hangs from the RIGHT hand, so a backhand's carried frame sat in a
+   different place from a forehand's. Measured at T=308.83 -> 308.84, the frame's own hand went
+   `[2.44,5.02,13.56]` -> `[2.27,4.45,12.76]`: **0.58ft down and 0.80ft across in one frame**. `carryHand` is the
+   LOWER hand's point now — the butt hand on a backhand, and the only hand on a forehand — and the UPPER hand
+   relaxes **0.36ft in front of it along the ready shaft**, which is the separation `onGrip` and `butt` already
+   have at the strike (`PALM + 1.38` against `PALM + 1.74`). Two hands on one grip, and both kinds of shot leave
+   the hand the frame hangs from in the same place.
+
+`debug ik4` and `debug ik5` sit in the walk block and print the hand it captured before the carry posed the arm, the point
+it solved to, and the hand it got; that is what caught the second defect, because `hb0` read `[2.44,5.02,13.56]` —
+the ready point — while the branch above had just asked for `[2.27,4.45,12.77]`.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | after the torso cure | now |
+|---|---|---|
+| **the film's biggest one-frame head move** | 1.65ft at T=308.84 | **1.59ft at T=139.81** |
+| frames over 1ft (Colette / Gwen) | 25 / 16 = **41** | **19 / 15 = 34** |
+| frames over 0.5ft (Colette / Gwen) | 330 / 295 = **625** | **322 / 288 = 610** |
+| T=308.84, the frame this item was opened on | 1.65ft | **0.10ft** |
+| T=511.71, the next worst of the same kind | 1.62ft | gone |
+| the 108 contacts, item 2b, the toe, item 12's crossings, item 4b, the toss, `debug square` | — | **byte identical** |
+
+**What is now the peak is not a step.** T=139.81 is a `noprep+walk` frame: `walkK` climbing 0.41 -> 0.61, the carry
+going down by the thigh across `WALK_IN` = 0.30s, the frame crossing 2ft and dropping 1.6ft over six frames. It is
+fast, and it is the walk's own fade doing what it was built to do; whether it reads as a hitch is a question for
+the founder's eyes, not for this instrument. **34 frames over 1ft are left, from 75 at the start of the session.**
+
+**And one thing to look at, not measure:** the two-handed backhand's recovery pose moved by up to 0.9ft on every
+backhand in the film (the hands are together on the grip now). Nothing else in the reader moved, but that is a
+change of POSE and it belongs on the twenty-point film.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the
