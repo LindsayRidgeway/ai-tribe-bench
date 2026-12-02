@@ -1764,6 +1764,15 @@ and 356 over 0.5ft — untouched by any of today's three cures, and the same sha
 and the drawn hand disagreeing on the frames where the arm cannot reach its target. That is item 5's spread and item
 16's remainder, and the head-to-ball median is already 0.07ft, so what is left there is fast rather than wrong.
 
+**And where the striker's frames begin to be honest about themselves:** all 10 of the `strike` frames over 1ft sit at
+`upK = 0, thruK = 0` — the prep pose, before the wind-up — and **every one of them is the frame the walk's fade
+reaches zero**, `strike+walk` at walkK 0.003 and then `strike`. At T=308.84 (Colette) the drawn racquet axis turns
+from `[0.47,0.16,-0.87]` to `[0.64,0.75,-0.13]` in one frame, and it is not the racquet: the **shoulder** moves
+**0.34ft** and the hand **0.6ft** on a body whose feet, root and gait clock are unchanged. So it is one more handoff —
+the carry leaving and the stroke's own prep arriving — and it is not today's: the frame reads identically in the log
+from before any of today's three cures. Not diagnosed yet; the torso is where the shoulder's motion comes from, so
+the next instrument is the yaw and the chest twist at that boundary, not the arm.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the

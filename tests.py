@@ -11427,6 +11427,10 @@ class TestTheWalkHandsTheFrameOverAsDirections(unittest.TestCase):
         self.assertIn("inside 0.25 of the dot (over 150deg) on **285** frames", self.backlog)
         self.assertIn("**the film's biggest one-frame head move**", self.backlog)
         self.assertIn("**1.67ft**", self.backlog)
+        # and what is left is named with the evidence that it is a torso handoff and not the arm
+        self.assertIn("the frame the walk's fade\nreaches zero", self.backlog)
+        self.assertIn("**shoulder** moves", self.backlog)
+        self.assertIn("0.34ft", self.backlog)
 
     def test_the_right_arm_is_solved_to_a_blended_hand_and_the_left_is_still_blended_bone_by_bone(self):
         # i < 2 returns before the per-bone blend: the right arm is not slerped any more, it is solved.
