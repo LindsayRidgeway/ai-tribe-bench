@@ -1935,7 +1935,7 @@ of its own: measured, it moved every shot in the game and ten checks with it, mo
 reshuffle. Neither trap is in the engine; both are in this paragraph so that the pass that builds the pull does not
 have to find them twice.
 
-**Green:** 62 selftest checks, 710 tests, 198 page checks, 47/47 template. Nothing in the engine moved: the ball, the
+**Green:** 64 selftest checks, 710 tests, 198 page checks, 47/47 template. Nothing in the engine moved: the ball, the
 choice, the beliefs and every render are pass 33's to the byte. This pass added an instrument, a check, and a
 refutation.
 

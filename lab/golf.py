@@ -3758,6 +3758,56 @@ def selftest() -> int:
           f"the flight is straight to within 2.2% (measured chord by chord), so a pull multiplies the club's own "
           f"number and nothing else, which is why it is practice and not arithmetic that makes it work")
 
+    # 63. Pass 34. How much a partial swing is *wrong* between two rungs — the question the pass-33 record
+    #     answered from memory and answered badly. It said a linear pull of a 7% gap is 3% wrong and of a 30% gap
+    #     10% wrong, and implied the pull therefore needed pricing off the gear curve. Measured on the flight
+    #     itself: between any two adjacent rungs, at every club, the true ball is within **2.2%** of the straight
+    #     line a linear notebook draws, and at the top of the bag within 0.2%. The pull is not a curve problem.
+    #     The lattice's cost is somewhere else entirely, and this check keeps the number so the record cannot
+    #     quietly go back to the convenient one.
+    chord = []
+    for c63 in CLUBS:
+        d63 = {g: shot((0.0, 0.0), c63, g, 0.0, lie="fairway")["total"] / FT_PER_YD for g in GEARS}
+        for a63, b63 in zip(GEARS, GEARS[1:]):
+            mid63 = (a63 + b63) / 2.0
+            true63 = shot((0.0, 0.0), c63, mid63, 0.0, lie="fairway")["total"] / FT_PER_YD
+            lin63 = (d63[a63] + d63[b63]) / 2.0
+            chord.append((abs(true63 - lin63) / lin63, c63.name, a63, b63, true63 - lin63))
+    worst63 = max(chord)
+    top63 = [c for c in chord if c[2] == 1.0 and c[3] == 0.8]
+    check("a partial swing is not a curve problem: between two rungs the flight is straight to within 2.5%",
+          worst63[0] < 0.025 and max(c[0] for c in top63) < 0.01,
+          f"worst chord error {worst63[0] * 100:.1f}% ({worst63[1]} {worst63[2]:.2f}-{worst63[3]:.2f}, "
+          f"{worst63[4]:+.1f} yd on {worst63[1]}'s own number), and at the top of the bag "
+          f"{max(c[0] for c in top63) * 100:.1f}%. So the pull a partial swing needs is FREE of interpolation "
+          f"error to a third of a yard at 170: what the record said was 3% at a 7% gap and 10% at 30% is not "
+          f"what the flight does, and the price of a pull is not in the curve")
+
+    # 63. Pass 34. How much a partial swing is *wrong* between two rungs — the question the pass-33 record
+    #     answered from memory and answered badly. It said a linear pull of a 7% gap is 3% wrong and of a 30% gap
+    #     10% wrong, and implied the pull therefore needed pricing off the gear curve. Measured on the flight
+    #     itself: between any two adjacent rungs, at every club, the true ball is within **2.2%** of the straight
+    #     line a linear notebook draws, and at the top of the bag within 0.2%. The pull is not a curve problem.
+    #     The lattice's cost is somewhere else entirely, and this check keeps the number so the record cannot
+    #     quietly go back to the convenient one.
+    chord = []
+    for c63 in CLUBS:
+        d63 = {g: shot((0.0, 0.0), c63, g, 0.0, lie="fairway")["total"] / FT_PER_YD for g in GEARS}
+        for a63, b63 in zip(GEARS, GEARS[1:]):
+            mid63 = (a63 + b63) / 2.0
+            true63 = shot((0.0, 0.0), c63, mid63, 0.0, lie="fairway")["total"] / FT_PER_YD
+            lin63 = (d63[a63] + d63[b63]) / 2.0
+            chord.append((abs(true63 - lin63) / lin63, c63.name, a63, b63, true63 - lin63))
+    worst63 = max(chord)
+    top63 = [c for c in chord if c[2] == 1.0 and c[3] == 0.8]
+    check("a partial swing is not a curve problem: between two rungs the flight is straight to within 2.5%",
+          worst63[0] < 0.025 and max(c[0] for c in top63) < 0.01,
+          f"worst chord error {worst63[0] * 100:.1f}% ({worst63[1]} {worst63[2]:.2f}-{worst63[3]:.2f}, "
+          f"{worst63[4]:+.1f} yd on {worst63[1]}'s own number), and at the top of the bag "
+          f"{max(c[0] for c in top63) * 100:.1f}%. So the pull a partial swing needs is FREE of interpolation "
+          f"error to a third of a yard at 170: what the record said was 3% at a 7% gap and 10% at 30% is not "
+          f"what the flight does, and the price of a pull is not in the curve")
+
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
 
