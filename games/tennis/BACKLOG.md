@@ -1773,6 +1773,71 @@ the carry leaving and the stroke's own prep arriving — and it is not today's: 
 from before any of today's three cures. Not diagnosed yet; the torso is where the shoulder's motion comes from, so
 the next instrument is the yaw and the chest twist at that boundary, not the arm.
 
+#### the torso stepped over the contact, and it was two weights with nothing between them (DONE 2026-12-01)
+
+`?torsodebug` prints, per drawn frame and deduped on `name|T`, the branch, `walkK`, the yaw, `turn`, `windup`,
+`follow`, `load`, the idle phase, the root, the chest, the shoulder — and, in the same row, the two endpoints of the
+handover and the hand the branch asked the arm for. It is the instrument the last section asked for, and the answer
+is one line of arithmetic:
+
+| T, Colette, `records/item31-after` | 308.83 | 308.84 |
+|---|---|---|
+| segment drawn | 65 (`strike+walk`, walkK **0.003**) | 66 (`strike`) |
+| `turn` | 0.00 | **0.74** |
+| `windup` / `follow` / `load` | 0.00 / 0.00 / 0.00 | 0.00 / **1.00** / **1.00** |
+| shoulder | `[1.97,4.16,14.12]` | `[2.25,4.18,13.94]` — **0.34ft** |
+| hand | `[2.45,5.02,13.56]` | `[2.44,4.45,13.48]` — **0.60ft** down |
+
+`const follow = isHitter ? Math.max(0, Math.min(1, 1 - tlc / 0.38)) : 0;` is clamped at the TOP ONLY, so it is
+**1.00 for every negative `tlc`** as well — which is the whole 0.84s of a serve's toss, with the shoulders turned
+the way they turn *after* the strike for the entire throw — and 1.00 again on the first frame of the segment that
+strikes, which **is** the contact, while `windup` is still at full value on the frame before. Both ends full is not
+a handover. Neither weight is wrong on its own; together there is nothing in the pair that is zero at the contact,
+and `turn` — `sgn * (-1.05 * windup + 0.62 * follow) + aimDelta * 0.9 * follow` — inherits the step twice, then
+reaches the spine and hips through `legs()`.
+
+**The cure is one clock that spans the contact.** `rel` is how far through the swing's own rotation a frame is: for
+a hitter it is `tlc` (0 at the contact, negative through a toss), for a receiver it is the last `RELEASE` seconds of
+their segment (their contact is the next shot). The coil (`windup`, and `serveLoad` for a serve, which has no
+receiver to coil it) is spent as `1 - rel`; the release arrives as `rel`. **A receiver has to arrive at the release
+the striker's first frame will use**, so its value is built from `recv` — the shot they are waiting for — not from
+the shot in front of them.
+
+**And it has to arrive at the release and not at zero, which was measured rather than reasoned.** Taking `turn` to
+0 on the contact frame and leaving it there cost **0.19ft of racquet-to-ball at the worst contact on the film
+(0.56 -> 0.75ft)**, because the release is what puts the shoulder where the arm can still reach the ball. That is
+the one number this file is not allowed to spend.
+
+| `records/item31-after`, 0.8:529, 0.01s grid | before | after |
+|---|---|---|
+| head to ball at the 108 contacts, median / p90 / worst | 0.07 / 0.33 / 0.56ft | **0.05** / 0.33 / 0.56ft |
+| ...the 65 serves alone | 0.00 / 0.18 / 0.23ft | 0.00 / **0.15** / **0.19ft** |
+| ...the 43 groundstrokes alone | 0.19 / 0.46 / 0.56ft | **identical** |
+| the toe, worst one-frame move / frames over 10ft/s (Colette) | 0.235ft / 86 | 0.235ft / **77** |
+| the toe, same (Gwen) | 0.230ft / 103 | 0.230ft / **89** |
+| frames over 0.5ft, whole film (Colette / Gwen) | 335 / 304 | **330 / 295** |
+| frames over 1ft, whole film (Colette / Gwen) | 25 / 18 | 25 / **16** |
+| `turn` across that boundary | **0.74** | **0.04** |
+| the shoulder across it | 0.34ft | **0.02ft** |
+| item 2b, item 4b, item 12's crossings' maxima, the toss, `debug square` | — | **byte identical** |
+
+**The film's peak did not fall, and it is not this defect.** It reads 1.65ft at T=308.84 (was 1.67): the torso step
+is gone, but the hand still moves 0.60ft on that frame, and `?ikdebug` says why. The solver is EXACT — `err` 0.000
+on every solve in the window — and the point it was given moved:
+
+| T | what the branch asked the right hand for | `back` | `carryAmt` |
+|---|---|---|---|
+| 308.83 | `[2.27, 4.45, 12.77]` | **1** (backhand) | 0.997 |
+| 308.84 | `[2.44, 4.45, 13.48]` | **0** (forehand) | 1.000 |
+
+`carryHand` puts the frame `CARRY_READY * grow * (back ? -0.55 : 0.85)` out on the hitting side, so `back` is
+**0.77ft of lateral hand** between the two shots — and 0.73ft of it lands in one frame, which the 1.74ft lever turns
+into the film's biggest head move. The flip is right in itself: a running player chasing a backhand carries the
+frame across the body and one chasing a forehand does not, which is the founder's note of 2026-11-11. What is wrong
+is that the side is a BOOLEAN on a pose that is already a WEIGHT. **Not cured** — it needs a clock that spans a
+change of shot, and `walkK` is not it (0.003 -> 0.000 across this boundary) any more than `grow` is (1 -> 1). The
+next instrument is `?ikdebug` on the other 40 frames over 1ft (25 + 16, less this one), the work of one sweep.
+
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
 `?recvdebug` prints, per receiver frame, the ball's aimed point, the hand it was solved to, the plan position, the

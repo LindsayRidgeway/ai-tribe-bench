@@ -11504,6 +11504,91 @@ class TestTheAimRotatesAboutTheHandThatIsDrawn(unittest.TestCase):
         self.assertIn("292 | **211**", self.backlog)
 
 
+class TestTheTorsoPassesThroughTheContact(unittest.TestCase):
+    """2026-12-01. The last item the walk's two handovers left: the striker's ten frames over 1ft, every one of them
+    on the frame the walk's fade reaches zero. `?torsodebug` named it in one row —
+
+      | T, Colette, records/item31-after | 308.83               | 308.84  |
+      | `turn`                           | 0.00                 | **0.74** |
+      | `windup` / `follow` / `load`     | 0.00 / 0.00 / 0.00   | 0.00 / **1.00** / **1.00** |
+      | shoulder                         | [1.97,4.16,14.12]    | [2.25,4.18,13.94] — 0.34ft |
+      | hand                             | [2.45,5.02,13.56]    | [2.44,4.45,13.48] — 0.60ft down |
+
+    — and the arithmetic is `1 - tlc/0.38`, clamped at the TOP ONLY: 1.00 for every negative `tlc`, i.e. the whole
+    0.84s of a serve's toss, and 1.00 again on the contact frame itself, while `windup` was still at full value on
+    the frame before. Both ends full is not a handover, and `turn` inherits the step twice.
+
+    CURED as one clock (`rel`) that spans the contact: the coil is spent as `1 - rel`, the release arrives as `rel`,
+    and a receiver arrives at the release the NEXT shot will use rather than at zero — because zero was measured and
+    it costs 0.19ft of racquet-to-ball at the worst contact on the film."""
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_follow_through_no_longer_stands_at_full_value_before_the_ball_is_struck(self):
+        self.assertNotIn("const follow = isHitter ? Math.max(0, Math.min(1, 1 - tlc / 0.38)) : 0;", self.page,
+                         "the follow-through is a function of tlc alone again, so it is 1.00 through a toss")
+        self.assertIn("const rel = isHitter", self.page)
+        self.assertIn("? Math.max(0, Math.min(1, 1 + tlc / RELEASE))", self.page)
+        self.assertIn("(isReceiver ? Math.max(0, Math.min(1, (tlc - (seg.dur - RELEASE)) / RELEASE)) : 0);",
+                      self.page)
+
+    def test_the_coil_is_spent_and_the_release_arrives_on_one_clock(self):
+        self.assertNotIn("sgn * (-1.05 * windup + 0.62 * follow) + aimDelta * 0.9 * follow", self.page,
+                         "the step is back: both ends of the contact are at full weight")
+        self.assertIn("const coil = Math.max(windup, serveLoad);", self.page)
+        self.assertIn("sgn * (-1.05 * coil) * (1 - rel) + relTurn * (isHitter ? follow : rel)", self.page)
+
+    def test_the_receiver_arrives_at_the_release_the_next_shot_will_use(self):
+        # A receiver's contact is the NEXT shot, so the value their segment has to end on is built from `recv` —
+        # its hand and its target — not from the shot in front of them.
+        self.assertIn("relTurn = (recv.hand === \"back\" ? -1 : 1) * 0.62 + nAim * 0.9;", self.page)
+        self.assertIn("const nYawTo = Math.atan2(recv.target[0] - recv.contact[0], "
+                      "recv.target[1] - recv.contact[1]);", self.page)
+        self.assertIn("} else if (isHitter) {\n      relTurn = sgn * 0.62 + aimDelta * 0.9;", self.page)
+
+    def test_the_release_is_at_full_value_on_the_contact_and_that_was_measured(self):
+        # The first cure ran the other way — `turn` to 0 at the contact — and the contacts paid for it.
+        self.assertIn("0.19ft of racquet-to-ball at the worst contact on", self.page)
+        self.assertIn("(0.56 -> 0.75ft)", self.page)
+        self.assertIn("at the worst contact on the film", self.backlog)
+
+    def test_the_legs_are_loaded_at_the_contact_and_a_serve_has_no_groundstrokes_load_to_hand_over_to(self):
+        self.assertIn("const loaded = (isHitter && tlc >= 0 && sh.kind !== \"serve\")", self.page)
+        self.assertIn("const load = Math.max(windup, loaded, serveLoad);", self.page)
+
+    def test_the_numbers_it_was_found_by_and_what_it_bought_are_both_in_the_prose(self):
+        for s in ("| `turn` | 0.00 | **0.74** |",
+                  "| shoulder | `[1.97,4.16,14.12]` | `[2.25,4.18,13.94]` — **0.34ft** |",
+                  "0.07 / 0.33 / 0.56ft", "**0.05** / 0.33 / 0.56ft",
+                  "0.00 / 0.18 / 0.23ft", "0.00 / **0.15** / **0.19ft**",
+                  "0.235ft / 86", "0.235ft / **77**", "0.230ft / 103", "0.230ft / **89**",
+                  "335 / 304", "**330 / 295**", "**0.02ft**"):
+            self.assertIn(s, self.backlog, f"{s!r} is missing from the item's own table")
+
+    def test_the_peak_that_is_left_is_the_carrys_side_and_not_the_torso(self):
+        # 1.67 -> 1.65ft at the same frame: the torso step is 0.02ft now and the hand still moves 0.60, because
+        # `carryHand`'s side is a boolean on the shot (`back`) and the shot changes under it.
+        self.assertIn("It reads 1.65ft at T=308.84 (was 1.67)", self.backlog)
+        self.assertIn("`[2.27, 4.45, 12.77]`", self.backlog)
+        self.assertIn("`[2.44, 4.45, 13.48]`", self.backlog)
+        self.assertIn("0.77ft of lateral hand", self.backlog)
+        self.assertIn("the side is a BOOLEAN on a pose that is already a WEIGHT", self.backlog)
+        self.assertIn("(back ? -0.55 : 0.85)", self.page)
+
+    def test_the_instruments_are_gated_and_the_solver_is_exact(self):
+        self.assertIn('window.__ikdbg = q.has("ikdebug");', self.page)
+        self.assertIn("let _ikT = 0;", self.page)
+        self.assertIn("  _ikT = T;", self.page)
+        self.assertIn('console.log("debug ik", JSON.stringify([+_ikT.toFixed(3), S,', self.page)
+        self.assertIn('console.log("debug ik3", JSON.stringify([+T.toFixed(3), pl.name,', self.page)
+        self.assertIn("const handTarget = onGrip.lerp(carryHand, rest);", self.page)
+        self.assertIn("if (q.has(\"torsodebug\")) {", self.page)
+        self.assertIn("let _TORSOKEY = new Set();", self.page)
+        self.assertIn("+coil.toFixed(3), +rel.toFixed(3), +relTurn.toFixed(3)",
+                      self.page, "the handover's own weights are not in the row")
+
+
 if __name__ == "__main__":
     leftovers = debris()
     if leftovers:

@@ -576,6 +576,17 @@ function solveArm(rig, target, side) {
   aimBone(up, elbow.clone().sub(sr));
   const e2 = fore.getWorldPosition(new THREE.Vector3());
   aimBone(fore, target.clone().sub(e2));
+  // WHAT THE SOLVER BELIEVED AND WHAT IT GOT. The law of cosines is exact, so a hand that does not land on the
+  // target is either a solve that was never run or a chain whose lengths are not what `a` and `b` say. `?ikdebug`
+  // prints both ends of that sentence on every solve, with the arm's own incoming hand.
+  if (window.__ikdbg) {
+    const w2 = hand.getWorldPosition(new THREE.Vector3());
+    console.log("debug ik", JSON.stringify([+_ikT.toFixed(3), S,
+      +a.toFixed(3), +b.toFixed(3), +d.toFixed(3), +reach.toFixed(3),
+      target.toArray().map(v => +v.toFixed(2)), wr.toArray().map(v => +v.toFixed(2)),
+      w2.toArray().map(v => +v.toFixed(2)), +w2.distanceTo(target).toFixed(3),
+      +e2.distanceTo(target).toFixed(3)]));
+  }
 }
 
 /* Point a bone at something, without knowing how Blender rolled it.
@@ -1351,8 +1362,12 @@ function beside(north, px) {
            at: new THREE.Vector3(p, 3, WID / 2), fov: 34 };
 }
 let T = 0, playing = true, T0 = performance.now(), firstFrame = true, lastCam = null, signAlways = false;
-let _POSEKEY = new Set();   // the `?noprep` rows already printed, so one instant prints once however often it is ticked
+let _POSEKEY = new Set();
+let _TORSOKEY = new Set();   // the `?noprep` rows already printed, so one instant prints once however often it is ticked
 const q = new URLSearchParams(location.search);
+// `solveArm` has no clock of its own; the frame it is called on does. `?ikdebug` hangs off both.
+let _ikT = 0;
+window.__ikdbg = q.has("ikdebug");
 
 /* A split step, as four numbers: how deep the body dips, when it bottoms out, and how long the whole thing lasts.
    The founder's done-test for it is "a downward root-velocity blip of 0.10–0.20ft within 0.2s of the opponent's
@@ -1540,6 +1555,7 @@ function tick(now) {
     for (const s2 of SEG) s2.announced = false;
   }
   seg = shotAt(T);
+  _ikT = T;
   // Two clocks. `tl` stops at the end of the shot, because the hold is a beat in the RECORD's timing, not an
   // instruction to keep drifting: the poses are all written against a time-to-contact that has already happened,
   // so past the end of the shot they were still evaluating — and reachTo's lean, which fades 0.5s either side of
@@ -1815,7 +1831,38 @@ function tick(now) {
     rig.plantBack = isHitter ? (back ? "L" : "R") : null;
     rig.plantHeel = isHitter ? Math.max(0, Math.min(1, (tlc - 0.05) / 0.28)) : 0;
     const sgn = back ? -1 : 1;
-    const follow = isHitter ? Math.max(0, Math.min(1, 1 - tlc / 0.38)) : 0;
+    // THE TORSO HANDS THE SWING OVER ACROSS THE CONTACT; IT DID NOT, IT STEPPED AT IT (2026-12-01). `follow` was
+    // `1 - tlc/0.38` clamped at the TOP only, so it was 1.00 for every NEGATIVE `tlc` as well — the whole 0.84s of
+    // a serve's toss, with the shoulders turned the way they turn AFTER the strike for the entire throw — and 1.00
+    // again on the first frame of the segment that strikes, which is the contact itself, while the coil it hands
+    // over from (`windup`) was still at full value on the frame before. Both ends full is not a handover: the
+    // shoulders turned 0.74 in the one frame between them. Measured at T=308.83 -> 308.84 on records/item31-after
+    // (the frame before shot 66, Colette's serve), `follow` 0.00 -> 1.00, `load` 0.00 -> 1.00, `turn` 0.00 -> 0.74,
+    // her shoulder 0.34ft and her hand 0.60ft, with her feet, root and gait clock unchanged.
+    //
+    // `rel` is how far through the swing's own rotation this frame is, on ONE clock that spans the contact: 0 while
+    // the player is still coiled, 1 at the release. A hitter's clock is `tlc`, which is 0 at the contact and
+    // negative through a serve's toss; a receiver's contact is the NEXT shot, and the record draws this segment to
+    // `seg.dur`, so their window is its last `RELEASE` seconds. The two sides meet at the release value rather than
+    // at zero, because the release is what puts the shoulder where the arm can still reach the ball: releasing
+    // `turn` to 0 on the contact frame and leaving it there cost 0.19ft of racquet-to-ball at the worst contact on
+    // the film (0.56 -> 0.75ft), which is the one number this file is not allowed to spend.
+    const RELEASE = 0.12;
+    const rel = isHitter
+      ? Math.max(0, Math.min(1, 1 + tlc / RELEASE))
+      : (isReceiver ? Math.max(0, Math.min(1, (tlc - (seg.dur - RELEASE)) / RELEASE)) : 0);
+    // So `follow` is the old weight with its top only ABOVE the contact: 1 on the contact frame, still 1 for the
+    // 0.38s it takes to unwind, and 0 for a toss.
+    const follow = isHitter
+      ? Math.max(0, Math.min(1, 1 - tlc / 0.38)) * rel : 0;
+    // ...and the LEGS are loaded AT the contact rather than through whatever came before it. `follow` fed `load`
+    // as well, so for a serve the knees were at full load from the first frame of the toss; `serveLoad` is the
+    // toss's own clock and already says what the knees do before the strike (0 on the throw, 1 by 0.45s out, and 0
+    // again at the contact, where the server is extending rather than loading). This is the old weight with its
+    // top only above zero, so every post-contact frame in the film is unchanged — except a serve's, which has no
+    // groundstroke's load to hand over to and must not acquire one at the instant of the strike.
+    const loaded = (isHitter && tlc >= 0 && sh.kind !== "serve")
+      ? Math.max(0, Math.min(1, 1 - tlc / 0.38)) : 0;
     // The racquet comes back on the way to the ball, not on arrival: a player who has the habit has it back for the
     // whole run, and one who does not starts it late and gets it back over a shorter and shorter window. The
     // founder's point of 2026-11-11, and the reason a beginner's mishits are mishits rather than bad aims.
@@ -1841,8 +1888,6 @@ function tick(now) {
       const yawTo = Math.atan2(sh.target[0] - sh.contact[0], sh.target[1] - sh.contact[1]);
       aimDelta = ((yawTo - netYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;   // signed: + is to their right
     }
-    const turn = Math.max(-1.25, Math.min(1.25,
-      sgn * (-1.05 * windup + 0.62 * follow) + aimDelta * 0.9 * follow));
     // A SERVE IS THROWN UP OFF A BENT KNEE (Item 19). The legs load while the ball is in the air and drive as the
     // racquet goes up. `load` is the groundstroke's wind-up; the toss is the serve's own version of the same thing,
     // and it is the only thing in this file that bends a knee — a root dip on its own would be a body sinking
@@ -1851,10 +1896,30 @@ function tick(now) {
     // serve's segment, because a serve's segment begins at its toss — 0.84s before the strike — so the crouch arrived
     // in one frame at every serve: measured on records/item31-after, Colette's toes fell 0.35ft between T=414.375 and
     // T=414.380, the first frame of shot 83 (her second serve). `tl / 0.25` grows it over the first quarter second of
-    // the toss, which is when a server actually starts to bend.
+    // the toss, which is when a server actually starts to bend. It is ALSO the serve's coil, below: a server's
+    // shoulders turn away from the net as the knees bend and come round through the ball with them.
     const serveLoad = (isHitter && sh.kind === "serve")
       ? Math.max(0, Math.min(1, Math.min(tl / 0.25, -tlc / 0.45))) : 0;
-    const load = Math.max(windup, follow, serveLoad);
+    // THE COIL IS SPENT AS THE RELEASE ARRIVES. `windup` itself cannot be cut down — it is the arm's take-back as
+    // much as the torso's coil, and the arm is drawn correctly by it — so the torso takes a copy weighted by
+    // `1 - rel`. A serve's coil has to come from the toss, because a serving hitter is never a receiver: `windup` is
+    // zero for them for the whole 0.84s the ball is in the air, and `serveLoad` is the clock that says how far into
+    // the throw they are (it is 0 on the throw and 0 again at the contact, so it needs no fade of its own).
+    const coil = Math.max(windup, serveLoad);
+    // ...and the receiver has to ARRIVE at the release the striker's first frame will use, or the handover is a step
+    // again — in the other direction. `recv` is the shot they are waiting for, so its hand and its target are the
+    // numbers the striker's own frame will be built from, one segment later.
+    let relTurn = 0;
+    if (isReceiver && recv && recv.target) {
+      const nYawTo = Math.atan2(recv.target[0] - recv.contact[0], recv.target[1] - recv.contact[1]);
+      const nAim = ((nYawTo - netYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      relTurn = (recv.hand === "back" ? -1 : 1) * 0.62 + nAim * 0.9;
+    } else if (isHitter) {
+      relTurn = sgn * 0.62 + aimDelta * 0.9;
+    }
+    const turn = Math.max(-1.25, Math.min(1.25,
+      sgn * (-1.05 * coil) * (1 - rel) + relTurn * (isHitter ? follow : rel)));
+    const load = Math.max(windup, loaded, serveLoad);
     // The clock the stance moves on. One weight shift a second, and the body it moves: a player waiting for a
     // ball is up on the balls of their feet, so the whole figure rocks sideways over the loaded leg and bobs a
     // little. Both are switched off while they run (the gait is the motion then) and eased out over the
@@ -2094,7 +2159,18 @@ function tick(now) {
       const carryHand = CARRY ? wait.clone()
         .addScaledVector(rightW, (CARRY_READY * grow * (back ? -0.55 : 0.85) + carrySwing) * carryAmt)
         .addScaledVector(_up, -1.05 * CARRY_READY * grow * carryAmt) : wait.clone();
-      solveArm(rig, onGrip.lerp(carryHand, rest), lead);
+      const handTarget = onGrip.lerp(carryHand, rest);   // `onGrip` is spent by this lerp; nothing below reads it
+      // `?ikdebug`: THE POINT THE BRANCH ASKED THE ARM FOR, and every weight that made it. The solver is exact
+      // (see its own row), so a hand half a foot from where the last frame's hand was is a TARGET that moved —
+      // and the only way to say which number moved it is to print the numbers beside it. This is how the frame at
+      // T=308.84 was found: the target went [2.27,4.45,12.77] -> [2.44,4.45,13.48] in one frame, and the only
+      // field that changed with it is `back` — the shot's own hand, which flips the carry's 0.85 to -0.55.
+      if (window.__ikdbg) console.log("debug ik3", JSON.stringify([+T.toFixed(3), pl.name,
+        handTarget.toArray().map(v => +v.toFixed(2)), +rest.toFixed(3),
+        carryHand.toArray().map(v => +v.toFixed(2)), back ? 1 : 0,
+        +grow.toFixed(3), +walkK.toFixed(3), +carryAmt.toFixed(3), +carrySwing.toFixed(3),
+        wait.toArray().map(v => +v.toFixed(2))]));
+      solveArm(rig, handTarget, lead);
       if (sh.hand === "back") solveArm(rig, butt.lerp(wait, rest), "R");   // the butt hand
       // The swing does not stop at the ball and drift home. It finishes: the racquet carries on up and across the
       // body to the shoulder on the hitting side and only then relaxes. Without that, a backhand — which starts on
@@ -2515,6 +2591,32 @@ function tick(now) {
       headPose(rig, 0, new THREE.Vector3(Math.sin(rig.yaw), 0, Math.cos(rig.yaw)));
     }
 
+    // THE TORSO, FRAME BY FRAME. `?torsodebug` — where the shoulder is and what put it there. The walk's cross-fade
+    // and the stroke's own prep meet on the frame the fade reaches zero, and the one screen that is not the arm is
+    // the torso: the spine's twist is `turn`, and `turn` is a sum of two weights that are functions of the swing's
+    // own clock. Printed last, so the row is the drawn frame and not a pose a later block overwrites.
+    if (q.has("torsodebug")) {
+      const _key = pl.name + "|" + T.toFixed(3);
+      if (!_TORSOKEY.has(_key)) {
+        if (_TORSOKEY.size > 4096) _TORSOKEY.clear();
+        _TORSOKEY.add(_key);
+        const _sh = rig.bones["upperarmR"] ? rig.bones["upperarmR"].getWorldPosition(new THREE.Vector3()) : null;
+        const _ch = rig.bones["chest"] ? rig.bones["chest"].getWorldPosition(new THREE.Vector3()) : null;
+        console.log("debug torso", JSON.stringify([pl.name, +T.toFixed(3), poseSrc, +walkK.toFixed(3),
+          walking ? 1 : 0, moving ? 1 : 0, +rig.yaw.toFixed(3), +turn.toFixed(3), +windup.toFixed(3),
+          +follow.toFixed(3), +load.toFixed(2), +idlePhase.toFixed(2),
+          [+rig.root.position.x.toFixed(2), +rig.root.position.y.toFixed(2), +rig.root.position.z.toFixed(2)],
+          _ch ? _ch.toArray().map(v => +v.toFixed(2)) : null,
+          _sh ? _sh.toArray().map(v => +v.toFixed(2)) : null,
+          // ...and the two weights the contact is handed over between, so that a step can be read as a step.
+          +coil.toFixed(3), +rel.toFixed(3), +relTurn.toFixed(3), +loaded.toFixed(3), +serveLoad.toFixed(3),
+          // THE HAND THE BRANCH WAS ASKING FOR, and how far the drawn one is from it. `solveArm` is exact when it
+          // is exact, so a hand half a foot off its own ready point is a hand some later block moved — this is
+          // the field that says which frame that happened on instead of which branch it must have been.
+          [ +wait.x.toFixed(2), +wait.y.toFixed(2), +wait.z.toFixed(2) ],
+          rig.bones["handR"] ? +wait.distanceTo(rig.bones["handR"].getWorldPosition(new THREE.Vector3())).toFixed(3) : null]));
+      }
+    }
     // ONE ROW PER DRAWN FRAME, AND IT IS THE FRAME. `?noprep` — the drawn racquet head in the body's own frame
     // (`[lateral, up, forward]`, the sweep's 9th field to the hundredth), then the branch that drew it and the
     // numbers that branch was working from. Deduped on the clock because `tick` is called many times for one
