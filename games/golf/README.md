@@ -1725,6 +1725,60 @@ linear in the thing that is not linear — and it is the next object on this axi
 **Green:** 59 selftest checks, 687 tests, 198 page checks, 47/47 template. Renders regenerated. No page change,
 nothing to deploy.
 
+### What the thirty-second pass found: the card was eighteen passes old, and the short game is where the game got easy
+
+This pass did not touch the ball. It went back and asked the oldest instrument in the game a question it had not
+been asked since pass 13: where do the strokes go?
+
+**The field card was eighteen passes stale.** `--field --rounds 8` is the six-athlete card from pass 6, and the
+last numbers in this file were pass 13's. Re-run on the same seeds it reads **+8 / +16 / +20 / +20 / +20 / +91**
+where it read **+39 / +46 / +66 / +71 / +77 / +111** — the learners are thirty to fifty-seven strokes better over
+eight rounds, and so is the format's frozen player (+111 → +91). The order has turned over a third time
+(`blind hands` leads now) and is still inside the noise. What has not moved is the distance between learning and
+not learning: 71 to 83 strokes, against 72 in pass 13. **So the game has got a lot easier and has not got any
+less about learning**, which is the honest way to read it, and it is worth saying plainly that a learner now
+shoots about **+1 to +2½ a nine** — a scratch player's card, from a program that has hit 156 golf shots in its
+life.
+
+**The instrument that answers "where".** `phase_profile()` splits a round's strokes by the position the shot was
+played from — off the tee (the first stroke of a par 4 or 5; a par 3's first is an approach, which is golf's own
+convention), approach (fifty yards and out), the short game, and putts, with penalties counted as the stroke
+nobody played. The buckets sum to the score by construction and check 60 holds that identity against the round's
+own total. What it is *not* is strokes gained: that needs the expected strokes from every position, and this game
+has that number for the green and for the rough and nowhere else.
+
+**What it says, per round of nine:**
+
+| | tee | approach | short game | putts |
+|---|---|---|---|---|
+| the five learners | 6.0 | 8.0 | **6.6–8.0** | 15.4–16.8 |
+| the athlete that never practises | 6.0 | 9.8 | **15.8** | **14.4** |
+
+Off the tee is a stroke a hole for everybody, by construction. The approach count does not separate the learners
+at all. **Putting separates none of them — and the frozen player putts *better* than all five**, because it leaves
+itself on the green in fewer strokes and takes fewer putts from further away. The whole separation is the short
+game: eight of the ten and a half strokes a round, 15.8 down to 6.6.
+
+**And that is where the game is wrong.** Every club in this game scatters **one angle**, so a shot's error is
+proportional to its length and the shortest shots are the most accurate thing in the bag: 240 shots from 30 yd
+finish **3.1 ft** from the flag, 240 from 150 yd finish **16.7**. A putter's scatter grows with the stroke (pass
+27) and a club's shrinks with it, which is backwards — a golfer's 30-yard pitch is not three times better than his
+9 iron, and the reason a short game is hard is *not* that the target is far. The choice follows the arithmetic:
+from 30 yd off the green the athlete takes the **driver at 25%**, because the only thing that tells the clubs
+apart in its notebook is the number, and a quarter of a driver's number is 29 yards.
+
+**The fix was built, measured, and not shipped.** A floor under how much of a swing each club may be taken to — no
+driver under 60%, no iron under 45% — is a rule of the athlete's, in the same family as `FULL_SWING_PREFERENCE`.
+It costs the learners **four strokes over four rounds** (151.2–157.0 against 147.2–153.5) and *helps* the frozen
+player by five (188.8 → 183.5). That is the model saying a quarter driver is as good as a soft wedge, and it is
+right to say it: nothing in this file knows that a 45-inch shaft at a quarter swing is a different tool from a
+short one. What would make the rule true is a law — face control against shaft length and swing speed — and this
+pass is not going to invent one to make a film look right. The defect is asserted instead (check 60), which is the
+arrangement check 53 has been in since pass 28.
+
+**Green:** 60 selftest checks, 687 tests, 198 page checks, 47/47 template. The physics, the choices and every
+render are pass 31's to the byte; this pass added an instrument, a check and a table.
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
@@ -1773,7 +1827,13 @@ nothing to deploy.
   putt that runs off its edge keeps rolling as if it were still on it. Pass 11 measured what the plane is worth:
   a straight 20 ft putt is carried 1.44 ft off the line, and the read that corrects it is 3.65° at bearing 0
   and 5.15° at bearing 180
-- a 25% wedge is modelled with the same 1.1° face error as a driver, which is generous to the short game
+- **one angle for every club, which is generous to the short game and is why the short game is the game's soft
+  spot.** A shot's lateral error is the athlete's scatter times its length, so a 30 yd shot misses by a sixth of
+  what a 180 yd shot does: 240 shots from 30 yd finish **3.1 ft** from the flag where 240 from 150 yd finish
+  **16.7**. Nothing in the model knows that a long shaft at a short swing is a different tool from a short one, so
+  the athlete plays a **25% driver from 30 yards** — the nearest number in its notebook — and a rule forbidding it
+  was measured in pass 32 and cost the learners four strokes over four rounds. The shape the fix needs is a
+  dispersion that stops falling with distance, the way the putter's (pass 27) stops falling with the *stroke*
 - **the air is one number, measured against one ball speed.** `wind_c` is a single coefficient on the head
   fraction, normalized by `WIND_REF_SPEED` — a full swing's ball speed, 150 ft/s. It is good to about 2% at a full
   swing over the ±0.18 of a ball speed a drawn course blows, and it is the wrong denominator for a knocked-down
@@ -1833,6 +1893,33 @@ at all, and the first two of them are now built:
    and which pass 13 leaves exactly where it was (+66, both passes), because a middle aim was never the thing
    the curve was going to change. What the card shows is the distance between learning and not learning, which
    is the whole claim, and it shows it as a curve rather than a table.
+
+   **Re-measured in pass 32, eighteen passes later.** Same command, same seeds, and the last two columns are new:
+   the strokes split by the part of the game that spent them, averaged over the eight rounds.
+
+   | wind drawn, ±14 ft, 8 rounds (par 280) | R1 | R4 | R8 | total | best | change | tee | approach | short | putt |
+   |---|---|---|---|---|---|---|---|---|---|---|
+   | blind hands | +4 | +1 | −1 | **+8** | −2 | −5 | 6.0 | 8.0 | 6.6 | 15.4 |
+   | cautious | +7 | +2 | +0 | +16 | −2 | −7 | 6.0 | 8.0 | 7.4 | 15.6 |
+   | practiser | +4 | +3 | +0 | +20 | −1 | −4 | 6.0 | 8.0 | 8.0 | 15.5 |
+   | flag-hunter | +10 | +2 | −4 | +20 | −4 | −14 | 6.0 | 8.0 | 7.0 | 16.5 |
+   | bad start | +10 | +2 | −2 | +20 | −2 | −12 | 6.0 | 8.1 | 6.6 | 16.8 |
+   | no practice | +16 | +12 | +8 | **+91** | +8 | −8 | 6.0 | 9.8 | 15.8 | 14.4 |
+
+   The learners are **thirty to fifty-seven strokes better than they were in pass 13** (+8 to +20 where the same
+   five read +39 to +77 over the same eight rounds), the frozen player is twenty better (+111 to +91), and the
+   gap between learning and not learning is 71 to 83 strokes depending on which learner — 72 in pass 13, so the
+   distance is the same and both ends of it have come down. **The order
+   has turned over a third time** — `blind hands`, the athlete told a scatter it does not have, now leads — and
+   it is still inside the noise: eight rounds of a nine-hole course cannot separate five learners who differ by
+   12 strokes over 72 holes and agree about the wind, the depth and the gear ladder.
+
+   What is *not* inside the noise is the split. Off the tee is one stroke a hole for everybody by construction
+   (six par 4s and 5s), the approach count is the same for all five learners, putts are **15.4–16.8 for every
+   learner and 14.4 for the frozen player** — putting separates nobody — and the short game is **6.6–8.0 for
+   the learners against 15.8** for the athlete that never practises — eight of the ten and a half strokes a round
+   that separate them. That is where the practice went, and it is the number pass 32 was written to find. It is
+   also the number that says the short game is wrong: see the thirty-second pass below.
 
 2. **The question the field found — answered in pass 8, and the answer had the sign the wrong way round.** The
    field saw every learner's scatter estimate double in wind (1.5° calm, 2.0–3.5° windy) and asked whether

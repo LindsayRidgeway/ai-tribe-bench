@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-01, at the end of the
-thirty-first. The game is `lab/golf.py`; the pages it writes are in
+thirty-second. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -104,6 +104,22 @@ a calm 154.3; the belief at 170 yards is 18% against 0–12% held; the depth cen
 played balls. On the card the learners move inside their own noise (147.2–153.5 from 146.8–154.2) and the athlete
 that never practises gains **7.4 strokes** (196.2 → 188.8), which is where this pass's value is and exactly the
 shape the game exists to show: the player who cannot learn from experience gains most from being told a number.
+
+**Pass 32 went back to the oldest card in the game and found the short game.** `--field` is the six-athlete
+table from pass 6; its numbers in this file were pass 13's, eighteen passes stale. Re-run on the same seeds, the
+learners are **thirty to fifty-seven strokes better** over eight rounds (+8 to +20 where they read +39 to +77) and
+the gap to the athlete that never practises is the same size it always was (71 to 83 strokes against 72, with both
+ends lower). A learner now shoots about **+1 to +2½ a nine**, which is a scratch player's card from a program that
+has hit 156 shots. The pass added the split that says where those strokes went — off the tee, approach, short game,
+putts — and it says the short game is the whole of it: **6.6–8.0 shots a round for the learners against 15.8** for
+the frozen one, while putting separates none of them (and the frozen player putts *better*, 14.4 against 15.4–16.8).
+That is also where the game is wrong: every club scatters **one angle**, so the shortest shots are the most accurate
+thing in the bag — 240 shots from 30 yards finish 3.1 ft from the flag, 240 from 150 finish 16.7 — and the athlete
+therefore takes a **25% driver from 30 yards**, because the nearest number in its notebook is the driver's quarter.
+A rule forbidding it was built and measured: it costs the learners four strokes over four rounds and helps the
+frozen player by five, which is the model saying a quarter driver is as good as a soft wedge. It has no term that
+knows the difference, so the defect is asserted in a check rather than papered over with a rule. Nothing about the
+ball, the choice or any replay changed in this pass.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×

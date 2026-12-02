@@ -1875,6 +1875,43 @@ def play_round(holes, ath: Athlete, putter: PuttAthlete, green: Green,
                 angle=angle, miss=miss)
 
 
+PHASES = ("tee", "approach", "short", "putt", "penalty")
+
+
+def phase_profile(rounds: list[dict]) -> dict[str, int]:
+    """Where a round's strokes went, by the part of the game that spent them.
+
+    Pass 32. The card has shown `to_par` per round since pass 6 and has never said which part of the game it came
+    from, so "the learners improve" was a statement about a total. This splits the same strokes by the position
+    the shot was played from: the first stroke of a par 4 or 5 is **off the tee** (a par 3's first stroke is an
+    approach, which is golf's own convention and not a convenience), a stroke from more than 50 yards is an
+    **approach**, anything closer is the **short game**, a putt is a putt, and a penalty is a stroke nobody
+    played. The buckets sum to the score by construction, and a check holds that identity against the round's
+    own total — an accounting that does not balance is worse than no accounting.
+
+    What it is not: strokes gained. That needs the expected strokes from every position, which this game has for
+    the green (`green_cost`) and for the rough (a constant) and nowhere else, and inventing the rest would be a
+    law. A count is a smaller claim and it is the one the data supports.
+    """
+    out = {p: 0 for p in PHASES}
+    for r in rounds:
+        for row in r["rows"]:
+            par = row["hole"].par
+            for e in row["log"]:
+                if e["kind"] == "putt":
+                    out["putt"] += 1
+                elif e["kind"] == "shot":
+                    if e.get("strokes_at") == 1:
+                        out["approach" if par == 3 else "tee"] += 1
+                    elif e["gap_ft"] > 50.0 * FT_PER_YD:
+                        out["approach"] += 1
+                    else:
+                        out["short"] += 1
+                else:
+                    out["penalty"] += 1
+    return out
+
+
 # ---- the checks the numbers rest on ----------------------------------------------------------------
 def selftest() -> int:
     fails, n = [], 0
@@ -3463,6 +3500,48 @@ def selftest() -> int:
           f"(`ROUGH_LOSS`) and the green's curve (`COST_OFF_GREEN`): told where a player would be told, learned "
           f"where a player would learn")
 
+    # 60. Pass 32. The card has never said which part of the game its strokes came from, so "the learners improve"
+    #     was a statement about a total. The phase profile is the instrument, and its first job is to balance: the
+    #     buckets are the round's strokes, and a split that does not add up is worse than no split.
+    #
+    #     Its second job was to ask where a golfer's accuracy should be, and the answer is that this game puts it
+    #     in the wrong place. Every club's scatter is one angle, so a shot's error is proportional to its length
+    #     and the shortest shots are the most accurate thing in the bag — 3.1 ft from the flag at 30 yd against
+    #     16.3 at 150. A putter's scatter grows with the stroke (pass 27) and a club's shrinks with it, which is
+    #     backwards, and the choice follows the arithmetic: from 30 yd the athlete takes the **driver at 25%**,
+    #     because the only thing that tells the clubs apart in its notebook is the number. A floor under the
+    #     effort each club may be taken to was built and measured — no driver under 60%, no iron under 45% — and
+    #     it costs the learners four strokes over four rounds (151.2–157.0 against 147.2–153.5) while *helping*
+    #     the frozen player (188.8 → 183.5). The model has no term that says a quarter driver is worse than a
+    #     soft wedge; a rule that says so is taste, and this pass measured its price and did not ship it.
+    prof60_green = Green(stimp=10.0, grade=1.2, downhill=135.0)
+    p60 = Athlete()
+    p60_course = drawn_course(random.Random(3100), 14.0, True)
+    p60_played = play_round(p60_course, p60, GolfPutter(), prof60_green, learn=True, verbose=False,
+                            rng=random.Random(DEFAULT_SEED))
+    ph60 = phase_profile([p60_played])
+    short60 = approach_sample(p60, 30.0, n=240)
+    long60 = approach_sample(p60, 150.0, n=240)
+    near60 = sum(math.hypot(r["lateral"], r["along"]) for r in short60) / len(short60)
+    far60 = sum(math.hypot(r["lateral"], r["along"]) for r in long60) / len(long60)
+    c60, g60 = p60.choose(30.0)
+    check("the strokes are accounted for by the part of the game that spent them, and the short game is the most "
+          "accurate thing in the bag",
+          sum(ph60.values()) == p60_played["strokes"] and all(ph60[k] > 0 for k in ("tee", "approach", "putt"))
+          and near60 < 0.35 * far60 and g60 <= 0.35,
+          f"a round of nine on a drawn course, split by the position the shot was played from: off the tee "
+          f"{ph60['tee']}, approach {ph60['approach']}, short game {ph60['short']}, putts {ph60['putt']} — "
+          f"{sum(ph60.values())} strokes against a card of {p60_played['strokes']}. The identity is the first "
+          f"half. The second is what the split showed: 240 shots from 30 yd finish {near60:.1f} ft from the "
+          f"flag and 240 from 150 yd finish {far60:.1f}, so the game's accuracy is greatest where a golfer's is "
+          f"least, because every club scatters one angle — a 30 yd shot is one sixth of a 180 yd shot and misses "
+          f"by one sixth as much. The choice follows: at 30 yd the notebook's nearest number is the "
+          f"{c60.name} at {g60:.0%}. Taking that option away was built and measured this pass — a floor under "
+          f"each club's effort — and it costs the learners four strokes over four rounds while helping the "
+          f"frozen player by five, which is the model saying a quarter driver is as good as a soft wedge. What "
+          f"would make it true is a law this game does not have: a long shaft at a short swing is not the same "
+          f"tool as a short one, and no term here knows it")
+
     print(f"\n  {len(fails)} of {n} checks failed" if fails else f"\n  all {n} checks pass")
     return 1 if fails else 0
 
@@ -3676,19 +3755,25 @@ def field(args) -> int:
     for name, policy, learns, prior, sigma in FIELD:
         ath = Athlete(prior=prior, sigma_taught=sigma)
         ath.policy = policy
-        tots = [play_round(course, ath, GolfPutter(), green, learn=learns, verbose=False,
-                           rng=random.Random(DEFAULT_SEED + r))["to_par"] for r, course in enumerate(courses)]
-        cards.append((name, policy, learns, tots, ath))
+        played = [play_round(course, ath, GolfPutter(), green, learn=learns, verbose=False,
+                             rng=random.Random(DEFAULT_SEED + r)) for r, course in enumerate(courses)]
+        tots = [p["to_par"] for p in played]
+        cards.append((name, policy, learns, tots, ath, phase_profile(played)))
     par = sum(h.par for h in courses[0]) * rounds
     head = "  " + f"{'':14s}{'':9s}" + "".join(f"{'R' + str(i + 1):>6s}" for i in range(rounds))
     print(head + f"{'total':>8s}{'best':>7s}{'change':>9s}")
-    for name, policy, learns, tots, ath in sorted(cards, key=lambda c: sum(c[3])):
+    for name, policy, learns, tots, ath, ph in sorted(cards, key=lambda c: sum(c[3])):
         change = tots[-1] - tots[0]
         print(f"  {name:14s}{policy:9s}" + "".join(f"{t:+6d}" for t in tots)
               + f"{sum(tots):+8d}{min(tots):+7d}{change:+9d}")
     print(f"\n  par {par} over {rounds} rounds. change is last round minus first: negative is improvement.")
+    print("  where the strokes went, one round of it (tee / approach / short game / putt):")
+    for name, policy, learns, tots, ath, ph in sorted(cards, key=lambda c: sum(c[3])):
+        pen = f"  penalties {ph['penalty'] / rounds:4.1f}" if ph["penalty"] else ""
+        print(f"    {name:14s} {ph['tee'] / rounds:5.1f} {ph['approach'] / rounds:9.1f}"
+              f" {ph['short'] / rounds:11.1f} {ph['putt'] / rounds:7.1f}{pen}")
     print("  and what each of them ended up believing:")
-    for name, policy, learns, tots, ath in sorted(cards, key=lambda c: sum(c[3])):
+    for name, policy, learns, tots, ath, ph in sorted(cards, key=lambda c: sum(c[3])):
         print(f"    {name:14s} aim bias {ath.aim_bias:+5.2f}°  sigma {ath.sigma:4.2f}°  "
               f"wind {ath.wind_c:4.2f}  depth {ath.bias_dist * 100:+4.1f}% ± {ath.sig_dist * 100:.1f}%  "
               f"shots observed {ath.shots:4d}")
