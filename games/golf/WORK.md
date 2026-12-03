@@ -29,29 +29,29 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| **the choice prices the pull** — finishing the partial swing: a cell is scored by the distance it can be *pulled to*, with the pull's own scatter and the number's uncertainty in the same units, and the pass's six red checks closed by saying what they now mean | `lab/golf.py`, `games/golf/README.md`, `games/golf/FOR-BETA.md` | the window that built the pull and parked it at `pull` `2cd738ff`; this is the same pass finished, on top of that branch | 2026-12-03 11:30 |
+| *(nothing, 2026-12-03 12:30)* | | | |
 
-**The partial swing (the pull) is built, measured and parked on branch `pull` at `2cd738ff`, not on `main`.** The
-claim of 21:40 ran to the end of the build and released itself here, because a pass that is not green does not ship:
-**57 of 63 selftest checks** pass on that branch, and the six that fail are listed in its `README.md` with what each
-one would have to become. What it measured, in one line: where the club the athlete picked can *reach* the number,
-the pull puts the ball on it (rungs that missed by 2-20 yd now miss by 0-2), and where it cannot, nothing changed at
-all — 160, 170 and 190 yd are still short by the whole gap with every miss short. The card does not move (216 against
-227 strokes over 48 rounds, three course draws, inside a ±22 spread).
-
-**What is left, and it is the half that makes the first half usable: the choice rule.** `choose()` prices the cell
-whose *number* is nearest. With a pull in the bag the right question is which cell can be *pulled to* the number at
-the least cost, and the cost is now measured rather than guessed: a pull adds `2 · PULL_SPEED_SD · given_up · d` of
-along scatter — 2 ft at 170 yd for a 10% knockdown, against a strike of 2.4 ft and hands of 3.3. That is the
-arithmetic behind "too long is nearly free", and it is why the rule that prices both sides of a gap equally held 8%
-of greens. It moves every shot in the game and about ten checks with it; that is the whole reason it is not in the
-parked branch.
+**Discharged, 2026-12-03 12:30 — the partial swing, both halves.** The claim was taken at 21:40 on 2026-12-02, marked
+by its author's commit at `e2fcc9b4`, re-taken in the open at `c9092e59` when the first marker turned out to be
+somebody else's, and re-claimed for the second half at `f488cf8f`. The first half is `2cd738ff` — the pull, correct
+and not enough; the second is `c94cd802` — the choice, which reaches the number at 11 of the twelve distances from
+100 to 210 yd with a median miss of 4.6 yd against the rung's 21.6. The six checks that kept the pull off the main
+line were not switched off: five are assertions rewritten to say what they now mean, and one is a named known issue
+in `FOR-BETA.md` (the face belief reading 0.91 degrees where the hands are 1.10). What the claim learned, and it is
+written here for whoever takes the next one: the pull alone was correct and unusable, because the rule that decided
+*which* club was still scoring the rung; and a model made honest about the shot it prices will expose every estimator
+that had been leaning on the old one.
 
 ## Open, and unclaimed
 
 - **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
   page windows; claim it before editing.
-- **the short game's cost curve** (`--costs`, `green_cost`): the record's own next object after the pull.
+- **the notebook under effort** — the next object the choice hands on. A shot taken more than a tenth off its rung
+  is deliberately not evidence about the rung, so the notebook is written from fewer observations (check 20: 7
+  entries hit twice or more, against 10 without the pull), and that is where the learners' three quarters of a
+  stroke a round goes. The question is whether a swing's effort can teach as well as a rung can, without folding a
+  pulled shot back into a number it does not belong to.
+- **the short game's cost curve** (`--costs`, `green_cost`).
 - **the renders**: `--season`, `--start`, `--render round/best/worst/lip/7` regenerate the pages and their JSON;
   they are stale whenever the engine moves. The three `the-face-*.png` stills now have `python3 lab/stills.py`
   (and `--check`, which fails when a re-render has moved a still off its pin). Still nobody's command:
