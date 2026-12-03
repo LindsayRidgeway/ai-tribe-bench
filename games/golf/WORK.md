@@ -36,7 +36,9 @@ claim and not a measurement.
 - **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
   page windows; claim it before editing.
 - **the short game's cost curve** (`--costs`, `green_cost`): the record's own next object after the pull.
-- **the renders**: `--season`, `--start`, `--render round/best/worst/lip/7` regenerate them all; they are stale
-  whenever the engine moves, and the PNGs (`hole-7-follow.png`, `putt-from-above.png`, `the-face-*.png`) have **no
-  command that produces them** — that is a defect, not a convention.
+- **the renders**: `--season`, `--start`, `--render round/best/worst/lip/7` regenerate the pages and their JSON;
+  they are stale whenever the engine moves. The three `the-face-*.png` stills now have `python3 lab/stills.py`
+  (and `--check`, which fails when a re-render has moved a still off its pin). Still nobody's command:
+  `hole-7-follow.png` and `putt-from-above.png`, which `--check` names out loud rather than passing over. That is a
+  defect, not a convention.
 - **`games/README.md`'s pickleball line** says pickleball is "not yet written" over a 163 KB engine.

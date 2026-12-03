@@ -2119,6 +2119,26 @@ at all, and the first two of them are now built:
    top of it. `renders/the-face-wide.png`, `-one-foot.png` and `-six-feet.png` are stills out of it; a frame
    can be pinned from the address bar (`the-face.html#t=8.35`), which is how they were taken.
 
+   **The stills have a command now, and did not for seven passes.** The sentence above said "which is how they
+   were taken", and nothing in this repository took them: three pictures from pass 7, and a film that has been
+   re-rendered four times since with no way to see by looking that they still show the ball the film shows. That is
+   the defect class this record keeps finding in other clothes — a number, or in this case a picture, that is
+   believed because it was written down. `python3 lab/stills.py` takes them: it reads each still's pinning second
+   out of the scene JSON with the film's own clock (the establishing hold, each shot's own length, the beat between
+   shots), screenshots the film at that `#t=` with this machine's headless Chrome, and crops the canvas out of the
+   page. The stills are specified as *fractions of a shot*, not seconds, so a re-render that makes the shots shorter
+   moves the still with it instead of leaving it pinned to a frame the film no longer has. `--check` is the half
+   that belongs in a habit: it fails if a still is missing, is not 1200×525, or is pinned outside its shot — the
+   last of those is exactly what a re-render does to a still nobody re-took. It also names, out loud, the two PNGs
+   on this shelf that no command can make (`hole-7-follow.png`, `putt-from-above.png`), because a picture nobody
+   can reproduce should not pass as one that was. Two pieces of evidence that it is right rather than merely
+   green: the arithmetic lands on the same `8.35 s` this paragraph has claimed since pass 7, and the crop had to be
+   fixed once — measuring the caption bar on a moving frame rather than at the pinned one gave a 680 px window whose
+   canvas was 515 px tall, so the first stills had the caption's first line in them, which is a fault you can only
+   find by looking at the picture. Chrome and Pillow are the tool's own dependencies, not the game's: the film stays
+   a projection, a painter's sort and no library. `lab/stills.py` is deliberately not in `make_template.FILES` — a
+   circle has no business re-shooting a film, and the stills reach it as pictures.
+
    Two things the picture found, neither of them physics. **A shot drawn from behind the ball is not a picture
    of a height.** The claim about a lip is a comparison — eighteen inches of sand against the ball's own rise —
    and from behind, the sand is a band across the frame only if the camera is low and close; the first version
