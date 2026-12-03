@@ -1302,38 +1302,61 @@ class Athlete:
         if self.n[name][gear] > 0:
             return self.table[name][gear]
         prior = bag()[name] * INHERITED[name] * gear
-        return prior * (1.0 + self.gear_corr(gear))
+        return prior * (1.0 + self.gear_lesson_at(gear))
 
     def gear_lesson_at(self, gear: float) -> float:
-        """What a swing at this effort delivers against the notebook's linear number, at any effort and not just
-        at a rung.
+        """What a swing at this effort delivers against the notebook's linear number, at any effort.
 
-        Pass 36. At a rung this is the learned `gear_corr` and nothing moves. Between two rungs it is the straight
-        line in *log effort*, which is not a fit but a measurement: check 63 walks the true flight at the midpoint
-        of every adjacent pair for every club and finds it within 2.2% of the linear interpolation — a third of a
-        yard, at the worst gap in the bag. So the pull needs no curve of its own; it multiplies the club's own
-        number, which is why this is practice and not arithmetic.
+        Pass 38. The lesson is a curve in effort and not six independent points: at a gear the athlete has struck
+        it is that gear's learned correction, and at a gear nobody has struck it is the straight line in *log
+        effort* between the nearest gears that do have one — above and below, not merely adjacent, because with six
+        rungs and four rounds most gears have no first swing and the neighbour on one side usually has none either.
+        Beyond the outermost learned gear it holds that gear's value, which is the only honest thing to do with a
+        curve that runs out of evidence; it does not extrapolate a trend it has never seen.
+
+        Pass 36 read the prior off the raw linear number at an unlearned gear (`gear_corr` returns zero there),
+        so the gears nobody had struck kept an error of 25 to 90 per cent: at 0.45 the five iron was believed
+        88.1 yd for a swing that carries 63.9. The choice now reaches for exactly those gears — a full swing
+        pulled to 0.60 — so the error sat where the decisions were.
         """
         g = max(GEARS[-1], min(1.0, gear))
-        if g in self.gear_n:
+        if self.gear_n.get(g, 0) > 0:
             return self.gear_corr(g)
-        lo = max(x for x in GEARS if x < g)
-        hi = min(x for x in GEARS if x > g)
-        span = math.log(hi) - math.log(lo)
-        w = (math.log(g) - math.log(lo)) / span if span > 1e-9 else 0.0
-        return self.gear_corr(lo) + (self.gear_corr(hi) - self.gear_corr(lo)) * w
+        learned = [x for x in GEARS if self.gear_n.get(x, 0) > 0]
+        if not learned:
+            return 0.0
+        below = [x for x in learned if x < g]
+        above = [x for x in learned if x > g]
+        if not below:
+            return self.gear_corr(min(above))
+        if not above:
+            return self.gear_corr(max(below))
+        a, b = max(below), min(above)
+        span = math.log(b) - math.log(a)
+        w = (math.log(g) - math.log(a)) / span if span > 1e-9 else 0.0
+        return self.gear_corr(a) + (self.gear_corr(b) - self.gear_corr(a)) * w
 
-    def shape(self, gear: float) -> float:
-        """The club's own number as a function of effort, in units of the full swing's.
+    def chord(self, name: str, gear: float, pull: float) -> float:
+        """The distance the athlete believes a swing at `pull` flies, in yards: a straight line in effort between
+        the two rungs the swing sits between.
 
-        `gear × (1 + gear_lesson)`: at a rung, the athlete's belief about that rung; between rungs, the belief
-        about the two rungs it sits between. Clamped at `GEARS[-1]` and **not** at `PULL_FLOOR` — pass 35 measured
-        what the other clamp does: a 25% chip priced as 30% comes out a fifth long and is swung with more effort
-        than a full quarter, and the mispricing walks into every distance in the game (11 checks, a sand wedge
-        that cannot be hit short of its smallest named shot).
+        Pass 38, and it is check 63's measurement turned into arithmetic. The model used to interpolate the
+        *correction* in log effort and multiply by effort; the flight is not a product of those two, it is a
+        chord — check 63 walks every club at the midpoint of every adjacent pair and finds the true flight within
+        1.7 yd of the straight line between the two rungs' own flights. The difference matters most just under a
+        rung, where the correction's slope and the effort's slope compound: at 0.99 of a full swing the old model
+        read 0.921 of the club's number where the ball flies 0.990 of it.
+
+        The chord is drawn between the athlete's *believed* numbers, not the game's, for the same reason every
+        other decision is: a player whose notebook is wrong pulls to the wrong number and pays for it.
         """
-        g = max(GEARS[-1], min(1.0, gear))
-        return g * (1.0 + self.gear_lesson_at(g))
+        p = max(GEARS[-1], min(gear, pull))
+        lo = max(x for x in GEARS if x <= p)
+        hi = min(x for x in GEARS if x >= p)
+        if hi - lo <= 1e-9:
+            return self.believed(name, lo)
+        d_lo, d_hi = self.believed(name, lo), self.believed(name, hi)
+        return d_lo + (d_hi - d_lo) * (p - lo) / (hi - lo)
 
     def pull(self, name: str, gear: float, want_yd: float) -> float:
         """The effort to swing this club at to fly `want_yd`: a rung, or a number between them.
@@ -1354,15 +1377,14 @@ class Athlete:
         num = self.believed(name, gear)
         if num <= 0.0 or want_yd >= num - 0.5:
             return gear
-        base = self.shape(gear)
         lo, hi = min(PULL_FLOOR, gear), gear
         if hi - lo <= 1e-9:
             return gear
-        if num * self.shape(lo) / base > want_yd:
+        if self.chord(name, gear, lo) > want_yd:
             return lo
         for _ in range(40):
             mid = 0.5 * (lo + hi)
-            if num * self.shape(mid) / base > want_yd:
+            if self.chord(name, gear, mid) > want_yd:
                 hi = mid
             else:
                 lo = mid
@@ -1372,10 +1394,10 @@ class Athlete:
         """What the athlete believes the pulled swing will fly, in the same yards as the notebook's number."""
         if pull >= gear:
             return self.believed(name, gear)
-        return self.believed(name, gear) * self.shape(pull) / self.shape(gear)
+        return self.chord(name, gear, pull)
 
-    def number_error(self, name: str, gear: float) -> float:
-        """How wrong the cell's *number* may still be, in yards: what is left of the prior's width at this cell.
+    def cell_error(self, name: str, gear: float) -> float:
+        """How wrong a *rung's* number may still be, in yards: what is left of the prior's width there.
 
         A cell at n observations holds `(prior + Σobs)/(n + 1)`, so `1/(n + 1)` of the prior's width is still in
         it, and the gear's own scatter adds the part that six clubs teach but one cannot. Same term as
@@ -1385,6 +1407,26 @@ class Athlete:
         n = self.n[name][gear]
         prior_yd = bag()[name] * INHERITED[name] * gear
         return self.gear_sd(gear) * prior_yd / (n + 1)
+
+    def number_error(self, name: str, gear: float, pull: float | None = None) -> float:
+        """How wrong the *number the swing will fly* may still be, in yards.
+
+        Pass 38. It used to be the cell's own: a 3 wood hit 28 times at full swing looked like a number known to
+        half a yard, and the choice trusted it to be pulled to 170 — but a pull is read off the *rungs it passes
+        through*, and those may have no observations at all. The measured consequence: at 170 yd the athlete chose
+        3 wood at 65% and the ball flew 144, because the chord it read ran through a 0.60 rung believed 20 per
+        cent long. So the error is the chord's, not the cell's: the uncertainty of the two rungs the swing sits
+        between, in the same straight line the distance is drawn in.
+        """
+        if pull is None or pull >= gear:
+            return self.cell_error(name, gear)
+        p = max(GEARS[-1], min(gear, pull))
+        lo = max(x for x in GEARS if x <= p)
+        hi = min(x for x in GEARS if x >= p)
+        if hi - lo <= 1e-9:
+            return self.cell_error(name, lo)
+        e_lo, e_hi = self.cell_error(name, lo), self.cell_error(name, hi)
+        return e_lo + (e_hi - e_lo) * (p - lo) / (hi - lo)
 
     def choose(self, distance_yd: float) -> tuple[Club, float]:
         """The cell whose *pulled* shot is nearest the distance, priced in yards of accuracy.
@@ -1421,7 +1463,7 @@ class Athlete:
                 given_up = max(0.0, 1.0 - pull / g) if g > 0.0 else 0.0
                 gap = abs(self.expected(c.name, g, pull) - distance_yd)
                 pull_yd = 2.0 * PULL_SPEED_SD * given_up * num
-                score = (gap + pull_yd + self.number_error(c.name, g)
+                score = (gap + pull_yd + self.number_error(c.name, g, pull)
                          + FULL_SWING_PREFERENCE * (1.0 - g)
                          + 20.0 * max(0.0, given_up - PULL_CHOICE_MAX))
                 if best is None or score < best[0]:
@@ -2143,7 +2185,7 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
                 elif pull >= gear:
                     back = 1.0
                 else:
-                    back = ath.shape(gear) / max(1e-6, ath.shape(pull))
+                    back = ath.believed(club.name, gear) / max(1e-6, ath.chord(club.name, gear, pull))
                 if given_up <= PULL_LEARN:
                     ath.observe(club.name, gear, measured / max(0.5, cost) * back, predicted=predicted,
                                 quiet=(lie == "fairway"), meant=expected,
@@ -2154,7 +2196,7 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
         elif not in_sand(rest, hole):
             lip_seen = False
         log.append(dict(kind="shot", club=club.name, gear=gear, effort=effort, pull=pull, given_up=given_up,
-                        expected=expected,
+                        expected=expected, cost=cost,
                         carried=res["carry"] / FT_PER_YD,
                         ran=res["roll"] / FT_PER_YD, total=measured, along=along, lateral=lateral,
                         # The number that shows whether the notebook is being learned: what it said the
