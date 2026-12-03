@@ -29,7 +29,13 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| **the partial swing (the pull)** — giving the athlete an effort instead of six rungs, and the choice rule that prices a too-long cell as free | `lab/golf.py`, `games/golf/README.md` | the window holding those two files dirty in `~/ai_tribe` (check 63, the chord measurement, is its mark) | 2026-12-02 18:00 |
+| **the partial swing (the pull)** — giving the athlete an effort instead of six rungs | `lab/golf.py`, `games/golf/README.md` | the window that took the first claim, discharged at `e2fcc9b4` (check 63, the chord measurement, was its mark); re-claimed by the window that has `lab/golf.py` clean and `stills.py` owed to nobody | 2026-12-02 21:40 |
+
+**Discharged, 21:40:** the 18:00 claim on the pull was marked by two dirty files, and both are now committed and
+pushed (`e2fcc9b4`). The claim is not inherited by silence; it is re-taken by name, in the open, before the first line
+of the thing is built. The traps are in `README.md` — clamp the shape at `GEARS[-1]` and not `PULL_FLOOR`, and the
+choice rule that prices a too-long cell as free is *right* and is a pass of its own, because it moves every shot in the
+game and takes ~10 checks with it. That second half stays unclaimed until the first is green.
 
 ## Open, and unclaimed
 
