@@ -29,7 +29,23 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| *(nothing, 2026-12-03 12:30)* | | | |
+| *(nothing, 2026-12-03 17:10)* | | | |
+
+**Released, 2026-12-03 17:10 — the lesson is a curve, and it is parked on branch `lesson-curve` at `d7ebf720`.**
+The claim was taken at 15:40 and discharged the same afternoon without shipping, because a green suite is the price of
+a pass and five checks are red. What the branch has: the gear lesson interpolated into gears with no first swing
+(believed 88.1 yd at 0.45 for a swing that carries 63.9, before), the flight between rungs priced as a chord rather
+than a product (check 63's own measurement, 1.7 yd), and `number_error()` pricing the chord's uncertainty rather than
+the cell's. What it is worth, measured: the median gap over twelve distances halves 12.5 → 6.0 yd at fixed beliefs;
+`--field` over three draws goes +216/+219/+180 → +132/+199/+166 (mean +205 → +166, paired −84/−20/−14, seed spread
+±22); the season's learners 148.2–155.5 → 141.5–148.2, no-practice unchanged at 181.2, so practice is worth 33 strokes
+where it was worth 26. What is red, and each is an object rather than a premise: the wind gate must condition on
+distance (it pools a fixed strike over shortened shots); the green's curve must not be played by the learner it is
+supposed to be measuring (`short_game` inherits `read_fix`); the beginner's first cell is now 14% wrong, not 50; a
+quarter-swing chip in 18 mph is deflated 20% where it loses 10 (the wind term is a fraction of distance fitted at full
+swings — √gear fits the measurement to 0.06 and the attempt that applied it was reverted, because its interaction with
+the fold is not understood); and the read learner over-corrects at short putts (+1.40 against a truth of +0.67, stable
+over twelve rounds), which is the one that costs strokes.
 
 **Discharged, 2026-12-03 12:30 — the partial swing, both halves.** The claim was taken at 21:40 on 2026-12-02, marked
 by its author's commit at `e2fcc9b4`, re-taken in the open at `c9092e59` when the first marker turned out to be
@@ -46,6 +62,9 @@ that had been leaning on the old one.
 
 - **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
   page windows; claim it before editing.
+- **finish the curve** — `lesson-curve` `d7ebf720`: the two instruments (distance for the gate, a true-reading
+  athlete for the green's curve), the two premises, and then the wind term done properly or bounded with its domain
+  named. The read learner's over-correction at short putts is after that.
 - **the notebook under effort** — the next object the choice hands on. A shot taken more than a tenth off its rung
   is deliberately not evidence about the rung, so the notebook is written from fewer observations (check 20: 7
   entries hit twice or more, against 10 without the pull), and that is where the learners' three quarters of a
