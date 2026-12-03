@@ -1247,6 +1247,9 @@ function whereAt(name, T) {
   // and then another step had `grow` fall 0.795 -> 0.005 in one frame and climb back. Two pairs, and the pose asks
   // for the larger of the two, which is a cross-fade and cannot dip.
   let mPrevStart = 0, mPrevLen = 0, mPrevLocal = 0;
+  // ...and how far the move in force is, because a gait faces the way its walk is walking and 20ft is the only
+  // length that tells a change of ends from a step back to the return position.
+  let mDist = 0;
   let lastDir = null;      // the direction of the last move, which survives the move ending (see the phase below)
   // The swap is a move in the plan now, so all this does is say when the body is arriving at the other end and its
   // yaw should be reset rather than turned through the whole 180 degrees (see the change-of-ends note below).
@@ -1260,7 +1263,7 @@ function whereAt(name, T) {
       // off. Measured 2026-11-25: at the end of a run both toes dropped 0.5ft in one frame, which is a body
       // arriving at a dead stop rather than at the ball.
       mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;
-      mStart = m.t0; mLen = m.t1 - m.t0; local = d;
+      mStart = m.t0; mLen = m.t1 - m.t0; local = d; mDist = d;
       if (d > 0.5) lastDir = [(m.to[0] - from[0]) / d, (m.to[1] - from[1]) / d];
     }
     else if (T > m.t0) {
@@ -1279,14 +1282,14 @@ function whereAt(name, T) {
       // WHEN this move began, because a stride has to ease in from the standing pose it replaced and the phase
       // offset that puts the near foot first is only safe while the stride is still growing.
       mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;
-      mStart = m.t0; mLen = m.t1 - m.t0; local = d * k;
+      mStart = m.t0; mLen = m.t1 - m.t0; local = d * k; mDist = d;
       moving = true; break;
     } else break;
   }
   // the gait's phase is the ground covered, integrated over the planned runs, so scrubbing backwards and
   // jumping to a shot both put the legs where they belong. A phase counted frame by frame would only be right
   // in continuous play, which is the one case a still cannot show.
-  return { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir };
+  return { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir, mDist };
 }
 
 /* Which end is this player at during this segment of the film. `pl.north` is the end they started the match at
@@ -1659,7 +1662,7 @@ function tick(now) {
     const rig = rigs[pl.body];
     if (!rig) continue;
     // the end this player is at *now*, from the record, not the end they began the film at
-    const { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir } = whereAt(pl.name, T);
+    const { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, mPrevLocal, local, lastDir, mDist } = whereAt(pl.name, T);
     // ...AND IT IS THEIR BODY'S END, NOT THE END OF THE SHOT THEY WILL STRIKE NEXT (2026-12-01). This was
     // `northIn(seg, name)`, which is the segment's own `sh.north` — so it changed at the SEGMENT boundary, and the
     // segment boundary is the first frame of the next serve's toss, 0.84s before that serve is struck. The record's
@@ -2591,7 +2594,21 @@ function tick(now) {
       const handRB = rig.bones["handR"];
       const hb0 = handRB ? handRB.getWorldPosition(new THREE.Vector3()) : null;
       const shR = rig.bones["upperarmR"] ? rig.bones["upperarmR"].getWorldPosition(new THREE.Vector3()) : null;
-      stroll(rig, new THREE.Vector3(at ? 1 : -1, 0, 0), phase);
+      // THE GAIT FACES THE WAY A LONG WALK IS WALKING, NOT THE END IT IS PASSING (2026-12-02).
+      // `at` is `pos[0] < LEN/2`, and at a change of ends the record's two legs join at exactly x = 39.000 — the net
+      // line — so the boolean is tested at the value it asks about and a 0.0001ft difference turns the pose inside
+      // out. Measured T=192.11 -> .12 on `records/item31-after`: Colette 38.99995 -> 39.00002, Gwen 39.00005 ->
+      // 38.99998, both body still (`root` [39,-0.3,-6.7] / [39,-0.35,-4.9] either side), `walkK` 1.000, `yaw`
+      // unchanged to 0.001, and the carry hand [38.67,2.39,-6.44] -> [38.2,2.4,-7.15] with the mirror for Gwen:
+      // **0.86ft in one frame, 86ft/s**, and `_r1`'s direction mirrored in x and z ([0.152,-0.968,0.202] ->
+      // [-0.117,-0.972,-0.204] for Colette, exactly the other way for Gwen) — the signature of `-1` becoming `+1`
+      // in the `face` passed here. The two legs of that cross-over both travel +x for Colette and both -x for Gwen
+      // (`dir` [0.89,-0.46] -> [0.88,0.48] for her, x untouched), so a walk longer than 20ft faces its own travel
+      // direction and the flip has nothing left to flip. Shorter moves — a step back to the return position, 0.8ft
+      // to 6.7ft in this film — keep `at`, so every one of those 64 legs is byte identical.
+      const gd = dir || lastDir;
+      const gaitSign = (gd && mDist > 20) ? Math.sign(gd[0]) : (at ? 1 : -1);
+      stroll(rig, new THREE.Vector3(gaitSign, 0, 0), phase);
       if (q.has("armdebug")) {
         // WHICH BONE'S BLEND FLIPS. A per-bone `slerp` between two poses with a dot near zero is the same coin toss
         // as the racquet's was: the drawn hand is the product of four of them, so a single crossing anywhere in the
@@ -2633,7 +2650,16 @@ function tick(now) {
           if (window.__ikdbg) console.log("debug ik4", JSON.stringify([+T.toFixed(3), pl.name,
             +walkK.toFixed(3), +r0.toFixed(3), +r1.toFixed(3),
             hb0.toArray().map(v => +v.toFixed(2)), armTarget.toArray().map(v => +v.toFixed(2)),
-            handRB.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))]));
+            handRB.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)),
+            // THE TWO ENDS OF THE ARC AND THEIR DOT (2026-12-02). `aimDir` normalises its arguments in place, so
+            // by here `_r0` and `_r1` are unit vectors and this is the row's own reading of them. With `walkK` at 1
+            // the target is `_r1` and nothing else, so a swing of the target is a swing of the carry's hand.
+            _r0.toArray().map(v => +v.toFixed(3)), _r1.toArray().map(v => +v.toFixed(3)),
+            +_r0.dot(_r1).toFixed(4),
+            // ...AND WHICH END THE POSE THINKS IT IS AT, to six places, and when the move it is walking began,
+            // because the settle at T=192.12 is decided by the sixth decimal of `pos[0]` and by a leg boundary
+            // inside one frame. Both are what the fix above is keyed on; without them the row cannot show either.
+            +pos[0].toFixed(6), at ? 1 : 0, +mStart.toFixed(3)]));
           solveArm(rig, armTarget, "R");
           if (window.__ikdbg) console.log("debug ik5", JSON.stringify([+T.toFixed(3), pl.name,
             handRB.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))]));

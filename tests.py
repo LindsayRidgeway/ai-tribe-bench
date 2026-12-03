@@ -11626,6 +11626,52 @@ class TestTheSettleAtTheNetIsNotTheReadySide(unittest.TestCase):
         self.assertIn("a DIFFERENT call than the one", self.backlog)
 
 
+class TestTheGaitFacesTheWalkItIsWalking(unittest.TestCase):
+    """2026-12-02. `debug ik4` grew the two ends of the arc and their dot, and the answer to the settle at the net
+    was that BOTH ends move: `_r1`'s direction mirrored in x and z for both players in opposite directions, at 100fps
+    on a body whose root, yaw and `walkK` were all steady. The owner is `at` — `pos[0] < LEN/2`, the record joins the
+    two legs of a change of ends at exactly x = 39.000, and the two players cross it in the same frame in opposite
+    directions, three hundredths of a millimetre apart. It is read twice: by `ready()`'s side (the `_r0` half,
+    invisible at `walkK = 1`) and by the gait's facing (the `_r1` half, which was all of the 0.86ft). A walk longer
+    than 20ft now faces its own travel; the 64 short legs keep `at` and are byte identical."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_gait_faces_a_long_walk_and_nothing_else_moves(self):
+        self.assertIn("const gd = dir || lastDir;", self.page)
+        self.assertIn("const gaitSign = (gd && mDist > 20) ? Math.sign(gd[0]) : (at ? 1 : -1);", self.page)
+        self.assertIn("stroll(rig, new THREE.Vector3(gaitSign, 0, 0), phase);", self.page)
+
+    def test_the_move_length_is_what_tells_a_walk_from_a_step(self):
+        self.assertIn("  let mDist = 0;", self.page)
+        self.assertIn("local = d; mDist = d;", self.page)
+        self.assertIn("local = d * k; mDist = d;", self.page)
+        self.assertIn("lastDir, mDist };", self.page)
+        self.assertIn("local, lastDir, mDist } = whereAt(pl.name, T);", self.page)
+
+    def test_the_instrument_reads_the_line_and_the_leg_boundary(self):
+        self.assertIn("+_r0.dot(_r1).toFixed(4),", self.page)
+        self.assertIn("+pos[0].toFixed(6), at ? 1 : 0, +mStart.toFixed(3)]));", self.page)
+
+    def test_the_numbers_it_bought_are_in_the_prose(self):
+        for s in ("#### the settle was the end it was PASSING, not the end it was at (DONE 2026-12-02)",
+                  "**three hundredths of a millimetre**",
+                  "T=192.11  Colette  pos 38.9999538  at 1",
+                  "| T=192.12 Colette, one frame | **0.860ft** | **0.061ft** |",
+                  "| T=192.12 Gwen, one frame | **0.843ft** | **0.029ft** |",
+                  "**312 / 279 = 591**",
+                  "7 legs are longer than 20ft and all 7 are the second half of a change of",
+                  "no contact frame touched"):
+            self.assertIn(s, self.backlog, s)
+
+    def test_the_section_that_asked_the_question_points_at_the_answer(self):
+        self.assertIn("#### the settle at the net, and one thing it is not (DONE 2026-12-02 \u2014 resolved in the "
+                      "section below)", self.backlog)
+        self.assertIn("the settle was the end it was PASSING", self.backlog)
+
+
 class TestTwoMovesInTheAirAtOnce(unittest.TestCase):
     """2026-12-02. `grow` was one number for two consecutive moves, and the second move's fade-in OVERWROTE the
     first one's fade-out: measured at T=348.25 -> 348.26 on records/item31-after (Colette, a receiver inside segment
@@ -11641,9 +11687,9 @@ class TestTwoMovesInTheAirAtOnce(unittest.TestCase):
     def test_the_move_before_this_one_is_kept(self):
         self.assertIn("let mPrevStart = 0, mPrevLen = 0, mPrevLocal = 0;", self.page)
         self.assertIn("      mPrevStart = mStart; mPrevLen = mLen; mPrevLocal = local;", self.page)
-        self.assertIn("mPrevStart, mPrevLen, mPrevLocal, local, lastDir };", self.page)
+        self.assertIn("mPrevStart, mPrevLen, mPrevLocal, local, lastDir, mDist };", self.page)
         self.assertIn("const { pos, moving, travelled, dir, swapped, mStart, mLen, mPrevStart, mPrevLen, "
-                      "mPrevLocal, local, lastDir } = whereAt(pl.name, T);", self.page)
+                      "mPrevLocal, local, lastDir, mDist } = whereAt(pl.name, T);", self.page)
 
     def test_both_fades_are_asked_and_the_larger_wins(self):
         self.assertIn("const grow = Math.max(strideWin(mStart, mLen), strideWin(mPrevStart, mPrevLen));", self.page)

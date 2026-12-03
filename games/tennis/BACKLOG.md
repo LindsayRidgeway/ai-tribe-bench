@@ -2003,7 +2003,7 @@ phase and **not one near-foot verdict changed** (still L-first everywhere it was
 0.72ft across and 0.47 down at the same frame and stays there — a settle beginning, not a fumble. It is the next
 item, and it is a different one.
 
-#### the settle at the net, and one thing it is not (OPEN 2026-12-02)
+#### the settle at the net, and one thing it is not (DONE 2026-12-02 — resolved in the section below)
 
 T=192.11 -> .12, both players, in a break: `relRH` steps **0.72ft across and 0.47ft down** and stays there. Root
 does not move (`[39,-0.30,-6.70]` -> `[39,-0.31,-6.70]`), yaw does not turn (0.007 -> 0.003 and -3.138 -> -3.139),
@@ -2046,6 +2046,90 @@ whether the two ends of the arc are the same vectors across the boundary or not,
 computed from two steady vectors and still jumps — then the row is being written by a DIFFERENT call than the one
 that drew the frame, which is the instrument defect this file has already paid for once (the `debug noprep pose` row
 of 2026-12-01 that read a picture that never appeared).
+
+*Built, and it answered: both ends move, and the number that owns the jump is `at` read by the gait's facing. See
+"the settle was the end it was PASSING" below.*
+
+#### the settle was the end it was PASSING, not the end it was at (DONE 2026-12-02)
+
+The instrument above was built and it says something the section above did not: **both** ends of the arc move, and
+they move because a different number is read.
+
+```
+                        before the frame              after it
+  Colette  r0           1.406  r0dir [0.786,0.617,0.033]   0.869  [0.007,0.999,0.054]
+  Colette  r1           1.771  r1dir [0.152,-0.968,0.202]  1.744  [-0.117,-0.972,-0.204]
+  Colette  dot          -0.4707                          -0.9824
+  Gwen     r0           1.067  r0dir [0.965,0.255,-0.054]  1.844  [0.993,0.119,-0.024]
+  Gwen     r1           1.807  r1dir [-0.117,-0.972,-0.204] 1.807 [0.117,-0.972,0.204]
+  Gwen     dot          -0.3502                          +0.0045
+```
+
+`_r0` is the hand the branch drew and `_r1` the carry's, both as offsets from the shoulder. With `walkK = 1` the
+target is `_r1` and nothing else, so the 28° swing of the target is `_r1` — and `_r1`'s direction **mirrored in x and
+z**, for both players, in opposite directions: Colette `(+x,+z)` -> `(-x,-z)`, Gwen exactly the reverse, and the
+lengths untouched (1.771 -> 1.744, 1.807 -> 1.807). A mirror is a sign, not a distance, and a sign in a carry pose
+narrowly has one owner.
+
+**The owner is `at`, and it was being tested on the frame it changes.** Two more fields on `debug ik4` — `pos[0]` to
+six places, and `at` — and the knife edge is visible as a knife edge:
+
+```
+  T=192.11  Colette  pos 38.9999538  at 1     Gwen  pos 39.0000542  at 0
+  T=192.12  Colette  pos 39.0000211  at 0     Gwen  pos 38.9999780  at 1
+```
+
+**three hundredths of a millimetre**, on a body whose `root` reads `[39,-0.30,-6.70]` either side and whose
+`walkK` is 1.000 either side. The record puts the join of the two legs of a change of ends at exactly `x = 39.000`,
+which is `LEN / 2`, and the two players cross it in the same frame in opposite directions — so `at` flips for both at
+once, which is the "shared clock" the previous section measured and could not name. A fifth field, `mStart`, says the
+same frame is also a **leg boundary**: 182.568 -> 192.116 for Colette, 183.861 -> 192.116 for Gwen, and the new
+leg's direction is `[0.89,-0.46]` -> `[0.88,0.48]` — x unchanged, z reversed, because the cross-over is two straight
+legs meeting at the net and not a curve.
+
+`at` is read in two places, and **both of them are inside the walk block**:
+
+1. `ready(rig, at)` — the ready pose's 0.55ft side. That is the `_r0` half. It is INVISIBLE at `walkK = 1`, which is
+   exactly why the earlier experiment ("with the ready side held still the palm still moved 0.86ft") came back with
+   the palm still moving: holding that half still removes the half nobody can see.
+2. `stroll(rig, new THREE.Vector3(at ? 1 : -1, 0, 0), phase)` — the gait's facing, and therefore which side of the
+   walk the arms hang on, and therefore where the racquet is carried. That is the `_r1` half, and it is the whole of
+   the 0.86ft.
+
+**The cure is one line of meaning: a long walk faces the way it is walking.** `whereAt` now returns `mDist`, the
+length of the move in force, and
+
+```js
+const gd = dir || lastDir;
+const gaitSign = (gd && mDist > 20) ? Math.sign(gd[0]) : (at ? 1 : -1);
+stroll(rig, new THREE.Vector3(gaitSign, 0, 0), phase);
+```
+
+The record already says which way each leg goes, and both legs of a cross-over travel the same way along x (`dir`
+x-component 0.89 and 0.88 for Colette, -0.90 and -0.90 for Gwen), so the sign has nothing left to flip. Twenty feet
+is the whole of the test: in this film **7 legs are longer than 20ft and all 7 are the second half of a change of
+ends; the other 64 settle legs — a step back to the return position, 0.8ft to 6.7ft — keep `at` and are byte for
+byte what they were.** Those 7 legs were being walked facing the net, i.e. backwards, for 42ft per player per change
+of ends; they now face their own travel.
+
+| `records/item31-after`, full 0.8:529:0.01 | before | after |
+|---|---|---|
+| T=192.12 Colette, one frame | **0.860ft** | **0.061ft** |
+| T=192.12 Gwen, one frame | **0.843ft** | **0.029ft** |
+| ...as a kick (head speed, frame to frame) | ~86ft/s | **6.1ft/s** |
+| frames over 0.5ft (Colette / Gwen) | 319 / 286 = **605** | **312 / 279 = 591** |
+| frames over 1ft | 16 / 14 = **30** | **16 / 14 = 30** |
+| the biggest kick on the film | 90.1 at T=80.37 / 101.8 at T=87.40 | **unchanged** |
+| median / p90 / max head speed | 3.2 / 18 / 159.3 · 3.1 / 18 / 148.0 | **unchanged** |
+| the 108 shots | — | **all 108 present, no contact frame touched** |
+
+The last row is structural, not measured-and-hoped: `stroll` and the arm blend only run where `walkK > 0.001`, the
+walk block only opens on `seg.settle`, and no contact in this film falls inside a settle — so no frame that carries
+the ball can have moved. The 14 fewer frames over 0.5ft are the mirrored carry in the second half of a cross-over.
+
+**What to LOOK at, because this is a POSE and the numbers above are a count.** On the twenty-point film, a change of
+ends: a player now swings the arms along the direction they are walking for the second 42ft, where before the swing
+was mirrored against it. It is either the fix or it is a new mistake, and it takes four seconds of watching.
 
 #### and the receiver's is the same swallow, arriving by a different route (DONE 2026-12-01)
 
