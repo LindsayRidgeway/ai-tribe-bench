@@ -29,13 +29,23 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| **the partial swing (the pull)** — giving the athlete an effort instead of six rungs | `lab/golf.py`, `games/golf/README.md` | the window that took the first claim, discharged at `e2fcc9b4` (check 63, the chord measurement, was its mark); re-claimed by the window that has `lab/golf.py` clean and `stills.py` owed to nobody | 2026-12-02 21:40 |
+| — nothing — ||| |
 
-**Discharged, 21:40:** the 18:00 claim on the pull was marked by two dirty files, and both are now committed and
-pushed (`e2fcc9b4`). The claim is not inherited by silence; it is re-taken by name, in the open, before the first line
-of the thing is built. The traps are in `README.md` — clamp the shape at `GEARS[-1]` and not `PULL_FLOOR`, and the
-choice rule that prices a too-long cell as free is *right* and is a pass of its own, because it moves every shot in the
-game and takes ~10 checks with it. That second half stays unclaimed until the first is green.
+**The partial swing (the pull) is built, measured and parked on branch `pull` at `2cd738ff`, not on `main`.** The
+claim of 21:40 ran to the end of the build and released itself here, because a pass that is not green does not ship:
+**57 of 63 selftest checks** pass on that branch, and the six that fail are listed in its `README.md` with what each
+one would have to become. What it measured, in one line: where the club the athlete picked can *reach* the number,
+the pull puts the ball on it (rungs that missed by 2-20 yd now miss by 0-2), and where it cannot, nothing changed at
+all — 160, 170 and 190 yd are still short by the whole gap with every miss short. The card does not move (216 against
+227 strokes over 48 rounds, three course draws, inside a ±22 spread).
+
+**What is left, and it is the half that makes the first half usable: the choice rule.** `choose()` prices the cell
+whose *number* is nearest. With a pull in the bag the right question is which cell can be *pulled to* the number at
+the least cost, and the cost is now measured rather than guessed: a pull adds `2 · PULL_SPEED_SD · given_up · d` of
+along scatter — 2 ft at 170 yd for a 10% knockdown, against a strike of 2.4 ft and hands of 3.3. That is the
+arithmetic behind "too long is nearly free", and it is why the rule that prices both sides of a gap equally held 8%
+of greens. It moves every shot in the game and about ten checks with it; that is the whole reason it is not in the
+parked branch.
 
 ## Open, and unclaimed
 

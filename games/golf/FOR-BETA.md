@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-02, at the end of the
-thirty-fourth. The game is `lab/golf.py`; the pages it writes are in
+thirty-sixth (the stills, and the partial swing parked). The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -148,6 +148,19 @@ athlete believed (it converges to *half* the truth — the pass had invented tha
 learning the ladder's error as one line in log gear from every fairway swing (right as statistics — the flight
 against a linear ladder is a power law of exponent 1.45 — but 113 learner strokes over eight rounds against 119,
 inside the noise, and it cost the face belief and the misread their calibration). Nothing in the engine moved.
+
+**The partial swing pass 34 named is built, and it is not in the game you are playing.** It is a real athlete with a
+real effort now — a club can be knocked down to the number instead of being hit at one of six rungs — and where the
+club in hand can *reach* the number it puts the ball within a couple of yards of it: the rungs that missed by two to
+twenty yards miss by none to two, and every distance it can reach stops missing on one side. Where it cannot reach —
+the club it chose has a number six to sixteen yards *short* of the distance — nothing has changed at all, and those
+balls still finish short with every miss on the same side. So the defect pass 34 found is now half repaired, and the
+half that decides whether the repair can be used is the *choice*: the athlete picks the club whose number is nearest,
+not the club that can be knocked down to the number. That is a pass of its own, it moves every shot in the game, and
+it is not built. The build is parked on a branch, not on this branch's main line, because six of the suite's checks
+go red against it and every one of them is a statement that stopped being true rather than a bug — they are listed
+one by one in `README.md`, which is also where the numbers are. On the card the pull is a wash (216 against 227
+strokes over 48 rounds, inside the seed-to-seed spread), so nothing a tester would notice has been lost by waiting.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×
