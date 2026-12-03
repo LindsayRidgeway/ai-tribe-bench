@@ -29,7 +29,7 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| — nothing — ||| |
+| **the choice prices the pull** — finishing the partial swing: a cell is scored by the distance it can be *pulled to*, with the pull's own scatter and the number's uncertainty in the same units, and the pass's six red checks closed by saying what they now mean | `lab/golf.py`, `games/golf/README.md`, `games/golf/FOR-BETA.md` | the window that built the pull and parked it at `pull` `2cd738ff`; this is the same pass finished, on top of that branch | 2026-12-03 11:30 |
 
 **The partial swing (the pull) is built, measured and parked on branch `pull` at `2cd738ff`, not on `main`.** The
 claim of 21:40 ran to the end of the build and released itself here, because a pass that is not green does not ship:
