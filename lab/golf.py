@@ -845,8 +845,8 @@ def hands_ft(dist_ft: float, sigma_deg: float = FACE_SD) -> float:
     return math.hypot(STRIKE_FT, math.radians(sigma_deg) * max(0.0, dist_ft))
 
 
-def strike(dist_ft: float, rng: random.Random, sigma_deg: float = FACE_SD
-           ) -> tuple[float, float]:
+def strike(dist_ft: float, rng: random.Random, sigma_deg: float = FACE_SD,
+           taken_off: float = 0.0) -> tuple[float, float]:
     """One stroke's hands: (an aim offset in degrees, a multiplier on the club's effort).
 
     The single place a stroke's scatter is drawn, so that the game and the athlete's belief about the game
@@ -854,11 +854,18 @@ def strike(dist_ft: float, rng: random.Random, sigma_deg: float = FACE_SD
     turned into degrees at the length of the shot, which is the whole of pass 33 — a shot hit 3 ft off line is
     1.9° off line at 30 yd and 0.4° at 150. The distance error is drawn the same way and turned into an effort:
     a ball's range goes as the square of its speed, so `e` feet of distance at a shot of `d` feet is `e/(2d)`.
+
+    Pass 36: `taken_off` is the fraction of the swing the athlete gave up to reach the number (0 at a full swing,
+    0.7 at the bottom of the pull). A partial swing is a harder stroke to repeat, so it carries `PULL_SPEED_SD` of
+    extra *effort* scatter on top of the strike's — and only the effort: the hands still miss the line by the same
+    2.4 ft and the same face angle. This is the whole cost of the pull in the game's arithmetic, and it is what
+    stops the athlete from answering every distance by taking a driver back to a quarter swing.
     """
     lat = rng.gauss(0.0, STRIKE_FT)
     aim = rng.gauss(0.0, sigma_deg) + math.degrees(math.atan2(lat, max(1.0, dist_ft)))
     along = rng.gauss(0.0, STRIKE_FT) / (2.0 * max(1.0, dist_ft))
-    return aim, 1.0 + rng.gauss(0.0, SPEED_SD) + along
+    speed_sd = math.hypot(SPEED_SD, PULL_SPEED_SD * max(0.0, taken_off))
+    return aim, 1.0 + rng.gauss(0.0, speed_sd) + along
 
 
 # ---- one shot ---------------------------------------------------------------------------------------
@@ -1073,6 +1080,36 @@ GEARS = (1.0, 0.8, 0.6, 0.45, 0.35, 0.25)   # what the notebook has columns for:
 # the athlete will take 25% off a swing. It is a rule of the athlete's, not a fact about golf.
 FULL_SWING_PREFERENCE = 1.5
 
+# ---- the partial swing (pass 36) --------------------------------------------------------------------
+# Six rungs to a club and six clubs is a coarse abacus, and pass 34 measured what that costs: every ball that
+# misses a green at a given distance misses it on the *same* side, and the side is the sign of the gap between
+# the number needed and the number of the rung taken — 216 of 240 long from 170 yd, 106 of 106 short from 190,
+# with the same 7 iron in hand. A real golfer's answer is not a seventh rung: it is to take the club back to the
+# number, which is what every player does and what the rungs were an approximation of all along.
+#
+# So the athlete now has an effort, continuous between the rungs and below the lowest of them, and it can only
+# ever take something *off* a swing: nothing here makes a club longer than the number in the notebook, which is
+# what a golfer means by a club's number in the first place.
+PULL_FLOOR = 0.30                  # how far back a full swing can be taken and still be a golf shot, as a fraction
+                                   # of the club's nominal ball speed. A 25% chip is the bottom rung, so the floor
+                                   # sits just under it and *not* at it: a club asked for 20 yd pulls past its
+                                   # smallest named shot rather than running out of swing. Any deeper and the
+                                   # stroke stops being the same stroke (a 10% driver is a putt with a long club).
+PULL_LEARN = 0.10                  # how much of a swing may be taken off before the shot stops being evidence about
+                                   # the rung it came from. A cell's number is what the club does at full swing, and a
+                                   # pulled shot is scaled back to the rung by the athlete's *own* belief about the
+                                   # shape — so the deeper the pull the more of the shape's error the fold carries.
+                                   # Measured on four rounds: folding driver shots pulled to 0.30 into the 0.45 cell
+                                   # read that cell 13% high, because the shape between rungs was itself still 20%
+                                   # shallow. At a tenth of a swing the factor stays under 1.2 and the bias under
+                                   # 2%. Deeper pulls still teach the hands and the wind, which the pull does not
+                                   # touch — and most of them are under this line anyway (mean 3% on four rounds).
+PULL_SPEED_SD = 0.06               # the extra scatter in the *effort* a partial swing carries, per unit of what was
+                                   # given up. A pulled swing is a harder thing to repeat than a full one: the hands
+                                   # are choosing a number rather than a limit, and 6% of the effort at a swing taken
+                                   # half off is the number measured here against a full swing's 1.5% (`SPEED_SD`).
+                                   # The *strike* does not grow with it — a half swing is still a swing.
+
 # The ball speed a headwind is measured against when the athlete is deciding how much club the wind is worth.
 # One number, because it is a ratio and the coefficient it is fitted with absorbs the choice.
 WIND_REF_SPEED = 150.0            # ft/s
@@ -1259,6 +1296,76 @@ class Athlete:
             return self.table[name][gear]
         prior = bag()[name] * INHERITED[name] * gear
         return prior * (1.0 + self.gear_corr(gear))
+
+    def gear_lesson_at(self, gear: float) -> float:
+        """What a swing at this effort delivers against the notebook's linear number, at any effort and not just
+        at a rung.
+
+        Pass 36. At a rung this is the learned `gear_corr` and nothing moves. Between two rungs it is the straight
+        line in *log effort*, which is not a fit but a measurement: check 63 walks the true flight at the midpoint
+        of every adjacent pair for every club and finds it within 2.2% of the linear interpolation — a third of a
+        yard, at the worst gap in the bag. So the pull needs no curve of its own; it multiplies the club's own
+        number, which is why this is practice and not arithmetic.
+        """
+        g = max(GEARS[-1], min(1.0, gear))
+        if g in self.gear_n:
+            return self.gear_corr(g)
+        lo = max(x for x in GEARS if x < g)
+        hi = min(x for x in GEARS if x > g)
+        span = math.log(hi) - math.log(lo)
+        w = (math.log(g) - math.log(lo)) / span if span > 1e-9 else 0.0
+        return self.gear_corr(lo) + (self.gear_corr(hi) - self.gear_corr(lo)) * w
+
+    def shape(self, gear: float) -> float:
+        """The club's own number as a function of effort, in units of the full swing's.
+
+        `gear × (1 + gear_lesson)`: at a rung, the athlete's belief about that rung; between rungs, the belief
+        about the two rungs it sits between. Clamped at `GEARS[-1]` and **not** at `PULL_FLOOR` — pass 35 measured
+        what the other clamp does: a 25% chip priced as 30% comes out a fifth long and is swung with more effort
+        than a full quarter, and the mispricing walks into every distance in the game (11 checks, a sand wedge
+        that cannot be hit short of its smallest named shot).
+        """
+        g = max(GEARS[-1], min(1.0, gear))
+        return g * (1.0 + self.gear_lesson_at(g))
+
+    def pull(self, name: str, gear: float, want_yd: float) -> float:
+        """The effort to swing this club at to fly `want_yd`: a rung, or a number between them.
+
+        The athlete's answer to the abacus. Pass 34 measured the cost of not having this: the rung whose number is
+        nearest is taken and a distance between two rungs is one it can only be wrong about on one side, so every
+        miss at a given distance goes the same way — 216 of 240 long from 170 yd. Pulling the club back to the
+        number removes that *systematic* error and leaves the hands.
+
+        Bisection on the athlete's *own* belief, not on the flight, for the same reason every other decision is:
+        what it can do is what it thinks it can do, and a player whose notebook is wrong pulls to the wrong number
+        and pays for it — which is a lesson, and the notebook is where lessons go.
+
+        Nothing here adds: `want_yd` at or above the cell's number takes the swing as it is, so a pull can only
+        ever take something off. `PULL_FLOOR` is where the swing runs out; beyond it the answer is the floor and a
+        shot that comes up short, which is also what a golfer does.
+        """
+        num = self.believed(name, gear)
+        if num <= 0.0 or want_yd >= num - 0.5:
+            return gear
+        base = self.shape(gear)
+        lo, hi = min(PULL_FLOOR, gear), gear
+        if hi - lo <= 1e-9:
+            return gear
+        if num * self.shape(lo) / base > want_yd:
+            return lo
+        for _ in range(40):
+            mid = 0.5 * (lo + hi)
+            if num * self.shape(mid) / base > want_yd:
+                hi = mid
+            else:
+                lo = mid
+        return 0.5 * (lo + hi)
+
+    def expected(self, name: str, gear: float, pull: float) -> float:
+        """What the athlete believes the pulled swing will fly, in the same yards as the notebook's number."""
+        if pull >= gear:
+            return self.believed(name, gear)
+        return self.believed(name, gear) * self.shape(pull) / self.shape(gear)
 
     def choose(self, distance_yd: float) -> tuple[Club, float]:
         """The shot in the notebook whose distance is nearest, with a price on taking something off it.
@@ -1460,20 +1567,33 @@ class Athlete:
         green scores the same, which is pass 19's fatalism in a new place. So an unhit cell keeps the old
         centre — the distance wanted, with the learned bias — and the honest centre arrives with the first
         observation. That is also a statement about players: you can price the club you have hit.
+
+        **Pass 36: the centre is the pulled shot, not the cell.** With a partial swing in the bag the ball no
+        longer finishes at the cell's number; it finishes where the athlete pulled it to, so the gap the centre
+        was built out of is the gap between the *pulled* shot and the distance wanted. That gap is zero whenever
+        the pull can reach, and it is exactly the one-sided error pass 34 measured when it cannot. The scatter
+        gains the two things a pull brings: the effort's own uncertainty (`PULL_SPEED_SD` on what was given up —
+        an effort of sd s is a distance of 2·s·d) and the number's uncertainty, scaled down with the swing it
+        belongs to.
         """
         want = dist_ft / FT_PER_YD
         club, gear = self.choose(want)
         if self.n[club.name][gear] <= 0:
             return self.bias_dist * dist_ft, max(ALONG_FLOOR_FT, math.hypot(STRIKE_FT, self.sig_dist * dist_ft))
-        cell_ft = self.believed(club.name, gear) * FT_PER_YD
+        belief_ft = self.believed(club.name, gear) * FT_PER_YD
+        pull = self.pull(club.name, gear, want)
+        given_up = max(0.0, 1.0 - pull / gear) if gear > 0.0 else 0.0
+        cell_ft = self.expected(club.name, gear, pull) * FT_PER_YD
+        scale = cell_ft / max(1.0, belief_ft)
         # Pass 30. And the scatter carries the *number's* own uncertainty, not just the shot's: a cell at n
         # observations holds `(prior + Σobs)/(n + 1)`, so its number is a prior with `1/(n+1)` of its width still
         # in it, and the landing is distributed over that width as well as over the hands. Without the term the
         # model is half as wide as the shots it is describing — measured at 120 yd: a 7 ft belief against a 9 ft
         # scatter whose mean was 12 ft further from the flag than the model's.
-        naked = max(ALONG_FLOOR_FT, math.hypot(STRIKE_FT, self.sig_dist * cell_ft))
+        naked = max(ALONG_FLOOR_FT, math.hypot(STRIKE_FT, self.sig_dist * cell_ft,
+                                               2.0 * PULL_SPEED_SD * given_up * cell_ft))
         prior_ft = bag()[club.name] * INHERITED[club.name] * gear * FT_PER_YD
-        number = self.gear_sd(gear) * prior_ft / (self.n[club.name][gear] + 1)
+        number = self.gear_sd(gear) * prior_ft / (self.n[club.name][gear] + 1) * scale
         return (cell_ft - dist_ft) * (1.0 + self.bias_dist), math.hypot(naked, number)
 
     def scores(self, hole: Hole, dist_ft: float) -> list[tuple[float, float]]:
@@ -1787,16 +1907,18 @@ def approach_sample(ath: Athlete, dist_yd: float, n: int = 240, pin: float = 0.0
         ux, uy = math.sin(math.radians(bearing)), math.cos(math.radians(bearing))
         cross = (wind[0] * uy - wind[1] * ux) / WIND_REF_SPEED
         club, gear = ath.choose(dist_yd)
-        aim_err, effort_x = strike(gap_ft, rng)
+        pull = ath.pull(club.name, gear, dist_yd)
+        given_up = max(0.0, 1.0 - pull / gear) if gear > 0.0 else 0.0
+        aim_err, effort_x = strike(gap_ft, rng, taken_off=given_up)
         aim = aim_bearing + ath.aim_offset(cross) + ath.face + aim_err
-        effort = gear * effort_x
+        effort = pull * effort_x
         rest = shot(ball, club, effort, aim, lie="fairway", wind=wind)["rest"]
         ux, uy = hole.flag[0] - ball[0], hole.flag[1] - ball[1]
         d = math.hypot(ux, uy) or 1.0
         ux, uy = ux / d, uy / d
         dx, dy = rest[0] - ball[0], rest[1] - ball[1]
         rows.append(dict(along=dx * ux + dy * uy - gap_ft, lateral=dx * uy - dy * ux,
-                         lie=lie_at(rest, hole), club=club.name, gear=gear,
+                         lie=lie_at(rest, hole), club=club.name, gear=gear, pull=pull,
                          seen=ath.n[club.name][gear], predicted=ath.predict(club.name, gear),
                          delivered=math.hypot(dx, dy) / FT_PER_YD))
     return rows
@@ -1907,10 +2029,17 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
             play_ft = (GREEN_A + BUNKER_W - abs(ball[0] - hole.centre[0])) + 6.0
             club, gear, head, cross, cost = pick(aim_bearing, play_ft)
         predicted = ath.predict(club.name, gear)
+        # Pass 36. The club is taken at the rung `choose()` picked and then *pulled back to the number*: the
+        # athlete swings at an effort, not at a rung, and `PULL_FLOOR` is where the swing runs out. `given_up` is
+        # how much of the swing was taken off, and it is the argument to the hands — a half swing is a harder
+        # stroke to repeat, so it carries more effort scatter, and nothing else changes about it.
+        pull = ath.pull(club.name, gear, play_ft / FT_PER_YD / max(0.5, cost))
+        expected = ath.expected(club.name, gear, pull)
+        given_up = max(0.0, 1.0 - pull / gear) if gear > 0.0 else 0.0
         aim_used = ath.aim_offset(cross)
-        aim_err, effort_x = strike(play_ft, rng)
+        aim_err, effort_x = strike(play_ft, rng, taken_off=given_up)
         aim = aim_bearing + aim_used + ath.face + aim_err
-        effort = gear * effort_x
+        effort = pull * effort_x
         res = shot(ball, club, effort, aim, lie=lie, wind=(wx, wy), lip=lip_ft, trace=trace)
         rest = res["rest"]
         rest = (max(-ROUGH_EDGE * 1.4, min(ROUGH_EDGE * 1.4, rest[0])), rest[1])  # the course ends somewhere
@@ -1937,14 +2066,36 @@ def play_hole(hole: Hole, ath: Athlete, putter: PuttAthlete, green: Green,
                     ath.observe_conditions(head, measured / max(1.0, predicted))
                 # the notebook is a calm-day notebook: a shot with the wind behind it is divided back to
                 # what it would have done in still air, or the student learns that its driver goes 317.
-                ath.observe(club.name, gear, measured / max(0.5, cost), predicted=predicted,
-                           quiet=(lie == "fairway"))
+                #
+                # Pass 36: and a *pulled* shot is divided back to the rung it was taken from, for the same reason
+                # and by the same arithmetic. A cell's number is what the club does at full swing; a shot swung
+                # at 0.93 is evidence about that number only after it is scaled by what the swing was worth
+                # (`shape(gear) / shape(pull)`). Without this the notebook would drift down to whatever the
+                # athlete had been pulling to, and its own pull would then pull further — a cell that chases its
+                # own tail, which is the pass-34 defect in a new costume (a lesson measured against the thing it
+                # is trying to correct has a fixed point short of the truth).
+                #
+                # ...and only from a swing close enough to the rung to be *about* the rung. The scale factor is
+                # the athlete's own belief about the shape, so the further the pull the more of the shape's error
+                # the fold carries: measured on four rounds, folding driver shots pulled to 0.30 into the 0.45
+                # cell read that cell 13% high, because the shape between rungs was itself still 20% shallow.
+                # Ten per cent of a swing is where the factor stays under 1.2 and the bias under two per cent.
+                # Deeper pulls still teach the hands and the wind, which the pull does not touch.
+                if given_up > PULL_LEARN:
+                    back = 1.0
+                elif pull >= gear:
+                    back = 1.0
+                else:
+                    back = ath.shape(gear) / max(1e-6, ath.shape(pull))
+                if given_up <= PULL_LEARN:
+                    ath.observe(club.name, gear, measured / max(0.5, cost) * back, predicted=predicted,
+                                quiet=(lie == "fairway"))
                 ath.observe_side(lateral_aim, flown_yd, aim_used, cross, plan_yd=play_ft / FT_PER_YD)
         if res.get("lip"):
             lip_seen = True
         elif not in_sand(rest, hole):
             lip_seen = False
-        log.append(dict(kind="shot", club=club.name, gear=gear, effort=effort,
+        log.append(dict(kind="shot", club=club.name, gear=gear, effort=effort, pull=pull, given_up=given_up,
                         carried=res["carry"] / FT_PER_YD,
                         ran=res["roll"] / FT_PER_YD, total=measured, along=along, lateral=lateral,
                         # The number that shows whether the notebook is being learned: what it said the
@@ -3717,46 +3868,65 @@ def selftest() -> int:
           f"it. The gate is what keeps that share small: below forty yards the strike is wider than the face, and "
           f"there the athlete is told instead of taught")
 
-    # 62. Pass 34. The along miss is one-sided, and the side is the *rung*. Since pass 19 the record has carried
-    #     "the objective needs a mixture on the along axis" as its next object, on the reading that the game's
-    #     misses are a tail — balls that come out heavy. They are not a tail in the hands: they are the ladder.
-    #     The athlete picks the cell whose *number* is nearest the distance it needs, so at most distances every
-    #     miss is long and at others every miss is short, with the same hands. A mixture over shots cannot say
-    #     that; a mixture over rungs can. This check asserts the pair: the misses are one-sided, and the side is
-    #     the sign of the gap between the number it needs and the club it picked.
+    # 62. Pass 34 found the along miss is one-sided, and the side is the *rung*. Pass 36 gives the athlete a
+    #     partial swing and rewrites this check around what it does, because the pass-34 statement is now true
+    #     only where the pull is unavailable:
+    #
+    #     (i) where the club it picked can reach the number, the pull lands the ball on it — the rung's gap of
+    #         2 to 20 yd becomes 0 to 3, and 2 of the twelve distances come out inside a yard;
+    #     (ii) where it cannot — the cell's number is *below* the distance needed, and a partial swing only takes
+    #         something off — the ball is short by the whole gap and every ball that misses the green misses short.
+    #
+    #     Which of the two a distance gets is decided by `choose()`, and that is the finding this check exists to
+    #     keep: the pull is correct and insufficient. A club whose number is nearest is not a club that can get
+    #     there, and the half of the object that prices a too-long cell as nearly free is not built (WORK.md).
+    #     Twelve rounds rather than four, because what the pull leaves behind is the *notebook's* error, and at
+    #     four rounds most cells are still mostly prior — which is the honest reason the residuals below are a
+    #     yard or two and not zero.
     rung_hole = Hole(400, 4, "C", pin=0.0, sand=0)
-    gaps62 = {}
+    long62 = Athlete()
+    for k in range(12):
+        play_round(drawn_course(random.Random(3600 + k), 14.0, True), long62, GolfPutter(), green,
+                   learn=True, verbose=False, rng=random.Random(DEFAULT_SEED + k))
+    gaps62, pulls62 = {}, {}
     for d62 in range(100, 211, 10):
-        c62, g62 = settle61.choose(float(d62))
-        gaps62[float(d62)] = shot((0.0, 0.0), c62, g62, 0.0)["total"] / FT_PER_YD - d62
-    long_d62 = max(gaps62, key=lambda d: gaps62[d])
-    short_d62 = min(gaps62, key=lambda d: gaps62[d])
-    rung62 = {}
-    for d62 in (long_d62, short_d62):
-        got62 = approach_sample(settle61, d62, n=240, hole=rung_hole)
+        c62, g62 = long62.choose(float(d62))
+        p62 = long62.pull(c62.name, g62, float(d62))
+        pulls62[float(d62)] = (c62.name, g62, p62)
+        gaps62[float(d62)] = shot((0.0, 0.0), c62, p62, 0.0)["total"] / FT_PER_YD - d62
+    reached62 = [d for d in gaps62 if pulls62[d][2] < pulls62[d][1] - 1e-9]
+    stuck62 = [d for d in gaps62 if d not in reached62]
+    short62 = {}
+    for d62 in stuck62:
+        got62 = approach_sample(long62, float(d62), n=120, hole=rung_hole)
         miss62 = [r["along"] for r in got62 if r["lie"] != "green"]
-        short62 = sum(1 for a in miss62 if a < 0)
-        rung62[d62] = (len(miss62), short62)
-    share = {d: (s / n if n else 0.0) for d, (n, s) in rung62.items()}
-    check("the along miss is one-sided at a distance and the side is the rung, not a tail in the hands",
-          all(max(share[d], 1.0 - share[d]) > 0.90 for d in share)
-          and gaps62[long_d62] > 0.0 > gaps62[short_d62]
-          and all((share[d] > 0.5) == (gaps62[d] < 0.0) for d in share),
-          f"from {short_d62:.0f} yd this athlete takes the club whose number is nearest, and that club flies "
-          f"{gaps62[short_d62]:+.0f} yd against the number it needs: {rung62[short_d62][1]} of its "
-          f"{rung62[short_d62][0]} misses off the green finish short. From {long_d62:.0f} yd the nearest number "
-          f"is {gaps62[long_d62]:+.0f} yd and {rung62[long_d62][0] - rung62[long_d62][1]} of "
-          f"{rung62[long_d62][0]} misses finish long. Neither side is a tail: it is all of them, and the side is "
-          f"the sign of the gap. So what the along axis needs is a mixture over the *rungs* the choice can "
-          f"reach, and not the tail on the swing the record has been asking for since pass 19 — the reading that "
-          f"the game's misses are balls that come out heavy. The instrument this pass added to `--approach` is "
-          f"what showed it: at 170 yd 216 of 216 balls that missed the green missed it long, and at 190 yd 106 of "
-          f"106 missed it short, on an athlete that carries 7 iron at 1.00, a rung that flies 183. Six rungs to a "
-          f"club and six clubs is a coarse abacus, and a distance between two rungs is a distance this athlete can "
-          f"be wrong about on one side only. What would fix it is a partial swing — the club pulled back to the "
-          f"number, which every golfer has — and that is a pass of its own. It needs no curve: between two rungs "
-          f"the flight is straight to within 2.2% (measured chord by chord), so a pull multiplies the club's own "
-          f"number and nothing else, which is why it is practice and not arithmetic that makes it work")
+        short62[float(d62)] = sum(1 for a in miss62 if a < 0) / max(1, len(miss62))
+    best62 = min((abs(gaps62[d]), d) for d in reached62)
+    below62 = [d for d in stuck62 if gaps62[d] < -4.0]
+    # Stuck has two kinds and only one of them is the choice rule's fault: a cell whose number is *below* the
+    # distance (a deep pull would be needed and the pull only takes things off), and a cell whose number is
+    # already the distance, within the half-yard where pulling is not worth it. The second kind is the notebook
+    # landing the ball where it aimed, which is not a defect to assert.
+    near62 = [d for d in stuck62 if d not in below62]
+    check("a partial swing puts the ball on the number wherever its club can reach, and where it cannot the miss "
+          "is the whole gap and short",
+          len(reached62) >= 6 and len(below62) >= 1
+          and max(abs(gaps62[d]) for d in reached62) < 3.0 and best62[0] < 1.0
+          and all(abs(gaps62[d]) < 4.0 for d in near62) and all(short62[d] > 0.90 for d in below62),
+          f"at {len(reached62)} of the twelve distances from 100 to 210 yd this athlete pulls the club it picked "
+          f"back to the number, and the ball finishes within {max(abs(gaps62[d]) for d in reached62):.1f} yd of it "
+          f"— the best of them {gaps62[best62[1]]:+.1f} yd at {best62[1]:.0f}, against a rung that would have "
+          f"missed by up to "
+          f"{max(abs(shot((0.0, 0.0), [c for c in CLUBS if c.name == pulls62[d][0]][0], pulls62[d][1], 0.0)['total'] / FT_PER_YD - d) for d in reached62):.0f}"
+          f" yd. At {len(below62)} of the rest it cannot reach: the cell's own number is below the distance "
+          f"needed (" + ", ".join(f"{d:.0f} yd {gaps62[d]:+.0f}" for d in below62) + f") and a partial swing only "
+          f"takes something off, so the ball is short by the gap and every ball that misses the green misses short ("
+          + ", ".join(f"{d:.0f} yd {short62[d]:.2f}" for d in below62) + "). The remaining "
+          f"{len(near62)} are the notebook landing the ball where it aimed ("
+          + ", ".join(f"{d:.0f} yd {gaps62[d]:+.0f}" for d in near62) + "). So pass 34's finding stands and "
+          f"its remedy is half-built: the ladder's systematic error goes wherever the club can get there, and what "
+          f"decides whether it can is the choice rule — the nearest number is not the nearest reachable one, and "
+          f"pricing a too-long cell as nearly free is the other half of this object")
 
     # 63. Pass 34. How much a partial swing is *wrong* between two rungs — the question the pass-33 record
     #     answered from memory and answered badly. It said a linear pull of a 7% gap is 3% wrong and of a 30% gap
@@ -4078,12 +4248,14 @@ def approach_test(args) -> int:
         print(f"  {ge:6.2f}{m * 100:+9.0f}%{sd * 100:8.0f}%")
     print(f"\n  WHAT IT BELIEVES ABOUT ITS OWN LANDING, and what the ball does ({60 * args.streams} strokes a distance)")
     print(f"  {'distance':>9s}{'believes green':>16s}{'holds green':>13s}{'along, ft':>16s}"
-          f"{'on':>16s}{'hit':>6s}{'flies':>7s}{'gap':>6s}{'misses short/long':>19s}")
+          f"{'on':>16s}{'hit':>6s}{'pull':>7s}{'flies':>7s}{'gap':>6s}{'misses short/long':>19s}")
     # Pass 34. Three columns were missing, and without them the two green columns cannot be read: the cell the
     # athlete picked, what that cell *actually* flies, and which way the balls that missed the green missed.
     # The belief's error is not spread over the green — it is quantised by the rung. At 170 yd the nearest cell
     # in this bag flies 183, so every ball that misses misses *long*; at 190 the nearest is short of the number
     # and every miss is short. One ladder, two opposite one-sided days, and neither is a fact about the hands.
+    # Pass 36 adds the pull for the same reason: the *pulled* flight is what the shot does now, and a table that
+    # printed the rung's number beside a shot played at another effort would be describing a game nobody played.
     for d in (100, 120, 130, 150, 170, 190, 200):
         rows = []
         for st in range(args.streams):
@@ -4093,13 +4265,14 @@ def approach_test(args) -> int:
         sd_a = _sd([r["along"] for r in rows])
         club_d, gear_d = ath.choose(float(d))
         seen_d = ath.n[club_d.name][gear_d]
-        flight_d = shot((0.0, 0.0), club_d, gear_d, 0.0)["total"] / FT_PER_YD
+        pull_d = ath.pull(club_d.name, gear_d, float(d))
+        flight_d = shot((0.0, 0.0), club_d, pull_d, 0.0)["total"] / FT_PER_YD
         short_d = sum(1 for r in rows if r["lie"] != "green" and r["along"] < 0)
         long_d = sum(1 for r in rows if r["lie"] != "green" and r["along"] >= 0)
         believed = ath.landing_prob(hole, float(d) * FT_PER_YD)["green"]
         print(f"  {d:9.0f}{believed * 100:15.0f}%{held * 100:12.0f}%{along:9.0f} ± {sd_a:5.0f}"
-              f"   {club_d.name + '@' + format(gear_d, '.2f'):>13s}{seen_d:6d}{flight_d:7.0f}"
-              f"{flight_d - d:+6.0f}{short_d:11d}/{long_d:<7d}")
+              f"   {club_d.name + '@' + format(gear_d, '.2f'):>13s}{seen_d:6d}{pull_d * 100:6.0f}%"
+              f"{flight_d:7.0f}{flight_d - d:+6.0f}{short_d:11d}/{long_d:<7d}")
     print(f"\n  The two columns disagree wherever the entry the athlete picks is a cell its notebook is still wrong")
     print(f"  about — a beginner's 35% three-wood is believed 102 yd and carried in 52 (check 56) — and they disagreed")
     print(f"  most at a cell hit once or twice, whose number is still mostly the prior. Since pass 30 the landing is")

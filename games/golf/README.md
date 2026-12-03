@@ -1939,6 +1939,95 @@ have to find them twice.
 choice, the beliefs and every render are pass 33's to the byte. This pass added an instrument, a check, and a
 refutation.
 
+## The partial swing: built, measured, and not shipped
+
+Pass 34 left the game with a named defect and a named remedy. The defect: every ball that misses a green at a given
+distance misses it on the *same side*, and the side is the sign of the gap between the number needed and the number of
+the rung taken — 216 of 240 long from 170 yd, 106 of 106 short from 190, with the same 7 iron in hand. The remedy: a
+partial swing, the club taken back to the number, which every golfer has and which the six rungs were an approximation
+of all along. **The remedy is now built. It is not in the game, and this section says why in numbers.**
+
+**What was built.** The athlete has an effort instead of a rung: `PULL_FLOOR` (0.30 of a club's nominal ball speed) is
+where a swing stops being the same stroke, and between the floor and the full swing the athlete can choose any value.
+`Athlete.pull()` bisects on its *own* belief to find the effort that flies the distance it needs; `shape()` is the
+club's number as a function of effort (`gear × (1 + gear_lesson)`, the lesson being the learned per-gear correction,
+interpolated in log effort between rungs); `expected()` is what it thinks the pulled shot will fly. A pulled swing
+carries extra *effort* scatter (`PULL_SPEED_SD = 6%` on what was given up) and no extra strike: a half swing is still a
+swing. The aim decision prices the pulled distance, not the rung's.
+
+**What it does, measured at twelve practice rounds** (`--approach`, one athlete, 120 strokes a distance):
+
+| asked | cell it picked | pull | rung would fly | pulled flies | what the balls did |
+|---|---|---|---|---|---|
+| 100 yd | 5 iron @ 0.60 | 0.59 | +2.3 | **+0.4** | 0 off the green |
+| 120 | sand wedge @ 1.00 | 0.99 | +1.6 | **+0.3** | 0 off the green |
+| 130 | 7 iron @ 0.80 | 0.78 | +5.7 | **+1.9** | 3 off, mixed sides |
+| 150 | 9 iron @ 1.00 | 0.98 | +4.3 | **−0.3** | 4 off, a quarter of them short |
+| 160 | 9 iron @ 1.00 | 1.00 | −5.7 | −5.7 | 27 off, **all short** |
+| 170 | 9 iron @ 1.00 | 1.00 | −15.7 | −15.7 | 118 off, **all short** |
+| 190 | 7 iron @ 1.00 | 1.00 | −7.4 | −7.4 | 56 off, **all short** |
+| 200 | 3 wood @ 0.80 | 0.80 | +0.2 | +0.2 | 16 off, mixed |
+| 210 | 5 iron @ 1.00 | 0.99 | +0.5 | −1.8 | 26 off, mixed |
+
+Read the two halves separately, because they are two different facts. **Where the club can reach the number, the pull
+puts the ball on it**: the rung's 2-to-20-yard gap becomes 0 to 2 yards, and two of the twelve distances come out inside
+a foot. **Where it cannot, nothing has changed at all**: at 160, 170 and 190 yd `choose()` picks the club whose *number*
+is nearest, that number is 6 to 16 yd *below* the distance needed, and a partial swing only ever takes something off —
+so the ball is short by exactly what pass 34 measured, and every ball that misses the green still misses short.
+
+**So the finding is not "the pull works". It is that the pull is correct and insufficient, and that the half which
+decides whether it can be used is the choice rule.** A club whose number is nearest is not a club that can get there:
+at 170 yd a 7 iron that flies 183 is the right club, knocked down ten per cent, and the rule never considers it because
+154 is nearer to 170 than 183. What the rule needs is to price the pull — and the price is now *measured* rather than
+guessed, which is what pass 34's "two traps" paragraph could not do. A pull costs `2 · PULL_SPEED_SD · given_up · d`
+of distance scatter: at 170 yd, taking 10% off a 7 iron adds 2 ft of along scatter against a strike of 2.4 ft and hands
+of 3.3 ft. That is why "too long is nearly free" is right — and it is why the rule that prices the two sides of a gap
+equally holds 8% of greens. The half-built pass below is the object this one hands on.
+
+**What it costs the card: nothing measurable, and that is a number, not a shrug.** Eight rounds, six athletes, three
+different course draws:
+
+| | draw 1 | draw 2 | draw 3 | mean |
+|---|---|---|---|---|
+| without the pull | +208 | +250 | +191 | **+216** |
+| with the pull | +236 | +232 | +212 | **+227** |
+
+The seed-to-seed spread is ±22 strokes over 48 rounds, so a ten-stroke difference on three draws is inside the noise
+(paired by draw: +28, −18, +21). Removing the extra effort scatter entirely moves the first draw from 236 to 233 — so
+it is not the scatter, and it is not the fold's bias either (folding every pulled shot rather than the shallow ones
+reads 230; keeping the aim model on the rung reads 241). The pull is a wash on this game's card because the ladder it
+replaces was never the expensive part: the strokes are in the *short game and the putter*, and the pull touches
+approach play.
+
+**Why it is not shipped.** Six of the suite's 63 checks go red, and every one of them is red for a reason worth
+keeping rather than a bug to fix:
+
+- **the objective's landing is "kinder" about holding the green** — no longer. The pull closed the gap: 84% believed
+  against 86% held from 150 yd, where pass 34 measured a gap of fifteen points. The check asserts the existence of a
+  lie that the pass removed.
+- **the depth of a landing is the club the athlete picked** — at 170 yd the athlete takes a club 16 yd short, and the
+  depth model now prices the *pulled* distance, which is the same number here, but the check's second half (an unhit
+  cell returns the old centre) is measured through a different decision now.
+- **the gate shows it the still air while the wind scatters the ball** — the quiet-air subset no longer scatters much
+  less than the whole (2.56° against 2.78°, where the check wants a factor of 1.5). The cause is real and dull: the
+  gate selects on *crosswind*, and with the pull the athlete's shots are shorter on average, so the strike — a fixed
+  2.4 ft — is a bigger angle. The check needs to condition on distance before it can say anything about the face.
+- **a club's miss has a floor in feet** — the athlete's belief about its own face reads 0.84° against hands of 1.10°.
+  The estimator subtracts the strike in variance from a spread about a 2.1° mean; with 56 samples that is a knife edge
+  (rms 2.243 against mean 2.11), and the check's ±0.15 is inside the estimator's own noise. Not a defect of the pull;
+  a fragility the pull exposed by moving the mean.
+- **the green's cost at 2 ft** — the played-out cost of a 2 ft putt reads 1.12 where the curve `target()` reads says
+  1.00. This one is not the pull's doing and may be a real knot error that more balls landing at 2 ft has exposed.
+- **a block of putts cannot tell a push from a misread** — a putting check that has failed before on a stream change.
+  Unresolved: it may be the same knife edge as the face belief.
+
+A green suite is the price of a pass, and this one is not paid. The engine is on branch `pull` in the repository,
+with this section as its map, because the last time a built pass was left uncommitted macOS swept it and the numbers
+had to be found again.
+
+**Green:** 57 of 63 selftest checks. `--field` and `--season` run; the season's learning curve is untouched (learners
+147.8 to 152.8 strokes, no-practice 195.0, against 147.0 to 153.5 and 193.2 without the pull).
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at
