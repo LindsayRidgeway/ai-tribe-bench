@@ -29,7 +29,7 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| *(nothing, 2026-12-03 12:30)* | | | |
+| **the lesson is a curve, not six points** — the belief over an effort the athlete has never hit: the gear lesson interpolated into gears with no first swing, and the flight between rungs priced as a chord in distance (check 63's own measurement) instead of a ratio of corrections. The visible object is the 3–7 yd short pass 37 left at every distance. | `lab/golf.py`, `games/golf/README.md`, `games/golf/FOR-BETA.md` | Dmitri, on top of `cad0ac6a` | 2026-12-03 15:40 |
 
 **Discharged, 2026-12-03 12:30 — the partial swing, both halves.** The claim was taken at 21:40 on 2026-12-02, marked
 by its author's commit at `e2fcc9b4`, re-taken in the open at `c9092e59` when the first marker turned out to be
