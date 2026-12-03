@@ -2401,7 +2401,7 @@ whole throw; the *tossing* arm is not drawn, so the ball rises from a hand that 
 jump, so both feet are on the ground at a contact that is 8.8ft up; and there is still only one serve, so a fault
 costs the point rather than the serve.
 
-#### the tossing arm, measured instead of described (OPEN 2026-12-02 — the next thing, and it is bad)
+#### the tossing arm, measured instead of described (DONE 2026-12-03 — the cure is the section below)
 
 `?tossdebug` prints, on every frame of every throw (`tlc < 0.02`, deduped on the clock): the drawn ball, the drawn
 left hand, the drawn right hand, the two distances, and the three weights that could be moving them. Run over the
@@ -2430,6 +2430,45 @@ Two things this is NOT, both worth writing down before the cure:
   what the release is a release *of*: the ball leaves a hand at 3.2-4.4ft here, where a real toss leaves a hand at
   seven feet and rises two. That is a decision about the toss, not about the arm, and it is why this is written down
   and not rushed at the end of a turn.
+
+#### the toss leaves a hand at the top of its reach, and the arm goes with it (2026-12-03)
+
+Two changes, and the first is one number: `TOSS_RELEASE` **3.2 -> 6.0ft**. 3.2 is a hip. A serve's ball leaves a
+hand at the top of the reach, and the reach is measured, not assumed: the drawn left shoulder sits at **4.42ft** at
+the release (108 serves, p10 4.09, p90 4.60) and `solveArm`'s own arm is 1.777ft, so a release the hand can hold is
+about 6.0ft. `TOSS_OUT`/`TOSS_SIDE` went 0.7/0.8 -> 0.34/0.76, which is where the measured shoulder already is
+relative to the contact, so the hand does not have to reach across to hold its own ball. The toss is now **34 samples
+instead of 42** (0.68s, not 0.84) because the ball rises 3.4ft to the same peak instead of 6.2.
+
+The second is the arm. During a serve's throw the left arm is solved to a **point that moves**: the record's own
+release point (`toss[0]` — the sample the ball starts from, and the only place it can be said to leave a hand) while
+the ball is in it, then the point travels to wherever the ready pose already has the hand, arriving 0.45s after the
+strike. At that frame the target IS that hand, so the block hands over without moving the thing it hands over —
+measured, the hand moves **0.04ft a frame** (p90 0.07, max 0.07) through the throw, so there is no pop in it.
+
+| medians over the 108 serves | before | after |
+|---|---|---|
+| left hand height through the throw | 3.17ft | **6.00ft** |
+| hand to ball, at the release | 1.51ft | **0.84ft** |
+| hand to ball, at the ball's peak (9.36ft) | 5.95ft | **3.44ft** |
+| best serve in the film, at the release | 0.75ft | **0.05ft** |
+
+**And the honest half: 0.84ft is not zero, and the reason is geometry, not the pose.** Over the throw the release
+point is a median **2.62ft** from the left shoulder — p90 **4.25ft** — against a 1.777ft arm. So on more than half the
+serves the hand is at the end of a straight arm, 0.84ft short, and the arm cannot be asked for more. The per-serve
+vector from the shoulder to the release point has a median of only (-0.08, +1.71, -0.07) in x/height/z — which says a
+fixed offset from the contact is RIGHT in the middle of the distribution and wrong in its tails — but its x component
+runs from **-2.89ft to +2.62ft** across serves, and nothing about the contact says which serve is which. That spread
+is the next question, not a tuning knob: it is the same shape of defect as the net-line boolean, a quantity that is
+right on average and undecided per case.
+
+**What did not move.** The record was rebuilt at its own clock (`20261126`, 40 rallies) and diffed against the
+committed film: **every contact, path, `v0`, land and rally is identical — the only field that changed anywhere in
+the 108 shots is `toss`.** That is the invariant item 19 was built on ("set `TOSS_PEAK` to 0 and the film does not
+move a serve"), still holding under a change to the release. On the film's movement: frames over 1ft 30 -> 32 and
+over 0.5ft 591 -> 593, with the timeline shifted 0.16s by the shorter toss, so the clusters land a frame or two
+differently around the thresholds; the largest head speed is unchanged at 145-150ft/s and every over-1ft frame is at
+`tlc` +0.9 or later, i.e. in a break, not at a throw.
 
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 

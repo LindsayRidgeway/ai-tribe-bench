@@ -5853,14 +5853,21 @@ class TestTheServeHasAToss(unittest.TestCase):
     def test_the_toss_starts_at_a_hand_and_ends_on_the_contact(self):
         """The two ends, which are the only two places a toss can be caught out: the ball leaves a hand at a height
         a person can hold it at, near their own body, and it arrives exactly on the point `strike` says the serve
-        leaves from — not near it, on it, because the picture must not disagree with the strike about the ball."""
+        leaves from — not near it, on it, because the picture must not disagree with the strike about the ball.
+
+        THIS TEST USED TO SAY `2.8 < release < 3.6`, AND 3.6 WAS THE BUG (2026-12-03). A release at 3.2ft is a hip;
+        measured on `records/item31-after`, the drawn left shoulder is at **4.42ft** at the release, so the ball left
+        a hand held DOWN and then rose 6.2ft — twice a real toss — from a place a ball is never thrown. The number is
+        the top of the reach: the shoulder plus `solveArm`'s own 1.777ft arm, which is 6.0ft on a bent pair of knees.
+        So the bound is the ARM's, not a taste: a release the hand cannot hold is the defect this test exists for."""
         t = self.T
         contact = (2.2, t.WIDTH / 2 + 1.1, 8.8)
         pts = self.S.toss(contact, True)
         self.assertGreater(len(pts), 20, "too few samples to draw a toss")
         self.assertEqual(pts[-1], [round(v, 3) for v in contact], "the toss does not end on the contact point")
-        self.assertGreater(pts[0][2], 2.8, f"the ball left a hand at {pts[0][2]:.2f}ft")
-        self.assertLess(pts[0][2], 3.6, f"the ball left a hand at {pts[0][2]:.2f}ft — that is nobody's hand")
+        self.assertGreater(pts[0][2], 4.5, f"the ball left a hand at {pts[0][2]:.2f}ft — that is a hip, not a hand")
+        self.assertLess(pts[0][2], 7.0, f"the ball left a hand at {pts[0][2]:.2f}ft — no arm in this rig is that long")
+        self.assertGreater(pts[0][2] - 8.8, -4.0, "the release is so high the toss is a hand-off, not a throw")
         self.assertLess(abs(pts[0][1] - contact[1]), 2.0, "the release is not near the body")
         self.assertGreater(pts[0][0], 0.0, "the release is not on the server's own side of the contact")
 
@@ -11659,6 +11666,54 @@ class TestTheTossingArmIsNotUnderTheBall(unittest.TestCase):
     def test_the_two_things_it_is_not_are_written_down_before_the_cure(self):
         self.assertIn("it is not the record. The ball's throw is the engine's", self.backlog)
         self.assertIn("it is not a solver question yet", self.backlog)
+
+
+class TestTheTossLeavesAHandAtTheTopOfItsReach(unittest.TestCase):
+    """2026-12-03. The cure for the measured toss defect. `TOSS_RELEASE` 3.2 -> 6.0 (a hip is not a release), the
+    offsets cut to the measured shoulder's own place, and the tossing arm solved to a point that moves: the record's
+    release point while the ball is in the hand, then to wherever the ready pose has the hand by 0.45s after the
+    strike. The record was rebuilt and every contact, path, v0, land and rally came back identical — only `toss`
+    changed — which is the invariant item 19 rests on."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+        self.script = (REPO / "lab" / "tennis_script.py").read_text(encoding="utf-8")
+        self.film = (REPO / "games" / "tennis" / "records" / "item31-after.json").read_text(encoding="utf-8")
+
+    def test_the_release_is_at_the_top_of_the_reach(self):
+        self.assertIn("TOSS_RELEASE = 6.0 # ft above the court", self.script)
+        self.assertIn("TOSS_OUT = 0.34    # ft in front of the server's feet", self.script)
+        self.assertIn("TOSS_SIDE = 0.76", self.script)
+        self.assertNotIn("TOSS_RELEASE = 3.2", self.script)
+
+    def test_the_arm_is_solved_to_a_point_that_moves_and_hands_over(self):
+        self.assertIn('if (isHitter && sh.kind === "serve" && seg.tossDur && tlc < TOSS_ARM_OUT) {', self.page)
+        self.assertIn("const rel = _tossRel.set(sh.toss[0][0], sh.toss[0][2], sh.toss[0][1]);", self.page)
+        self.assertIn("const hNow = rig.bones[\"handL\"] ? rig.bones[\"handL\"].getWorldPosition(_tossHand) : null;", self.page)
+        self.assertIn('if (hNow) solveArm(rig, rel.clone().lerp(hNow, kk), "L");', self.page)
+        self.assertIn("const TOSS_ARM_OUT = 0.45;", self.page)
+        # ...and the hand-over lands inside the shot's own remaining time
+        self.assertIn("const armOut = Math.min(TOSS_ARM_OUT, Math.max(0.12, seg.dur - (seg.tossDur || 0) - 0.02));", self.page)
+
+    def test_the_film_was_rebuilt_and_the_toss_is_the_only_thing_that_moved(self):
+        import json
+        d = json.loads(self.film)
+        self.assertEqual(len(d["shots"]), 108)
+        tosses = [x for x in d["shots"] if x.get("toss")]
+        self.assertEqual(len(tosses), 65)
+        for t in tosses:
+            self.assertEqual(len(t["toss"]), 34)
+            self.assertAlmostEqual(t["toss"][0][2], 6.0, places=3)   # the release height
+            self.assertEqual(t["toss"][-1], t["contact"])              # and the last sample is the contact
+
+    def test_the_numbers_it_bought_are_in_the_prose(self):
+        for t in ("| hand to ball, at the release | 1.51ft | **0.84ft** |",
+                  "| left hand height through the throw | 3.17ft | **6.00ft** |",
+                  "**0.04ft a frame**",
+                  "the only field that changed anywhere in\nthe 108 shots is `toss`",
+                  "right on average and undecided per case"):
+            self.assertIn(t, self.backlog, t)
 
 
 class TestTheGaitFacesTheWalkItIsWalking(unittest.TestCase):

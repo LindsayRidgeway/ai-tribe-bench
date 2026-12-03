@@ -691,6 +691,7 @@ function stroll(rig, face, phase) {
    arm has the frame up in front of the shoulder. Both are aimed rather than rotated, so the pose survives any
    future change of bone roll. */
 const _upQ = new THREE.Quaternion();
+const _tossRel = new THREE.Vector3(), _tossHand = new THREE.Vector3();
 function chestTwist(rig, ang) {
   const b = rig.bones["chest"]; if (!b) return;
   const rest = b.userData.rest || (b.userData.rest = b.quaternion.clone());
@@ -1427,6 +1428,7 @@ const CARRY = q.get("carry") !== "0";   // ?carry=0 draws the build before item 
 const CARRY_PUMP = q.has("pump") ? Math.max(0, parseFloat(q.get("pump")) || 0) : 1.70;
 // ft the hand swings either side of the ready point, on the body's lateral axis. `?pump=` overrides it, because
 // how far it has to swing to cross the body's centre line is a measurement and not a preference.
+const TOSS_ARM_OUT = 0.45;   // seconds after the strike by which the tossing arm is back where the ready pose has it
 const CARRY_READY = 0.55;   // how far toward the take-back a RUNNING player carries the frame, all run long
 const PUMP_IN = 0.06;       // seconds for the carry's swing to arrive — short moves must still get their swing
 const PUMP_OUT = 0.06;      // and seconds to leave it before the pose snaps back to the standing one
@@ -2699,6 +2701,26 @@ function tick(now) {
     } else {
       headPose(rig, 0, new THREE.Vector3(Math.sin(rig.yaw), 0, Math.cos(rig.yaw)));
     }
+    // THE TOSSING ARM (2026-12-03). Item 19's remainder, and it is measured now rather than described: over the
+    // film's 108 serves the drawn left hand sits at hip height for the WHOLE throw — 3.17ft while the ball goes to
+    // 9.36 — and at the release it is **1.51ft** from the ball (median; 0.75 at best, 4.02 at worst), moving
+    // 0.12ft a frame, which is the walk's sway. So the ball is thrown by nobody.
+    //
+    // The arm is solved to a POINT THAT MOVES, exactly as the stroke's arm is: a ball held in the hand is drawn
+    // with the hand at the ball, so through the throw the target is the record's own release point (`toss[0]`,
+    // the sample the ball starts from and the only place it can be said to leave a hand), and from the strike it
+    // travels to where the ready pose already has the hand, arriving there at TOSS_ARM_OUT. At that last frame
+    // the target IS that hand, so the block hands over without moving the thing it hands over.
+    if (isHitter && sh.kind === "serve" && seg.tossDur && tlc < TOSS_ARM_OUT) {
+      const rel = _tossRel.set(sh.toss[0][0], sh.toss[0][2], sh.toss[0][1]);
+      // ...and the hand-over lands inside the shot's own remaining time, like the rise: a serve's segment can end
+      // 0.35s after the strike, and an arm still on its way down at the cut is the next segment's first frame.
+      const armOut = Math.min(TOSS_ARM_OUT, Math.max(0.12, seg.dur - (seg.tossDur || 0) - 0.02));
+      const k = Math.max(0, Math.min(1, tlc / armOut));
+      const kk = k * k * (3 - 2 * k);
+      const hNow = rig.bones["handL"] ? rig.bones["handL"].getWorldPosition(_tossHand) : null;
+      if (hNow) solveArm(rig, rel.clone().lerp(hNow, kk), "L");
+    }
 
     // THE TORSO, FRAME BY FRAME. `?torsodebug` — where the shoulder is and what put it there. The walk's cross-fade
     // and the stroke's own prep meet on the frame the fade reaches zero, and the one screen that is not the arm is
@@ -2738,12 +2760,19 @@ function tick(now) {
         _TOSSKEY.add(_key);
         const _lh = rig.bones["handL"] ? rig.bones["handL"].getWorldPosition(new THREE.Vector3()) : null;
         const _rh = rig.bones["handR"] ? rig.bones["handR"].getWorldPosition(new THREE.Vector3()) : null;
+        // ...AND THE SHOULDER THE TOSSING ARM HANGS FROM, because a hand that has to reach a release point is
+        // only a question once you know how far the point is from the shoulder. The arm's own length is 1.777ft
+        // (`solveArm`'s a + b, less 0.5%), so a release 2ft from the shoulder is not a pose to draw.
+        const _sl = rig.bones["upperarmL"] ? rig.bones["upperarmL"].getWorldPosition(new THREE.Vector3()) : null;
         console.log("debug toss", JSON.stringify([pl.name, +T.toFixed(3), +tlc.toFixed(3),
           +ballPos.x.toFixed(2), +ballPos.y.toFixed(2), +ballPos.z.toFixed(2),
           _lh ? _lh.toArray().map(v => +v.toFixed(2)) : null,
           _lh ? +_lh.distanceTo(ballPos).toFixed(3) : null,
           _rh ? +_rh.distanceTo(ballPos).toFixed(3) : null,
-          +serveLoad.toFixed(3), +windup.toFixed(3), +load.toFixed(2), poseSrc]));
+          +serveLoad.toFixed(3), +windup.toFixed(3), +load.toFixed(2), poseSrc,
+          _sl ? _sl.toArray().map(v => +v.toFixed(2)) : null,
+          _sl ? +_sl.distanceTo(ballPos).toFixed(3) : null,
+          _sl ? +_sl.distanceTo(_lh).toFixed(3) : null]));
       }
     }
     // ONE ROW PER DRAWN FRAME, AND IT IS THE FRAME. `?noprep` — the drawn racquet head in the body's own frame
