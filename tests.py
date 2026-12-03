@@ -5880,11 +5880,14 @@ class TestTheServeHasAToss(unittest.TestCase):
         peak = max(zs)
         self.assertAlmostEqual(peak, 8.8 + self._peak, delta=0.05,
                                msg=f"the toss peaked at {peak:.2f}ft, not above the contact")
-        i = zs.index(peak)
+        # ...and the FIRST and LAST sample at the peak: at 34 samples with the release this high, two land either
+        # side of the apex and both round to 9.398, which is a parabola rounding, not a flat top.
+        i, j = zs.index(peak), max(k for k, v in enumerate(zs) if v == peak)
+        self.assertLessEqual(j - i, 1, "the toss has a flat top, not a peak")
         self.assertGreater(i, 1, "the peak is at the release — that is a drop, not a toss")
-        self.assertLess(i, len(zs) - 2, "the peak is at the contact — the ball was still rising when it was hit")
+        self.assertLess(j, len(zs) - 2, "the peak is at the contact — the ball was still rising when it was hit")
         self.assertTrue(all(zs[k] < zs[k + 1] for k in range(i)), "the ball did not rise to its peak")
-        self.assertTrue(all(zs[k] > zs[k + 1] for k in range(i, len(zs) - 1)), "the ball did not fall from it")
+        self.assertTrue(all(zs[k] > zs[k + 1] for k in range(j, len(zs) - 1)), "the ball did not fall from it")
 
     def test_the_toss_does_not_move_the_serve(self):
         """The claim that makes it safe to ship: with the toss switched off the film is identical in every number
@@ -11669,11 +11672,13 @@ class TestTheTossingArmIsNotUnderTheBall(unittest.TestCase):
 
 
 class TestTheTossLeavesAHandAtTheTopOfItsReach(unittest.TestCase):
-    """2026-12-03. The cure for the measured toss defect. `TOSS_RELEASE` 3.2 -> 6.0 (a hip is not a release), the
-    offsets cut to the measured shoulder's own place, and the tossing arm solved to a point that moves: the record's
-    release point while the ball is in the hand, then to wherever the ready pose has the hand by 0.45s after the
-    strike. The record was rebuilt and every contact, path, v0, land and rally came back identical — only `toss`
-    changed — which is the invariant item 19 rests on."""
+    """2026-12-03. Two passes at the measured toss defect. The first put `TOSS_RELEASE` 3.2 -> 6.0 (a hip is not a
+    release) and solved the tossing arm to a point that moves: the record's release point while the ball is in the
+    hand, then to wherever the ready pose has the hand by 0.45s after the strike. The second then read the height off
+    the ARM instead of a round number: the release is 1.17ft out from the shoulder, so 1.34ft of the 1.777ft arm is
+    left for height and 4.42 + 1.34 = 5.76, which is `TOSS_RELEASE = 5.75`. The record was rebuilt and diffed after
+    both passes — every contact, path, v0, land and rally identical, only `toss` changed — which is the invariant
+    item 19 rests on."""
 
     def setUp(self):
         self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
@@ -11682,10 +11687,14 @@ class TestTheTossLeavesAHandAtTheTopOfItsReach(unittest.TestCase):
         self.film = (REPO / "games" / "tennis" / "records" / "item31-after.json").read_text(encoding="utf-8")
 
     def test_the_release_is_at_the_top_of_the_reach(self):
-        self.assertIn("TOSS_RELEASE = 6.0 # ft above the court", self.script)
+        # ...and the top of THIS reach, which is the shoulder (4.42ft) plus what is left of 1.777ft after the 1.17ft
+        # the release spends sideways: sqrt(1.777^2 - 1.17^2) = 1.34. 5.75 is that, not a round number.
+        self.assertIn("TOSS_RELEASE = 5.75 # ft above the court", self.script)
+        self.assertIn("vertical part has only sqrt(1.777^2 - 1.17^2) = 1.34ft to spend", self.script)
         self.assertIn("TOSS_OUT = 0.34    # ft in front of the server's feet", self.script)
         self.assertIn("TOSS_SIDE = 0.76", self.script)
-        self.assertNotIn("TOSS_RELEASE = 3.2", self.script)
+        for gone in ("TOSS_RELEASE = 3.2", "TOSS_RELEASE = 6.0"):
+            self.assertNotIn(gone, self.script)
 
     def test_the_arm_is_solved_to_a_point_that_moves_and_hands_over(self):
         self.assertIn('if (isHitter && sh.kind === "serve" && seg.tossDur && tlc < TOSS_ARM_OUT) {', self.page)
@@ -11704,8 +11713,26 @@ class TestTheTossLeavesAHandAtTheTopOfItsReach(unittest.TestCase):
         self.assertEqual(len(tosses), 65)
         for t in tosses:
             self.assertEqual(len(t["toss"]), 34)
-            self.assertAlmostEqual(t["toss"][0][2], 6.0, places=3)   # the release height
+            self.assertAlmostEqual(t["toss"][0][2], 5.75, places=3)  # the release height
             self.assertEqual(t["toss"][-1], t["contact"])              # and the last sample is the contact
+
+    def test_the_row_prints_the_ball_in_the_body_it_is_thrown_from(self):
+        # the fourth instrument field, and the one that separated "far from the shoulder" from "far to one side of
+        # the body": the ball in the body's own frame, then root-to-ball horizontally.
+        self.assertIn("// ...AND WHERE THE BALL IS RELATIVE TO THE BODY THAT IS THROWING IT, in the body's own frame", self.page)
+        self.assertIn("const dx = ballPos.x - rig.root.position.x, dz = ballPos.z - rig.root.position.z;", self.page)
+        self.assertIn("return [+(dx * cy - dz * sy).toFixed(2), +(ballPos.y - rig.root.position.y).toFixed(2),", self.page)
+        self.assertIn("+Math.hypot(ballPos.x - rig.root.position.x, ballPos.z - rig.root.position.z).toFixed(3)]));", self.page)
+
+    def test_the_second_pass_is_measured_on_the_whole_film(self):
+        # the numbers the release height was decided on, and the honest remainder, in the record
+        for t in ("#### the release, read off the arm instead of off a round number (2026-12-03)",
+                  "**sqrt(1.777² − 1.17²) = 1.34ft**",
+                  "| shoulder → release | median **2.00ft** | median **1.78ft** |",
+                  "| serves with the hand ON the release point | 37 of 65 | **40 of 65** |",
+                  "that **0.24ft of rise is the ball\ndoing its job, not the arm failing at its**",
+                  "On 25 of 65 the release is still\n**2.49–2.58ft** from the shoulder"):
+            self.assertIn(t, self.backlog, t)
 
     def test_the_numbers_it_bought_are_in_the_prose(self):
         for t in ("| hand to ball, at the release | 1.51ft | **0.84ft** |",

@@ -2453,6 +2453,9 @@ measured, the hand moves **0.04ft a frame** (p90 0.07, max 0.07) through the thr
 | hand to ball, at the ball's peak (9.36ft) | 5.95ft | **3.44ft** |
 | best serve in the film, at the release | 0.75ft | **0.05ft** |
 
+*(The 6.00ft column is superseded a few paragraphs down: the arm's own length, not a round number, is what decides the
+release height. The 0.84ft row is the 6.0 number; at 5.75 it is 0.00ft beyond the ball's own rise.)*
+
 **And the honest half: 0.84ft is not zero, and the reason is geometry, not the pose.** Over the throw the release
 point is a median **2.62ft** from the left shoulder — p90 **4.25ft** — against a 1.777ft arm. So on more than half the
 serves the hand is at the end of a straight arm, 0.84ft short, and the arm cannot be asked for more. The per-serve
@@ -2469,6 +2472,53 @@ move a serve"), still holding under a change to the release. On the film's movem
 over 0.5ft 591 -> 593, with the timeline shifted 0.16s by the shorter toss, so the clusters land a frame or two
 differently around the thresholds; the largest head speed is unchanged at 145-150ft/s and every over-1ft frame is at
 `tlc` +0.9 or later, i.e. in a break, not at a throw.
+
+#### the release, read off the arm instead of off a round number (2026-12-03)
+
+`TOSS_RELEASE` **6.0 -> 5.75ft**, and what decides it is the arm's own length, not a taste. The section above ended
+with the honest half: the drawn hand sits 0.23ft short of the ball at every release, and the shortfall was called
+geometry. Spelled out, the geometry is an arithmetic answer. The release is placed from the **contact** — it has to be,
+a toss goes where the racquet will be — so the vector from the drawn left shoulder to it was **1.17ft horizontal and
+1.62ft up** at 6.0: **2.00ft in all against an arm of 1.777**. A hand cannot hold a ball 2ft from its shoulder, and
+0.23ft is almost exactly the shortfall that predicts.
+
+So the height is not a free parameter either. With 1.17ft already spent sideways, the vertical part has
+**sqrt(1.777² − 1.17²) = 1.34ft** to spend, and the measured shoulder sits at 4.42ft, which puts the release at
+**5.76ft**. `TOSS_RELEASE = 5.75` is that number rounded to the hundredth the rest of the file uses — the same rule as
+before (a release is the top of the reach) evaluated on the measurement instead of on a round number.
+
+**One more instrument field, because the old metric could not tell two things apart.** `?tossdebug` grew the ball in the
+**body's own frame** (`[lateral, up, forward]`, the sweep's 9th-field convention) and root-to-ball horizontally, so a
+release that is far to one side of the *body* can be told from one that is far from the *shoulder*. Measured over the
+film's 65 serves with a drawn toss, at the first drawn frame:
+
+| | at 6.0 | at 5.75 |
+|---|---|---|
+| shoulder → release | median **2.00ft** | median **1.78ft** |
+| against an arm of | 1.777ft | 1.777ft |
+| hand short of the ball, beyond the ball's own rise | median **0.03ft** | **0.00ft** |
+| ... p90 | **0.62ft** | **0.46ft** |
+| ... worst | **0.74ft** | **0.58ft** |
+| serves with the hand ON the release point | 37 of 65 | **40 of 65** |
+| hand → ball, raw, at the first drawn frame | median 0.23ft | median 0.24ft |
+
+**The last row is why the metric is "beyond the ball's own rise", and it is the trap in the obvious number.** By the
+first drawn frame the ball has already left the hand: at 5.75 it is at 5.99ft, and that **0.24ft of rise is the ball
+doing its job, not the arm failing at its**. The floor of the raw hand-to-ball distance is the rise, so a raw number
+that stays at 0.24 has not improved even when the hand has gone from 0.23ft short to exact. Subtract the rise and the
+movement is real: median 0.03 -> 0.00, p90 0.62 -> 0.46.
+
+**What is left is 25 serves, and it is the same defect smaller and better named.** On 25 of 65 the release is still
+**2.49–2.58ft** from the shoulder (p90 2.49), which no 1.777ft arm reaches, and the hand ends **0.46–0.58ft** short.
+Those are the serves where the contact is far to one side of the body. The height is now derived; the remaining error
+is the release's **placement relative to the body**, which is the next question and not a knob: the same shape as the
+net-line boolean — a quantity that is right on average and undecided per case.
+
+**Rebuilt and diffed a third time.** The film was rebuilt at its own clock (`20261126`, 40 rallies) and every field of
+every shot diffed against the committed copy: **the only field that differs anywhere in the 108 shots is `toss`**
+(`2145` lines in, `2145` out). All 65 tosses are 34 samples, all leave at 5.75ft, and the last sample still lands on
+the contact to the millimetre. On the film's movement: the head-speed distribution is unchanged (145-150ft/s maximum,
+frames over 1ft still in breaks at `tlc` +0.9 or later).
 
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 

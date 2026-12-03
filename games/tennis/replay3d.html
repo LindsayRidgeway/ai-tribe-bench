@@ -2772,7 +2772,15 @@ function tick(now) {
           +serveLoad.toFixed(3), +windup.toFixed(3), +load.toFixed(2), poseSrc,
           _sl ? _sl.toArray().map(v => +v.toFixed(2)) : null,
           _sl ? +_sl.distanceTo(ballPos).toFixed(3) : null,
-          _sl ? +_sl.distanceTo(_lh).toFixed(3) : null]));
+          _sl ? +_sl.distanceTo(_lh).toFixed(3) : null,
+          // ...AND WHERE THE BALL IS RELATIVE TO THE BODY THAT IS THROWING IT, in the body's own frame, because a
+          // release 2.6ft from the shoulder is either a hand that cannot reach or a ball being let go of somewhere
+          // no hand is. `rel` is the same convention as the sweep's 9th field: lateral, up, forward.
+          (() => { const cy = Math.cos(rig.yaw), sy = Math.sin(rig.yaw);
+            const dx = ballPos.x - rig.root.position.x, dz = ballPos.z - rig.root.position.z;
+            return [+(dx * cy - dz * sy).toFixed(2), +(ballPos.y - rig.root.position.y).toFixed(2),
+                    +(dx * sy + dz * cy).toFixed(2)]; })(),
+          +Math.hypot(ballPos.x - rig.root.position.x, ballPos.z - rig.root.position.z).toFixed(3)]));
       }
     }
     // ONE ROW PER DRAWN FRAME, AND IT IS THE FRAME. `?noprep` — the drawn racquet head in the body's own frame
