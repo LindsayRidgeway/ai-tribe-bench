@@ -1383,6 +1383,7 @@ function beside(north, px) {
 let T = 0, playing = true, T0 = performance.now(), firstFrame = true, lastCam = null, signAlways = false;
 let _POSEKEY = new Set();
 let _TORSOKEY = new Set();   // the `?noprep` rows already printed, so one instant prints once however often it is ticked
+let _TOSSKEY = new Set();    // and the `?tossdebug` rows, on the same rule
 const q = new URLSearchParams(location.search);
 // `solveArm` has no clock of its own; the frame it is called on does. `?ikdebug` hangs off both.
 let _ikT = 0;
@@ -2723,6 +2724,26 @@ function tick(now) {
           // the field that says which frame that happened on instead of which branch it must have been.
           [ +wait.x.toFixed(2), +wait.y.toFixed(2), +wait.z.toFixed(2) ],
           rig.bones["handR"] ? +wait.distanceTo(rig.bones["handR"].getWorldPosition(new THREE.Vector3())).toFixed(3) : null]));
+      }
+    }
+    // THE TOSSING ARM, FRAME BY FRAME. `?tossdebug` — item 19's remainder, and it is one number: how far the
+    // DRAWN left hand is from the DRAWN ball through the throw (tlc < 0 is the toss; tlc 0 is the contact). The
+    // record already says what the ball does — 3.2ft at the release, its own G, 0.84s — so the whole question is
+    // whether a hand is under it, and until this row existed the answer was inferred from a screenshot at one
+    // instant ("1.25ft from the arm at the release"). Printed after every pose block, so it is the frame drawn.
+    if (q.has("tossdebug") && tlc < 0.02) {
+      const _key = pl.name + "|" + T.toFixed(3);
+      if (!_TOSSKEY.has(_key)) {
+        if (_TOSSKEY.size > 4096) _TOSSKEY.clear();
+        _TOSSKEY.add(_key);
+        const _lh = rig.bones["handL"] ? rig.bones["handL"].getWorldPosition(new THREE.Vector3()) : null;
+        const _rh = rig.bones["handR"] ? rig.bones["handR"].getWorldPosition(new THREE.Vector3()) : null;
+        console.log("debug toss", JSON.stringify([pl.name, +T.toFixed(3), +tlc.toFixed(3),
+          +ballPos.x.toFixed(2), +ballPos.y.toFixed(2), +ballPos.z.toFixed(2),
+          _lh ? _lh.toArray().map(v => +v.toFixed(2)) : null,
+          _lh ? +_lh.distanceTo(ballPos).toFixed(3) : null,
+          _rh ? +_rh.distanceTo(ballPos).toFixed(3) : null,
+          +serveLoad.toFixed(3), +windup.toFixed(3), +load.toFixed(2), poseSrc]));
       }
     }
     // ONE ROW PER DRAWN FRAME, AND IT IS THE FRAME. `?noprep` — the drawn racquet head in the body's own frame

@@ -2401,6 +2401,36 @@ whole throw; the *tossing* arm is not drawn, so the ball rises from a hand that 
 jump, so both feet are on the ground at a contact that is 8.8ft up; and there is still only one serve, so a fault
 costs the point rather than the serve.
 
+#### the tossing arm, measured instead of described (OPEN 2026-12-02 — the next thing, and it is bad)
+
+`?tossdebug` prints, on every frame of every throw (`tlc < 0.02`, deduped on the clock): the drawn ball, the drawn
+left hand, the drawn right hand, the two distances, and the three weights that could be moving them. Run over the
+whole film it re-ticks every toss — **108 of them, 7,136 rows** — and the answer is not "1.25ft at the release", which
+is a screenshot at one instant. Medians, over the 108 serves:
+
+| `tlc` | ball height | left hand height | **left hand to ball** |
+|---|---|---|---|
+| -0.8 (the release) | 4.40ft | 3.17ft | **1.86ft** |
+| -0.6 | 7.05 | 3.22 | **4.00** |
+| -0.4 | 8.86 | 3.14 | **5.81** |
+| -0.2 (the peak, 9.36ft) | 9.36 | 3.49 | **5.95** |
+| 0 (the contact) | 8.92 | 3.96 | **5.10** |
+
+The ball rises five feet; **the hand stays at hip height for the whole throw**. At the release frame the gap is
+0.75ft at the best serve in the film, **1.51ft at the median, 3.57ft at the 90th percentile and 4.02ft at the worst**,
+and it is at its minimum at the release — so this is not a hand that throws and then stops, it is a hand that is
+never at the ball. Per-frame movement of the hand through a toss: median **0.12ft**, at most 0.22 — the walk's sway.
+
+Two things this is NOT, both worth writing down before the cure:
+
+- it is not the record. The ball's throw is the engine's (`TOSS_PEAK` 0.6ft above a contact at 8.8ft, its own `G`,
+  0.84s, and the last sample is the contact to the millimetre); nothing here disputes it.
+- it is not a solver question yet. The hand at hip height is 1.5ft *from the shoulder* through the throw, so it is
+  reachable in both places — the arm is simply not being asked for the ball. Whoever writes the cure has to decide
+  what the release is a release *of*: the ball leaves a hand at 3.2-4.4ft here, where a real toss leaves a hand at
+  seven feet and rises two. That is a decision about the toss, not about the arm, and it is why this is written down
+  and not rushed at the end of a turn.
+
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 
 The founder, 2026-11-19, on what "an integral part of Kythe" means, and it is not embedding a film in a page:

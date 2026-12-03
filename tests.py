@@ -11626,6 +11626,41 @@ class TestTheSettleAtTheNetIsNotTheReadySide(unittest.TestCase):
         self.assertIn("a DIFFERENT call than the one", self.backlog)
 
 
+class TestTheTossingArmIsNotUnderTheBall(unittest.TestCase):
+    """2026-12-02. Item 19's remainder, measured instead of described. `?tossdebug` prints the drawn ball and the
+    drawn left hand on every frame of every throw. Over the film's 108 serves the hand is at its CLOSEST to the ball
+    at the release and that closest distance is 0.75ft at the best serve, 1.51ft at the median, 4.02ft at the worst,
+    and then the ball rises five feet while the hand stays at hip height for the whole throw."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_row_prints_the_drawn_ball_and_both_drawn_hands(self):
+        self.assertIn('if (q.has("tossdebug") && tlc < 0.02) {', self.page)
+        self.assertIn('console.log("debug toss", JSON.stringify([pl.name, +T.toFixed(3), +tlc.toFixed(3),', self.page)
+        self.assertIn("_lh ? +_lh.distanceTo(ballPos).toFixed(3) : null,", self.page)
+        self.assertIn("_rh ? +_rh.distanceTo(ballPos).toFixed(3) : null,", self.page)
+
+    def test_it_is_deduped_on_the_clock_like_every_other_row(self):
+        self.assertIn("let _TOSSKEY = new Set();", self.page)
+        self.assertIn("if (!_TOSSKEY.has(_key)) {", self.page)
+        self.assertIn("if (_TOSSKEY.size > 4096) _TOSSKEY.clear();", self.page)
+
+    def test_the_numbers_it_bought_are_in_the_prose(self):
+        for t in ("**108 of them, 7,136 rows**",
+                  "| -0.8 (the release) | 4.40ft | 3.17ft | **1.86ft** |",
+                  "| -0.2 (the peak, 9.36ft) | 9.36 | 3.49 | **5.95** |",
+                  "**the hand stays at hip height for the whole throw**",
+                  "1.51ft at the median, 3.57ft at the 90th percentile and 4.02ft at the worst",
+                  "median **0.12ft**, at most 0.22"):
+            self.assertIn(t, self.backlog, t)
+
+    def test_the_two_things_it_is_not_are_written_down_before_the_cure(self):
+        self.assertIn("it is not the record. The ball's throw is the engine's", self.backlog)
+        self.assertIn("it is not a solver question yet", self.backlog)
+
+
 class TestTheGaitFacesTheWalkItIsWalking(unittest.TestCase):
     """2026-12-02. `debug ik4` grew the two ends of the arc and their dot, and the answer to the settle at the net
     was that BOTH ends move: `_r1`'s direction mirrored in x and z for both players in opposite directions, at 100fps
