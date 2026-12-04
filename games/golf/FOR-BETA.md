@@ -181,9 +181,10 @@ distance between two rungs as a product where the flight draws it as a straight 
 the raw ladder, which is 55% long at 0.45 and 153% long at 0.25. Both are gone. At a settled athlete the ball now
 finishes within two yards of the number asked for at six of the seven distances from 120 to 200 yards (it was five
 or seven yards short at five of them), and the median miss over the twelve `--selftest` distances halves from 12.5
-to 6.0. On the season card the five learners go **144.2 / 146.2 / 146.5 / 148.2 / 148.2** over four rounds against
-148.2–155.5 before this change, with the athlete that never practises at **179.0** against 181.2 — so practice is
-worth about 34 strokes over four rounds where it was worth 26. The field card, which is the noisier instrument, says
+to 6.0. On the season card the five learners go **144.2 (±2.2) / 146.2 (±6.2) / 146.5 (±4.0) / 148.2 (±5.8) /
+148.2 (±4.0)** over four rounds against 148.2–155.5 before this change, with the athlete that never practises at
+**179.0 (±6.4)** against 181.2 — so practice is worth about 34 strokes over four rounds where it was worth 26. The
+learners' bands overlap; the frozen player's does not. The field card, which is the noisier instrument, says
 "not worse" (mean +26.6 → +24.0 over eight rounds, inside a ±22 seed spread) and says it clearly for the player who
 cannot learn (+83 → +61).
 

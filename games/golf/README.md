@@ -2210,6 +2210,10 @@ bias −2.03°) now reads:
 | pass 37's gap | −7 | −3 | +1 | −0 | −5 | −5 | −5 |
 | this pass | **+11** | +1 | +1 | +1 | +2 | +1 | +1 |
 
+Each entry is the mean of 240 strokes minus the number asked for. `--approach` prints the *along* spread of those
+strokes (`34 ± 7` ft at 100 yd, `3 ± 12` at 200) but not the spread of the flight itself, so the uncertainty on a
+"+1" is not printed — it is a gap in the instrument, named here rather than filled with a number nobody measured.
+
 Six of the seven distances are within two yards, where five of them were five or seven yards short; the median
 absolute gap is 1 yd against 5. The one that got worse is the shortest, and it is worth naming rather than averaging
 away: at 100 yd the choice now takes a **full sand wedge** rather than a pulled five iron, and the wedge's prior is
@@ -2231,9 +2235,11 @@ On the field instrument, eight rounds of nine holes, every athlete on the same c
 
 Two and a half strokes over eight rounds is inside the ±22 seed spread, so the field says "not worse" and not "much
 better". The athlete that never practises improved by 22, which is the shape of this change: a better *prior* is worth
-most to a player who cannot learn. The season card says the same in its own units — four rounds, four bags:
-**144.2 / 146.2 / 146.5 / 148.2 / 148.2** against 148.2–155.5 before pass 38, with the frozen player at **179.0**
-against 181.2 — so practice is worth about 34 strokes over four rounds where it was worth 26 before the curve.
+most to a player who cannot learn. The season card says the same in its own units — four rounds, four bags, each athlete's own spread across its four
+practice sessions in brackets: **144.2 (±2.2) / 146.2 (±6.2) / 146.5 (±4.0) / 148.2 (±5.8) / 148.2 (±4.0)** against
+148.2–155.5 before pass 38, with the frozen player at **179.0 (±6.4)** against 181.2 — so practice is worth about 34
+strokes over four rounds where it was worth 26 before the curve. Those bands overlap each other; what does not overlap
+is the frozen player's.
 
 **What is still wrong.** The read learner's *size*: it reads +0.48 to +1.40 across nine courses where the truth is
 +0.67, and with the hands' noise it converges high. Held at each of those readings on the same courses, an athlete
