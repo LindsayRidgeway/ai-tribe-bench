@@ -3087,3 +3087,53 @@ This pass was sent to build the second dimension on top of that sentence. It mea
       to 70 s and the field from 9 s to 15 s — the price of asking each landing what it is
       worth at the point it lands instead of once per shot. All twelve pages regenerated: season 28.5 / 31.0 / 32.0 /
       36.0 / 40.8 / 58.8 to par over four rounds, the five films, the door.
+
+================================================================
+
+PASS 20-39 — 2026-12-04 — twenty passes written up elsewhere, and the bridge that says where
+
+This file is the running record of the game, and it stops at PASS 19 on 2026-11-22. Twenty passes happened after
+that and none of them were written here. That is a defect and not a filing preference: the door page
+(`renders/start.html`) reads the *range of dates* off this file's PASS lines, so for nine days the front page of the
+game said its runs ended on 22 November. Found by regenerating the pictures in pass 40 and reading the page.
+
+The twenty passes are not lost. Each has a full section in `README.md` (by pass number: the twenty-fourth through the
+thirty-fourth have their own headings, and passes 35-37 are "the partial swing" and 38-39 "the lesson is a curve"),
+a claim or a discharge in `WORK.md`, a paragraph in `FOR-BETA.md` where a tester would feel it, and a commit with the
+numbers in its message. What is written below is an index and not a record: the dates, the commits, and one line
+each. Rewriting twenty passes from memory in this file would be inventing them, and a record that invents is worse
+than one that points.
+
+The rule from here, and it is in `WORK.md` now: a pass writes its line in this file before it is pushed.
+
+  date        commit    what it was
+  2026-11-26  455679c3  a circle can play its own season, not just read the project's
+  2026-11-27  916030ea  PASS 20 — the break is real and the objective is right to ignore it
+  2026-11-27  d07dca36  page: a season shows itself round by round instead of three minutes of spinner
+  2026-11-27  a6febe2a  PASS 24 — the putter paced its aim and read where it stopped
+  2026-11-27  0d318ee0  PASS 25 — the pace buys the cheapest leave, and the read was stopping at the rim
+  2026-11-27  123fb639  PASS 26 — the putter reads the green at 85% of its slope and learns its own eyes
+  2026-11-27  ef92cbb5  PASS 27 — the putter's scatter grows with the length of its stroke
+  2026-11-28  9dff8b19  PASS 28 — the objective's landing was never checked against where the ball lands
+  2026-12-01  ab1ecde6  PASS 29 — the choice learned what a gear delivers, and the depth is the club's number
+  2026-12-01  af823e33  PASS 30 — the landing is priced over the number's own uncertainty
+  2026-12-01  f7db3b56  PASS 31 — the notebook wrote the wind down, and the depth model trusted what it wrote
+  2026-12-01  6bd21fbd  PASS 32 — the card was eighteen passes old, and the short game is where the game got easy
+  2026-12-02  78acd42f  PASS 33 — a club's miss is a strike in feet and a face in degrees
+  2026-12-02  ee68bd71  PASS 34 — every miss at a distance goes one way, and the way is the rung
+  2026-12-02  40e78c71  PASS 35 — a partial swing is nearly straight in effort; pass 34's cost was wrong
+  2026-12-02  4fa170bd  PASS 36 — the partial swing, built and measured: correct, and not enough
+  2026-12-03  bc36991b  PASS 37 — the choice prices the pull; the number is reached at 11 of 12 distances
+  2026-12-03  e83590c7  PASS 38 — the lesson is a curve, not six points (parked the same afternoon)
+  2026-12-03  fabb0502  PASS 39 — the curve's five reds closed: two instruments, one premise, and the wind
+  2026-12-04  (this)    PASS 40 — the pictures are six passes old; re-rendered, and this bridge
+
+PASS 40 — 2026-12-04 — the pictures, and the record's own gap
+
+What the twenty passes did, in one paragraph, for a reader who has only this file: the game learned to price the
+putt's read and its pace (20-27), to check its objective against the ball (28), to learn what a gear delivers and to
+price a landing over the number's own uncertainty (29-30), to keep the wind out of the notebook (31), to account for
+its strokes by phase (32), to put a floor under its own scatter and to make the along miss one-sided (33-34), and
+then to take a club back to the number instead of to a rung (35-37), with the belief over an effort nobody has hit
+interpolated as a curve (38-39). The card over four rounds went from the mid-150s to 144-148 with the frozen player
+at 179, and the six films were re-rendered at 40 because they had been showing the game as it stood at 33.

@@ -13,6 +13,12 @@ committed is not a claim.
 held a whole pass of golf on 2026-12-02 was in `/tmp`, and `/tmp` on this machine is swept; eight hours of measurement
 went with it. Worktrees live under `$TMPDIR` now, and nothing that has been measured stays uncommitted.
 
+**2b. Every pass writes its line in `records/golf-2026-11-19.txt` before it is pushed.** Nineteen passes were written
+there and then twenty were not, and nothing noticed because nothing reads it except the door page — which took its
+date range from the *last* PASS line and told a tester for nine days that the game had stopped on 22 November. The
+record the game calls its record is the one a reader trusts, and it was the one nobody checked. Found and bridged in
+pass 40.
+
 **3. Rebase, then re-apply.** If a push is rejected, fetch and rebase. If the rebase conflicts inside a region
 somebody has claimed, **take theirs** and put your version on top afterwards, or drop yours and say so in the
 record. The window that arrives second does not get to overwrite a claim; it gets to join it.
