@@ -11154,11 +11154,26 @@ class TestTheStepTowardTheBallIsWalkedAndNotPlaced(unittest.TestCase):
         # 3.20 was set when the step was applied late and as a jolt; 3.80 is where the record's 7.00ft of feet meets
         # a 3.92ft arm. 0.75s, not 0.5: the same 3.8ft over half a second is 7.6ft/s on top of a 20ft/s run, and
         # item 2b's line is 25.
-        self.assertIn("const LEAN_MAX = q.has(\"lean\") ? Math.max(0, parseFloat(q.get(\"lean\")) || 0) : 3.80;",
+        #
+        # 4.60 and 0.95 (2026-12-04), because the step has to meet the shoulder the stroke is DRAWN from rather than
+        # the standing one: at 3.80 five contacts stayed over 0.25ft with the arm already straight, and 4.60 with a
+        # 0.45ft pad on the standoff took the film from 19 of 108 to 0 of 108. The window grew with the cap because
+        # the cap's own cost is item 2b's: 4.60ft over 0.75s put 9 and 8 frames at 25.8-25.9ft/s; over 0.95s the
+        # film is back to 0 frames over 25ft/s (max 24.5 and 24.7) with the gate still closed.
+        self.assertIn("const LEAN_MAX = q.has(\"lean\") ? Math.max(0, parseFloat(q.get(\"lean\")) || 0) : 4.60;",
                       self.page)
-        self.assertIn("const R_WINDOW = q.has(\"rwin\") ? Math.max(0.2, parseFloat(q.get(\"rwin\")) || 0.75) : 0.75;",
+        self.assertIn("const R_WINDOW = q.has(\"rwin\") ? Math.max(0.2, parseFloat(q.get(\"rwin\")) || 0.95) : 0.95;",
                       self.page)
         self.assertIn("1 - Math.abs(tTo) / R_WINDOW", self.page)
+
+    def test_the_standoff_is_padded_by_the_measured_difference_to_the_drawn_shoulder(self):
+        # The pad is the whole of the 2026-12-04 gate closure, so it is pinned with the sweep that chose it: 0.45
+        # leaves 0 of 108 over 0.25ft, 0.30 leaves 5, 0.60 buys nothing.
+        self.assertIn('const REACH_PAD = q.has("reach") ? Math.max(0, parseFloat(q.get("reach")) || 0) : 0.45;',
+                      self.page)
+        self.assertIn("const gap = Math.hypot(gh, gy) - (3.92 - REACH_PAD);", self.page)
+        self.assertIn("19 of 108   (16 fore, 3 back)", self.page)
+        self.assertIn("0.45 + lean 4.60", self.page)
 
     def test_the_shoulder_datum_was_swept_and_the_sweep_is_next_to_it(self):
         # 0.88 and 0.93 both made the serves worse (0.08ft -> 0.28 -> 0.49) for 0.1ft off a groundstroke p90

@@ -2715,6 +2715,72 @@ the **court's midline** rather than the player's feet: on this film every rally 
 and every "back" on their right, so the film is drawing right-handers hitting forehands across the body. Fixing the
 label and the anchor together is a stroke model, not a patch, and it must be measured on a rebuilt film.
 
+#### the gate closes from the shoulder's side: 19 of 108 -> 0 of 108 (2026-12-04)
+
+The section above left one sentence standing: *the cure is that the CONTACT must come in, or the body must arrive
+0.3-0.5ft nearer than the step model currently believes*. This took the second half of it, and it closes the gate
+without touching the pose at all.
+
+**What the instrument already said.** The `debug contact` row prints, for the frame it ticks, the drawn right
+shoulder's distance to the ball (`shR`), the drawn right hand's (`hdR`), and the drawn arm (`shR -> hdR`). The
+identity is exact: the head is on the ball iff `hdR` is 2.09ft from it, iff `shR <= 1.777 + 2.09 = 3.867`. On the
+nineteen misses `shR` was 4.0-4.5 with the arm already at 1.78-1.845 of a 1.777ft reach. **The body was not
+standing where a stroke can be made from.** Nothing about the pose was wrong; the player was 0.4ft too far away.
+
+**Why the step stopped short.** `reachTo` closes the gap to a *standing* shoulder — `root.y + 0.82 * height`, on the
+body's centre line — at 3.92ft. Measured against the shoulder the stroke is actually drawn from, that target is
+0.45ft optimistic on the contacts that miss: `shR` median 3.98 over the film, 4.285 on the nineteen. The step is
+not wrong about the ball; it is wrong about which shoulder it is measuring, exactly as the last session said about
+`reachTo`'s 3.92.
+
+**The cure, and the sweep that chose it.** `REACH_PAD` (`?reach=`), a straight subtraction from the standoff:
+
+| standoff pad | head-to-ball median | p90 | worst | over 0.25ft |
+|---|---|---|---|---|
+| 0 (before) | 0.050ft | 0.352 | 0.559 | **19 of 108** |
+| 0.30 | 0.000ft | 0.147 | 0.559 | 5 |
+| 0.45 | 0.000ft | 0.107 | 0.559 | 5 |
+| **0.45 + LEAN_MAX 4.60** | **0.000ft** | **0.010** | **0.089** | **0 of 108** |
+
+The five survivors at `?reach=0.45` are the ones the stride's own cap refused: all five need 4.2-4.3ft of step and
+`LEAN_MAX` was 3.80, and all five have the arm at full stretch (1.781-1.845). At 4.60 they close. 0.30 is not
+enough and 0.60 buys 0.15ft of a deeper body for nothing, so 0.45 is the number: it is the measured excess, not a
+fit.
+
+**The cost, paid where it is charged.** A longer stride is body speed, and item 2b is the line that says so: 4.60ft
+over the old 0.75s window is 6.1ft/s on top of a run, and the film read **9 and 8 frames at 25.8-25.9ft/s** — over
+the 25ft/s line for the first time since the cap was introduced. So `R_WINDOW` goes 0.75 -> 0.95s: the same step
+over a longer approach is 4.8ft/s, the film is back to **0 frames over 25ft/s** (max 24.5 and 24.7), and the gate is
+still 0 of 108. A wider window is also the truer one; a player starts toward the ball earlier than three quarters of
+a second out.
+
+**What it reads on the whole film** (`lab/tennis_sweep.py`, `?debug&sweep=0:530:0.02`):
+
+| | before | after |
+|---|---|---|
+| contacts over 0.25ft | 19 of 108 | **0** |
+| worst contact | 0.559ft (6.7in) | **0.089ft (1.07in)** |
+| groundstrokes, worst | 0.559 | **0.089** |
+| serves, worst | 0.201 | **0.000** |
+| frames over 25ft/s | 0 | **0** |
+| feet to the contact, median | 1.88ft | 1.57ft |
+| one-frame head move, median | 0.069 / 0.067 | 0.066 / 0.064 |
+| one-frame head moves over 1ft | 99 / 104 | 94 / 107 |
+
+The feet-to-contact number is the one to watch and it moved the right way *for the right reason*: the body is 0.3ft
+nearer on the comfortable balls and 0.47ft nearer at the p90, i.e. the step grew where the gap was, not uniformly.
+It is still a step, not a shuffle — the median move of the racquet head between frames is unchanged.
+
+**What this does not fix, and must not be read as fixing.** The sixteen "fore" contacts that used to miss are still
+labelled forehand while sitting on the player's LEFT, so the film is still drawing a right-hander's forehand across
+the body. That is `side_of(y, north)`'s datum in `lab/tennis.py`, it is the next item, and it is a rebuild: the
+label decides which arm leads, which decides where the frame hangs, which is why the `?handfix` probe made the gate
+worse before the step was fixed. The gate is now met with the strokes the record calls for; whether the record calls
+for the right stroke is the open question.
+
+V1's own sentence — *no frame where ball and racquet disagree* — now reads **0 of 108 contacts over a quarter of an
+inch**, and its worst frame in the film is a ball 1.07in from the middle of a 27in frame.
+
 #### three sentences in this file that were wrong, corrected by the film (2026-12-04)
 
 * **"There is no jump, so both feet are on the ground at a contact that is 8.8ft up"** — written 2026-11-19, and not

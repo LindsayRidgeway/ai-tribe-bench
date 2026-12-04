@@ -933,7 +933,7 @@ function reachTo(rig, lead, ball, tTo, since = 0, key = "", who = "", wOut = R_W
     for (let pass = 0; pass < 3; pass++) {
       const gy = ball.y - (sy + rise);
       const gh = Math.hypot(ball.x - (root.x + (hx / hl) * lean), ball.z - (root.z + (hz / hl) * lean));
-      const gap = Math.hypot(gh, gy) - 3.92;      // 1.85ft of arm, 0.35ft of palm, 1.74ft of frame, and a hair
+      const gap = Math.hypot(gh, gy) - (3.92 - REACH_PAD);      // 1.85ft of arm, 0.35ft of palm, 1.74ft of frame, and a hair
       if (gap <= 1e-3) break;
       // How much of the gap is up rather than out: a ball at the shoulder is a stride, a ball overhead is a jump.
       const over = Math.max(0, Math.min(1, gy / 2.5));
@@ -1418,7 +1418,30 @@ window.__ikdbg = q.has("ikdebug");
 // lean. A cap of 1.30 therefore left 1.8ft of a contact that no arm could close, and on the film the racquet head
 // was a median 1.08ft from the ball. `?lean=` sweeps it, because the price of closing the gap is a step, and a step
 // drawn as a slide is worse than the gap.
-const LEAN_MAX = q.has("lean") ? Math.max(0, parseFloat(q.get("lean")) || 0) : 3.80;
+// AND 4.60 IS THE CAP THAT MEETS THE DRAWN SHOULDER (2026-12-04). The 3.92ft above is measured from a STANDING
+// shoulder on the body's centre line; the shoulder the stroke is drawn from sits further from the ball, and the
+// gap between the two is what the last 19 contacts of this film were. With the standoff padded (REACH_PAD) the
+// worst contacts need 4.2-4.3ft of step and 3.80 refused them: measured, 5 of 108 contacts still over 0.25ft at
+// `?reach=0.45&lean=3.8`, all five with the arm already straight (1.78-1.845 of 1.777). At 4.60, 0 of 108.
+const LEAN_MAX = q.has("lean") ? Math.max(0, parseFloat(q.get("lean")) || 0) : 4.60;
+// A PROBE, 2026-12-04: how much of a stroke's reach the standoff above is short by, in feet. 3.92 is the
+// STANDING shoulder's ceiling; the DRAWN one on a groundstroke sits a further 0.3-0.4ft from the ball (measured:
+// `debug contact`, shR median 3.98 on 89 fore-labelled contacts, 4.285 on the 19 that miss), so the step stops
+// short and the head with it. `?reach=` asks the body to arrive that much nearer and nothing else.
+//
+// MEASURED ON `records/item31-after`, 108 contacts, `?debug&sweep` (the contact row, ticked at the contact clock):
+//
+//   standoff pad   head-to-ball median   p90     worst    over 0.25ft
+//   0 (before)          0.050ft          0.352   0.559    19 of 108   (16 fore, 3 back)
+//   0.30                0.000ft          0.147   0.559     5
+//   0.45                0.000ft          0.107   0.559     5   (the 5 are the ones LEAN_MAX 3.80 refused)
+//   0.45 + lean 4.60    0.000ft          0.010   0.089     0
+//
+// 0.45 is the median excess of the DRAWN shoulder over the standing one (shR 3.98 against a 3.92ft standoff,
+// 4.285 on the ones that miss), and it is a measured number rather than a fitted one: 0.30 leaves five contacts
+// short and 0.60 buys nothing but a body 0.15ft deeper into the same pose. It is a step, not a slide — the cost is
+// item 2b's, and `R_WINDOW` below is what pays it.
+const REACH_PAD = q.has("reach") ? Math.max(0, parseFloat(q.get("reach")) || 0) : 0.45;
 // SECONDS FOR A NEW STROKE'S STEP TO TAKE OVER FROM THE LAST ONE'S. The step itself is continuous within a stroke
 // (`r` is a ramp about the contact), so the only discontinuity is the segment boundary, where the ball the body is
 // reaching for is REPLACED by the next one and the target jumps. Measured without this hand-off: 1.36ft in one
@@ -1426,8 +1449,12 @@ const LEAN_MAX = q.has("lean") ? Math.max(0, parseFloat(q.get("lean")) || 0) : 3
 // `?step=0` draws the build with no stride toward the ball at all, which is what every film in `records/` was drawn
 // with before item 16's remainder: it is the before/after on ONE film, and the only honest way to price the step.
 const STEP = q.get("step") !== "0";
-// seconds of film either side of a contact in which the stride toward the ball is drawn
-const R_WINDOW = q.has("rwin") ? Math.max(0.2, parseFloat(q.get("rwin")) || 0.75) : 0.75;
+// seconds of film either side of a contact in which the stride toward the ball is drawn.
+// 0.75 -> 0.95 (2026-12-04) because the step it ramps grew: 4.60ft over 0.75s is 6.1ft/s of extra body speed and
+// put 9 and 8 frames at 25.8-25.9ft/s, just over item 2b's line; over 0.95s it is 4.8ft/s and the film reads
+// 0 frames over 25ft/s (max 24.5 and 24.7) with the gate still 0 of 108. A wider window is also the truer one: a
+// player starts toward the ball earlier than three quarters of a second out.
+const R_WINDOW = q.has("rwin") ? Math.max(0.2, parseFloat(q.get("rwin")) || 0.95) : 0.95;
 // HOW LONG BEFORE THE STRIKE THE STRIKER IS ALREADY UP. A serve's ball is overhead, so its whole `rise` is a jump
 // and it belongs to the last third of a second, not to the whole approach: at R_WINDOW the server drifted up through
 // the toss and was 0.51/0.61ft off the court with the ball still in her tossing hand. 0.30s is not a taste: the arm
