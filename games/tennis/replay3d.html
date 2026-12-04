@@ -945,7 +945,7 @@ function reachTo(rig, lead, ball, tTo, since = 0, key = "", who = "", wOut = R_W
   dy = rise > 0 ? rise * rr : 0;   // the rise lands inside its own shot; the lean does not (`rr` vs `r`)
   if (q.has("leandebug")) console.log("debug lean", T.toFixed(2), who, key, "tTo", tTo.toFixed(2), "since", since.toFixed(2),
     "r", r.toFixed(2), "lean", lean.toFixed(2), "rise", rise.toFixed(2),
-    "gap", (Math.hypot(hx, hz, ball.y - s.y) - 3.92).toFixed(2),
+    "gap", (Math.hypot(hx, hz, ball.y - s.y) - (3.92 - REACH_PAD)).toFixed(2),
     "ball", JSON.stringify(ball), "sh", JSON.stringify(s));
   }
   // ITEM 16's REMAINDER (2026-11-27): THE STEP IS PHASED WITH THE STROKE, NOT WITH THE CARRY. This used to blend the
