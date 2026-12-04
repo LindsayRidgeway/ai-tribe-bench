@@ -12135,6 +12135,49 @@ class TestTheCarryHasASideAndASideIsAReach(unittest.TestCase):
         self.assertIn("const armTarget = shR.clone().addScaledVector(_rDir, r0 + (r1 - r0) * walkK);", self.page)
 
 
+class TestTheGateIsAFileAPageCanCount(unittest.TestCase):
+    """2026-12-04. V1's promise is "no frame where ball and racquet disagree". The film page measures it at every
+    contact, and until today those readings only existed in a log on one machine, so Kythe's Play panel had to quote
+    them from memory ("median 0.00 in, worst 1.07 in, measured 2026-12-04") — a caption wearing a result's clothes.
+    `lab/gate_record.py` turns the sweep into `games/tennis/records/item31-after-gate.json`, which is public, so the
+    panel fetches it and computes the median and the worst itself. This class holds the file to its own numbers: if
+    the film is redrawn and the gate moves, the file has to move with it, and the page follows the file."""
+
+    def setUp(self):
+        self.gate = json.loads((REPO / "games" / "tennis" / "records" /
+                                "item31-after-gate.json").read_text(encoding="utf-8"))
+        self.record = json.loads((REPO / "games" / "tennis" / "records" /
+                                  "item31-after.json").read_text(encoding="utf-8"))
+
+    def test_the_reading_belongs_to_the_film_it_names(self):
+        self.assertEqual(self.gate["record"], "records/item31-after.json")
+        self.assertEqual(len(self.gate["contacts"]), len(self.record["shots"]),
+                         "one contact per shot in the record, or the gate is measuring another film")
+        self.assertEqual([c["n"] for c in self.gate["contacts"]],
+                         list(range(1, len(self.record["shots"]) + 1)))
+
+    def test_the_instrument_prints_its_own_inputs(self):
+        # The page may only print a number if it prints the inputs beside it, so the inputs travel with the reading.
+        self.assertEqual(self.gate["inputs"]["toleranceFt"], 0.25)
+        self.assertEqual(self.gate["inputs"]["frameWidthIn"], 27)
+        self.assertAlmostEqual(self.gate["inputs"]["standoffFt"] - self.gate["inputs"]["reachPadFt"], 3.47, places=6)
+
+    def test_the_summary_the_panel_prints_is_the_one_the_contacts_give(self):
+        ft = sorted(c["ft"] for c in self.gate["contacts"])
+        n = len(ft)
+        med = ft[n // 2] if n % 2 else (ft[n // 2 - 1] + ft[n // 2]) / 2
+        self.assertEqual(n, 108)
+        self.assertAlmostEqual(med, 0.0, places=3)
+        self.assertAlmostEqual(ft[-1], 0.089, places=3)          # 1.07 in, the number the panel prints
+        self.assertEqual(sum(1 for x in ft if x > self.gate["inputs"]["toleranceFt"]), 0)
+
+    def test_the_page_still_measures_the_distance_the_file_reads(self):
+        page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.assertIn('console.log("debug contact", JSON.stringify([+T.toFixed(3), s.sh.player', page)
+        self.assertIn("rh ? +rh.distanceTo(ballPos).toFixed(3) : null,", page)
+        self.assertIn("centre of the racquet frame", self.gate["instrument"])
+
+
 if __name__ == "__main__":
     leftovers = debris()
     if leftovers:

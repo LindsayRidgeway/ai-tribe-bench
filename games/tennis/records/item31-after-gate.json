@@ -1,0 +1,770 @@
+{
+ "record": "records/item31-after.json",
+ "measuredOn": "2026-12-04",
+ "instrument": "games/tennis/replay3d.html?debug&sweep \u2014 at every contact, the distance from the centre of the racquet frame to the ball the record says was struck",
+ "inputs": {
+  "standoffFt": 3.92,
+  "reachPadFt": 0.45,
+  "leanMaxFt": 4.6,
+  "toleranceFt": 0.25,
+  "frameWidthIn": 27
+ },
+ "contacts": [
+  {
+   "n": 1,
+   "rally": 1,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 2,
+   "rally": 1,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 3,
+   "rally": 1,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.008
+  },
+  {
+   "n": 4,
+   "rally": 2,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 5,
+   "rally": 2,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.002
+  },
+  {
+   "n": 6,
+   "rally": 3,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 7,
+   "rally": 3,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.005
+  },
+  {
+   "n": 8,
+   "rally": 4,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 9,
+   "rally": 4,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.006
+  },
+  {
+   "n": 10,
+   "rally": 5,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 11,
+   "rally": 5,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 12,
+   "rally": 5,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.004
+  },
+  {
+   "n": 13,
+   "rally": 5,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.001
+  },
+  {
+   "n": 14,
+   "rally": 5,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.007
+  },
+  {
+   "n": 15,
+   "rally": 6,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 16,
+   "rally": 6,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 17,
+   "rally": 7,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 18,
+   "rally": 7,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 19,
+   "rally": 7,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.005
+  },
+  {
+   "n": 20,
+   "rally": 8,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 21,
+   "rally": 8,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.007
+  },
+  {
+   "n": 22,
+   "rally": 9,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 23,
+   "rally": 9,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 24,
+   "rally": 9,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 25,
+   "rally": 10,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 26,
+   "rally": 10,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 27,
+   "rally": 10,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.004
+  },
+  {
+   "n": 28,
+   "rally": 11,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 29,
+   "rally": 11,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.004
+  },
+  {
+   "n": 30,
+   "rally": 12,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 31,
+   "rally": 12,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 32,
+   "rally": 13,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 33,
+   "rally": 13,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 34,
+   "rally": 14,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 35,
+   "rally": 14,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 36,
+   "rally": 14,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.006
+  },
+  {
+   "n": 37,
+   "rally": 15,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 38,
+   "rally": 15,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 39,
+   "rally": 16,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 40,
+   "rally": 16,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 41,
+   "rally": 16,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.002
+  },
+  {
+   "n": 42,
+   "rally": 16,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.003
+  },
+  {
+   "n": 43,
+   "rally": 17,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 44,
+   "rally": 17,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 45,
+   "rally": 17,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.003
+  },
+  {
+   "n": 46,
+   "rally": 17,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.008
+  },
+  {
+   "n": 47,
+   "rally": 18,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 48,
+   "rally": 18,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 49,
+   "rally": 19,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 50,
+   "rally": 19,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 51,
+   "rally": 20,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 52,
+   "rally": 20,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.004
+  },
+  {
+   "n": 53,
+   "rally": 20,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.004
+  },
+  {
+   "n": 54,
+   "rally": 21,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 55,
+   "rally": 21,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 56,
+   "rally": 22,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 57,
+   "rally": 22,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 58,
+   "rally": 22,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 59,
+   "rally": 22,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.006
+  },
+  {
+   "n": 60,
+   "rally": 22,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.006
+  },
+  {
+   "n": 61,
+   "rally": 23,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 62,
+   "rally": 23,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.001
+  },
+  {
+   "n": 63,
+   "rally": 24,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 64,
+   "rally": 24,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.082
+  },
+  {
+   "n": 65,
+   "rally": 24,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.005
+  },
+  {
+   "n": 66,
+   "rally": 24,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.006
+  },
+  {
+   "n": 67,
+   "rally": 25,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 68,
+   "rally": 25,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 69,
+   "rally": 25,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.005
+  },
+  {
+   "n": 70,
+   "rally": 25,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.004
+  },
+  {
+   "n": 71,
+   "rally": 25,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 72,
+   "rally": 26,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 73,
+   "rally": 26,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 74,
+   "rally": 27,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 75,
+   "rally": 27,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.004
+  },
+  {
+   "n": 76,
+   "rally": 28,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 77,
+   "rally": 28,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 78,
+   "rally": 28,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.054
+  },
+  {
+   "n": 79,
+   "rally": 29,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 80,
+   "rally": 29,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.045
+  },
+  {
+   "n": 81,
+   "rally": 30,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 82,
+   "rally": 30,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 83,
+   "rally": 31,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 84,
+   "rally": 31,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 85,
+   "rally": 32,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 86,
+   "rally": 32,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 87,
+   "rally": 32,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.004
+  },
+  {
+   "n": 88,
+   "rally": 32,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.006
+  },
+  {
+   "n": 89,
+   "rally": 33,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 90,
+   "rally": 33,
+   "player": "Gwen",
+   "hand": "back",
+   "ft": 0.002
+  },
+  {
+   "n": 91,
+   "rally": 34,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 92,
+   "rally": 34,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 93,
+   "rally": 34,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.005
+  },
+  {
+   "n": 94,
+   "rally": 34,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.006
+  },
+  {
+   "n": 95,
+   "rally": 34,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.004
+  },
+  {
+   "n": 96,
+   "rally": 35,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 97,
+   "rally": 35,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.089
+  },
+  {
+   "n": 98,
+   "rally": 36,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 99,
+   "rally": 36,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 100,
+   "rally": 37,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 101,
+   "rally": 37,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 102,
+   "rally": 38,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 103,
+   "rally": 38,
+   "player": "Colette",
+   "hand": "back",
+   "ft": 0.006
+  },
+  {
+   "n": 104,
+   "rally": 39,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 105,
+   "rally": 39,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 106,
+   "rally": 40,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 107,
+   "rally": 40,
+   "player": "Gwen",
+   "hand": "fore",
+   "ft": 0.0
+  },
+  {
+   "n": 108,
+   "rally": 40,
+   "player": "Colette",
+   "hand": "fore",
+   "ft": 0.006
+  }
+ ]
+}
