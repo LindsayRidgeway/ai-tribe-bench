@@ -2974,19 +2974,25 @@ def selftest() -> int:
     quiet_sd = _sd_within(quiet)
     pooled_all = _sd([e["angle_aim"] for e in windy_rows])
     pooled_quiet = _sd([e["angle_aim"] for e in quiet])
+    if quiet_sd == quiet_sd:
+        binned = (f"At the *same length of shot* the two are {all_sd:.2f}° and {quiet_sd:.2f}° "
+                  f"({all_sd / quiet_sd:.2f} times), so the excess pooled over distances is not the wind's own "
+                  f"width")
+    else:
+        binned = (f"At the *same length of shot* there is too thin a sample to say — {len(quiet)} shot"
+                  f"{'' if len(quiet) == 1 else 's'} through the gate and no length of shot with three of them "
+                  f"in it — which is itself the finding: this wind scatters nothing, it moves the ball")
     check("the gate shows it the still air while the wind moves its shots",
           pooled_all > pooled_quiet and windy_ath.sigma < 0.75 * pooled_all,
           f"in wind its shots scatter {pooled_all:.2f}° and the {len(quiet)} the gate lets through scatter "
           f"{pooled_quiet:.2f}° ({pooled_all / pooled_quiet:.2f} times as wide); it believes "
           f"{windy_ath.sigma:.2f}°, which is {windy_ath.sigma / pooled_all:.0%} of what it produces — the "
-          f"opposite of what the sixth pass suspected, and the reason the gate is there. At the *same length of "
-          f"shot* the two are {all_sd:.2f}° and {quiet_sd:.2f}° ({all_sd / quiet_sd:.2f} times), so the excess "
-          f"pooled over distances is not the wind's own width: this model's wind carries no variance, it moves the "
-          f"ball, and the shots it moves come back at distances the fixed 2.4 ft strike turns into wider angles. "
-          f"The check used to demand 1.5 times and the shipped engine delivered it because the athlete played its "
-          f"wind shots worse; pass 38 gave the notebook the club's own number in wind and the mixture narrowed "
-          f"(1.17 here). What the check is for is unchanged: the hands are learned off the still air because the "
-          f"wind's own share of a miss is not a fact about the hands")
+          f"opposite of what the sixth pass suspected, and the reason the gate is there. {binned}: the shots it "
+          f"moves come back at distances the fixed 2.4 ft strike turns into wider angles. The check used to "
+          f"demand 1.5 times and the shipped engine delivered it because the athlete played its wind shots worse; "
+          f"pass 38 gave the notebook the club's own number in wind and the mixture narrowed "
+          f"({pooled_all / pooled_quiet:.2f} times here). What the check is for is unchanged: the hands are "
+          f"learned off the still air because the wind's own share of a miss is not a fact about the hands")
 
     probe = Athlete()
     probe.aim_bias = 0.0
