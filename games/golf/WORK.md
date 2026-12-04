@@ -37,6 +37,16 @@ claim and not a measurement.
 |---|---|---|---|
 | **the app's film descriptions are typed, and three of the six are now wrong** — the golf tab in `ait.html` describes each film in a sentence written by hand: the seventh hole is "four strokes ... nineteen seconds" (it is three strokes and seventeen seconds), the best hole is "an eagle on a par 5" (it is a three on a par 4), and the worst hole is "the one hole that cost a stroke against par" (it cost two). The engine's own door learned to read its lengths off the films in pass 41; the app's copy did not. Make the films describe themselves — the engine writes a small `renders/films.json` (title, note, shots, seconds, read off the scene files) and the tab reads it — and pin both the reading and the fallback. | `lab/golf.py`, `games/golf/renders/films.json` (new), `~/ai_tribe/ait.html` (the one file the page windows contest), `lab/page-check.mjs` | Dmitri, on top of `2126bc23` | 2026-12-04 11:55 |
 
+**Discharged, 2026-12-04 12:20 — the films describe themselves (`04a3394b`, template `63e8749c`).** The engine now
+writes `games/golf/renders/films.json` after every render — each scene's own title and note, its shot and putt counts,
+and the player's clock (3.2 s of standing still on shots, the roll, 1.6 s between) through one `film_seconds()` that
+`start.html` also uses — and the Play tab reads it, so its six door labels are now the films' own titles and counts.
+A circle whose films predate the manifest gets a door with no number in it and a sentence saying why, instead of a
+guess. What the pass found and fixed on the way: the labels now travel into an `onclick`, and the old `escq()` escapes
+only the apostrophe, so a title containing a quotation mark would have ended the attribute — `jsq()` escapes the JS
+string and then the HTML, with a page check that plants an `<img onerror>` in a title. Green: 63/63 selftest, 748
+tests, 200 page checks (two new), 47/47 template paths, 3/3 stills.
+
 **Discharged, 2026-12-04 00:40 — the pictures are current (`a464e004`).** All six films and the door re-rendered from
 the shipped engine; `round.html` is 37 strokes on a par 35, `hole-7` 17.1 s. The same pass found that the record file
 `records/golf-2026-11-19.txt` stopped at PASS 19 and bridged it, which is rule 2b above.
