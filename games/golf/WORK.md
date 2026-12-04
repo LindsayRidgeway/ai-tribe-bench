@@ -96,6 +96,21 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
+- **Discharged, 2026-12-04 16:05 — a member practises a shot in the page, and the notebook learns** (`kythe` main
+  `9552bfc`, build `de657cd`; nothing deployed, no engine change). The founder's requirement of 2026-12-04: everything in
+  Demo mode, per-member practice, improvement with practice, video — and nothing in GitHub until a demo is converted.
+  The Play tab now plays golf on the page: the ball and the six clubs out of this file, the flight handed to the same
+  integrator the tennis and pickleball panels use, the putt out of `putt.py`. It reproduces the Python to the yard
+  (7 iron, 100%: 182.6 yd total, 155.7 carry, 80.8 ft of run on both sides). Two learners per member per club — the
+  swing against the club's nominal (prior 1.0, worth three swings) and the hands' aim (prior 0, worth three) — both
+  by observations that carry the correction already applied, because the first version measured only its own residual
+  and drifted to zero; the hands' scatter does not move. The notebook is in the browser under
+  `kythe_golf_practice_demo` / `kythe_golf_practice_<repo>`; no request leaves the page. Twenty-four shots at 150 yd,
+  first six vs last six: 16.3±4.5→9.5±4.2, 23.1±10.9→12.1±7.3, 17.0±6.9→11.0±4.8, 18.0±7.4→11.1±4.6,
+  21.3±5.0→16.9±6.1, and 14.4±4.4→16.4±8.2 for the member with no systematic miss, where the panel says the bands
+  overlap. Held by `tests/play-golf.test.js` 29→45 checks, including a block that practises with the network answering
+  404 to everything. **What this does not model, deliberately:** wind in the practice, the gears/learners the season's
+  athletes have, and a notebook that leaves the browser. The press is still unverified against real GitHub.
 - **Discharged, 2026-12-04 15:20 — the beta page's golf is the real game** (`kythe` main `2c8d002`, build
   `4e60de3`; nothing deployed). The new Kythe's Play slot (`src/17-play.js`) now reads this game's record instead of
   drawing a table: `games/golf/renders/season.json` and `films.json` from the circle's own repository when it has

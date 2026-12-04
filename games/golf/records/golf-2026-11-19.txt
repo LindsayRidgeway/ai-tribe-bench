@@ -3174,3 +3174,24 @@ sandboxed to `allow-scripts`, and gives a connected circle one press that writes
 then dispatches `golf.yml` with a seed drawn at the press. A demo circle (a key, no repository) reads all of it and
 presses nothing, and says why. `kythe` main `2c8d002`, build `4e60de3`; `tests/play-golf.test.js` holds it in 23
 checks; nothing deployed.
+
+PASS 44 — 2026-12-04 — a member practises a shot in the page, and the notebook learns
+
+A pass about the app, not the engine, but the founder's words made it the engine's business: "all Golf
+functionality to work in Demo mode … per-member ability to practice golf shots, show improvement with practice,
+and video." A demo circle has a key and no repository, and a season is a record, so until now a demo could watch
+golf and not play it. The practice panel in `src/17-play.js` is the answer: the ball and the six clubs out of
+`lab/golf.py`, the flight handed to the same integrator the tennis and pickleball panels use, the putt out of
+`putt.py`, and the shot drawn and played back along its integrated path — the "video" of a practice without a
+file to fetch. It reproduces this file to the yard (7 iron at 100%: 182.6 yd total, 155.7 carry, 80.8 ft of run
+on both sides, checked by running both). What is learned is the two things the season's athletes learn first: how
+fast this member's swing is against the club's nominal (prior 1.0, said to be a fitting, worth three swings), and
+which way their hands aim (prior 0, worth three). Both observations carry the correction already applied — the
+first version measured only its own residual, so the notebook kept re-measuring its correction and drifted to
+zero; the belief now converges on the hands the member actually has (five of six within half a degree after 24
+shots). The hands' scatter does not move. The notebook lives in the browser, under `kythe_golf_practice_demo` or
+a key per repository; no request leaves the page and nothing is written to GitHub until a circle chooses to, which
+is the founder's exception exactly. Twenty-four shots at 150 yd, first six vs last six, mean ± 95% band: 16.3±4.5
+→ 9.5±4.2, 23.1±10.9 → 12.1±7.3, 17.0±6.9 → 11.0±4.8, 18.0±7.4 → 11.1±4.6, 21.3±5.0 → 16.9±6.1; the sixth
+member has almost no systematic miss, improves not at all, and the panel says the bands overlap. `kythe` main
+`9552bfc`, build `de657cd`, `tests/play-golf.test.js` 29 → 45 checks; nothing deployed.
