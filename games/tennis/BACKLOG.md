@@ -2691,6 +2691,30 @@ body must arrive 0.3-0.5ft nearer than the step model currently believes. Both a
 next instrument is the same row read against the drawn shoulder rather than the standing one - a step that measures
 where the shoulder actually is, on the frame it is drawn.
 
+#### what a stroke model for the two-handed backhand has to satisfy (OPEN 2026-12-04)
+
+The 19 misses above are not a tuning problem and this is the arithmetic that says so. `placeRacquet` hangs the frame
+from the RIGHT hand on every stroke; the hand it hangs from must be 2.09ft from the ball, and the other hand sits
+0.36ft further back along the same shaft (1.73). That is correct for a forehand, where the right hand is on the ball's
+side. On a backhand the ball is on the player's left, the right shoulder is on the far side of it, and no shaft
+direction can change that: the right shoulder is **4.3-4.5ft** from the ball and the arm spans **1.777ft**, so the
+head stops 0.4-0.6ft short - which is **16 of the film's 19 misses**. Three numbers, all measured, define a model that
+can close them:
+
+* **the frame hangs from the hand on the ball's side** - `handL` on a backhand, `handR` on a forehand;
+* **that hand is 2.09ft from the ball** (PALM 0.35 + 1.74), which asks its own shoulder for at most **3.867ft**;
+* **the lower hand is 1.73ft from the ball** and asks its shoulder for at most **3.507ft** - and a square chest does
+  not give that, because at the same contact the lower shoulder is 4.3ft away. The torso has to turn at the strike,
+  and **"square to the net" is 0.0 degrees on all 108 contacts today** (`debug square`), so the pose the solver reaches
+  from is one it cannot reach from.
+
+Two probes are recorded because both were run and both are part of the answer. Drawing the hand the geometry names
+(the labels flipped, the strokes swapped) moved the drawn right shoulder **0.34ft farther** from the same ball and
+made the gate worse (0.284 -> 0.546ft). And the record's `hand` is `side_of(y, north)`, which tests the ball against
+the **court's midline** rather than the player's feet: on this film every rally "fore" contact is on the player's left
+and every "back" on their right, so the film is drawing right-handers hitting forehands across the body. Fixing the
+label and the anchor together is a stroke model, not a patch, and it must be measured on a rebuilt film.
+
 #### three sentences in this file that were wrong, corrected by the film (2026-12-04)
 
 * **"There is no jump, so both feet are on the ground at a contact that is 8.8ft up"** — written 2026-11-19, and not

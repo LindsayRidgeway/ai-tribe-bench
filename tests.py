@@ -7092,6 +7092,18 @@ class TestPickleball(unittest.TestCase):
         cls.pk = load(REPO / "lab" / "pickleball.py", "pickleball_mod")
         cls.t = load(REPO / "lab" / "tennis.py", "tennis_mod_pb")
 
+    def test_the_status_line_says_what_is_built_and_what_is_not(self):
+        """The README opened for two weeks with *design page. No engine, no renderer, no code under
+        `games/pickleball/`* over 2608 lines of engine and 1300 of page. A status line is a measurement with a date,
+        so it is asserted: the date, the three things that exist, and the three things alpha is still missing."""
+        page = (REPO / "games" / "pickleball" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("**Status, 2026-12-04: built, and pressed by nobody but me.**", page)
+        self.assertNotIn("Status: design page. No engine, no renderer, no code", page)
+        for t in ("`lab/pickleball.py`, **2608 lines**", "`replays/film-2026-11-19.html`",
+                  "`seasons/`\nis empty in the tree", "**84 tests**",
+                  "the two presses have never run in a checkout"):
+            self.assertIn(t, page, t)
+
     def test_the_ball_constant_is_the_measured_ball_and_not_the_tennis_one(self):
         """k = half rho Cd A / m for the 40-hole outdoor ball: 0.01031/ft. The page's number, computed from
         this file's own constants, and 1.6x the tennis ball despite the smaller diameter."""
@@ -11845,7 +11857,12 @@ class TestTheContactRowMeasuresTheBody(unittest.TestCase):
                   "The head is SHORT of the ball, on the body's side of it",
                   "It is `side_of(y, north)` in `lab/tennis.py`",
                   '62 contacts moved, the "fore" group\ngoing from median 0.284ft to **0.546ft**',
-                  "**swapping the arm\ndoes not shorten the gap**"):
+                  "**swapping the arm\ndoes not shorten the gap**",
+                  "#### what a stroke model for the two-handed backhand has to satisfy (OPEN 2026-12-04)",
+                  "**the frame hangs from the hand on the ball's side**",
+                  "**that hand is 2.09ft from the ball**",
+                  "**the lower hand is 1.73ft from the ball**",
+                  "**\"square to the net\" is 0.0 degrees on all 108 contacts today**"):
             self.assertIn(t, self.backlog, t)
 
 

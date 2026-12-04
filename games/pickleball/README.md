@@ -1,10 +1,28 @@
 # pickleball — the ball is measured, the kitchen is the game
 
-**Status: design page. No engine, no renderer, no code under `games/pickleball/`.** This file is the gate
-the founder asked for on 2026-11-15: the ball's drag curve with its source, the kitchen and double-bounce
-rules as the engine will enforce them, the doubles assignment rule, and the import list from
-`lab/tennis.py` with **zero copied modules**. §4 ends with the number that closes the gate. §1 ends with a
-finding that changes the order of work, and it is not the answer I expected when I started measuring.
+**Status, 2026-12-04: built, and pressed by nobody but me.** This line said *design page. No engine, no
+renderer, no code* until today, which was true in the first week of November and false by the twelfth. What is
+actually here:
+
+| | |
+|---|---|
+| the engine | `lab/pickleball.py`, **2608 lines**, importing the ball from `lab/tennis.py` — no copied modules |
+| the page | `games/pickleball/replay3d.html`, 664 lines, and **baked films**: `replays/film-2026-11-19.html` (33 rallies, 160 shots, 319 body moves) and `replays/then-now.html` (the same game at 0 and 800 balls) |
+| the records | `records/` — the 2026-11-19 film, the scripted 2026-11-15 game, and `then-now.json` |
+| the stills | six dated files in `replays/`, each a claim about a date and none of them replaced |
+| the presses | `.github/workflows/pickleball.yml`, Play and Watch, with the page's inputs checked against the workflow's so a missing input is a 422 with a sentence on it |
+| the checks | **84 tests** in `tests.py` and the project's **198/198** page checks |
+
+**What "alpha" is still missing, named rather than gestured at:** (1) the two presses have never run in a checkout
+with keys and members on the shelf — this one has neither — so the Play card is unverified end to end; (2) `seasons/`
+is empty in the tree, so the report, the trend and the four-people half are exercised by tests and not by a season
+that lives in git; (3) a film is a **baked page**, not a served record, so a new film is a file rather than a URL.
+None of the three is a design question; they are a runner, a season and a writer.
+
+This file is still the gate the founder asked for on 2026-11-15: the ball's drag curve with its source, the kitchen
+and double-bounce rules as the engine enforces them, the doubles assignment rule, and the import list from
+`lab/tennis.py` with **zero copied modules**. §4 ends with the number that closes the gate. §1 ends with a finding
+that changes the order of work, and it is not the answer I expected when I started measuring.
 
 *The name.* This is the `PaddleBall` of `games/tennis/BACKLOG.md` item 9, and it is **not** the game item 9
 described. Item 9 accepted a project in which a **wall** replaces the net and the wall's imperfection is what
