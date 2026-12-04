@@ -188,10 +188,13 @@ learners' bands overlap; the frozen player's does not. The field card, which is 
 "not worse" (mean +26.6 → +24.0 over eight rounds, inside a ±22 seed spread) and says it clearly for the player who
 cannot learn (+83 → +61).
 
-**One distance got worse, and it is named rather than averaged away.** At 100 yards the choice now takes a full sand
-wedge where it used to take a pulled five iron, and the wedge's prior is 12% short, so the shot finishes eleven yards
-long where the old one finished seven short. The curve has no lesson to give at a full swing; the error is the
-per-club `INHERITED` factor, and it is the next pass's object.
+**One distance got worse, and it turned out to be the premise rather than a defect.** At 100 yards the choice now
+takes a full sand wedge where it used to take a pulled five iron, and an athlete that has never hit a full wedge
+believes it goes 107 yards when it goes 122, so the shot finishes eleven yards long where the old one finished seven
+short. That is the notebook doing what it is for: asked for 100 yards after one, two, four and eight practice rounds
+the same athlete finishes +6.4, +4.5, +3.6 and +3.6. What is left at 3.6 is a lesson taken from a *single* first
+swing at an 80% effort (it believes that swing carries 80 yards where it carries 87), and that object — a lesson
+from one swing, weighted like a lesson from thirty — is in `WORK.md` under the notebook under effort.
 
 **The wind was wrong in two ways and both are fixed.** A wind's effect on the ball is not a constant fraction of the
 distance: at 18 mph a full five iron loses 25% of its length and a quarter swing loses 6%, so the cost is now priced

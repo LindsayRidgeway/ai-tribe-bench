@@ -2215,11 +2215,27 @@ strokes (`34 ± 7` ft at 100 yd, `3 ± 12` at 200) but not the spread of the fli
 "+1" is not printed — it is a gap in the instrument, named here rather than filled with a number nobody measured.
 
 Six of the seven distances are within two yards, where five of them were five or seven yards short; the median
-absolute gap is 1 yd against 5. The one that got worse is the shortest, and it is worth naming rather than averaging
-away: at 100 yd the choice now takes a **full sand wedge** rather than a pulled five iron, and the wedge's prior is
-12% short (the `INHERITED` per-club factor), so the shot finishes 11 yd long. The curve cannot see that — the full
-swing is the one place it has no lesson to give — and the fix is the wedge's prior, which is a per-club number and
-the next pass's object.
+absolute gap is 1 yd against 5. The one that got worse is the shortest, and it took a measurement to say what it is.
+At 100 yd the choice now takes a **full sand wedge** rather than a pulled five iron, and the wedge is the club whose
+`INHERITED` factor is furthest out (0.88): an athlete that has never hit a full wedge believes it goes 107.0 yd and
+it goes 121.6, so the shot finishes 11 yd long. That is not a defect, it is the premise — a beginner's estimate from
+the number stamped on the club — and it closes exactly as the game says it should. Asked for 100 yd after n practice
+rounds, the same athlete:
+
+| rounds | 0 | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|
+| believes the wedge goes | 107.0 | 115.5 | 119.4 | 121.5 | 121.5 |
+| finishes long or short (yd) | +10.3 | +6.4 | +4.5 | +3.6 | +3.6 |
+
+It is worth writing down what the remaining 3.6 yards is, because it is not the number and it is not the chord. With
+the wedge's number learned (121.5 against a flight of 121.6) the chord still puts a 0.90 swing at **100.9 yd where
+the flight delivers 104.3** — and the flight between 1.00 and 0.80 is straight to a tenth of a yard (121.6 → 87.2,
+midpoint 104.3, linear interpolation 104.4), so the chord is not the error either. The error is the *rung*: the
+athlete believes a 0.80 swing of the wedge carries **80.2** where it carries 87.2, because the gear lesson at 0.80
+is −6% and it was learned from **one** first swing. A lesson from one swing, applied to a prior that was already
+within 2% of the truth at that gear, is 8 points of error, and the pull to 0.90 inherits half of it. That is the
+object already named under "the notebook under effort", and it is now measured at the shortest club in the bag as
+well as at the longest.
 
 On the field instrument, eight rounds of nine holes, every athlete on the same course each round:
 

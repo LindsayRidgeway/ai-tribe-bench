@@ -78,11 +78,15 @@ that had been leaning on the old one.
 
 - **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
   page windows; claim it before editing.
-- **the wedge's prior, and every club's `INHERITED` factor** — the one distance this pass made worse. At 100 yd
-  the choice takes a full sand wedge whose prior is 12% short, so the shot finishes 11 yd long where a pulled five
-  iron finished 7 short. The curve has no lesson to give at a full swing and the per-club factor has not been
-  re-measured since the bag was calibrated; nine numbers, one instrument (`--approach` prints the prior against the
-  flight by gear, and the 1.00 row is the one that matters here: −1% mean, 8% spread over the six clubs).
+- **a lesson from one swing, weighted like a lesson from thirty** — measured at the shortest club this pass. At 100
+  yd the choice takes a full sand wedge; a beginner believes it goes 107.0 against a flight of 121.6 (the `INHERITED`
+  per-club factor, 0.88, which is the premise and not a defect — it closes +10.3 → +6.4 → +4.5 → +3.6 over one, two,
+  four and eight practice rounds). The 3.6 that does not close is the *rung*: the athlete believes a 0.80 wedge swing
+  carries 80.2 where it carries 87.2, because `gear_corr(0.80)` is −6% and it was learned from **one** first swing;
+  the chord then prices a 0.90 pull at 100.9 where the flight gives 104.3 (the flight between the rungs is straight to
+  0.1 yd, so the chord is innocent). The object is the weight a first swing gets relative to the prior, and it is the
+  same object as "the notebook under effort" below — the difference is that this one costs a yard and a half of
+  number at every club, at the effort the choice actually uses.
 - **the read learner's blocks** — the estimator is exact in the algebra (a bowl with the hands' noise off reads
   +0.658 against a truth of +0.667) and noisy in the game (+0.48 to +1.40 across nine courses). The reading is a
   multiplier, so an old block can be rescaled to a new reading and kept; pooling the history instead of refitting
