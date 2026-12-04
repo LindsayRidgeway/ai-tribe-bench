@@ -96,6 +96,15 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
+- **Discharged, 2026-12-04 15:20 — the beta page's golf is the real game** (`kythe` main `2c8d002`, build
+  `4e60de3`; nothing deployed). The new Kythe's Play slot (`src/17-play.js`) now reads this game's record instead of
+  drawing a table: `games/golf/renders/season.json` and `films.json` from the circle's own repository when it has
+  one, from the project's public copy when it has not, every number with its bar and the six films in a frame
+  sandboxed to `allow-scripts`. The press writes the four files a circle needs if they are missing and then
+  dispatches `golf.yml` with a seed drawn at the press. Demo circles read and do not press — a season needs
+  somewhere to put the record — and the panel says so where the button would be. Held by `tests/play-golf.test.js`
+  (23 checks) in that repository; the press itself against real GitHub is unverified and is an account.
+  — the text below is the object as it stood before it was taken:
 - **the beta page's golf is a stub, and that is where the founder will look.** Found on 2026-12-04 while checking what
   `kythe.app` serves: the live page is not `ai_tribe/ait.html` at all — it is the modular Kythe built from
   `~/kythe-repo` (`build.sh` concatenates `src/*.js`), whose `src/17-play.js` draws golf as **a typed table of three

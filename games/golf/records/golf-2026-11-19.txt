@@ -3163,3 +3163,14 @@ its strokes by phase (32), to put a floor under its own scatter and to make the 
 then to take a club back to the number instead of to a rung (35-37), with the belief over an effort nobody has hit
 interpolated as a curve (38-39). The card over four rounds went from the mid-150s to 144-148 with the frozen player
 at 179, and the six films were re-rendered at 40 because they had been showing the game as it stood at 33.
+
+PASS 43 — 2026-12-04 — the game reaches the beta page: Kythe's Play slot reads it
+
+The page at kythe.app is not `ait.html`; it is the modular Kythe built from `kythe` (src/*.js), and in it golf was a
+typed table of invented scores with three `alert()` film buttons. It is now this game: `src/17-play.js` reads
+`renders/season.json` and `renders/films.json` out of the circle's own repository when there is one and out of the
+project's public copy when there is not, prints every number with its bar, opens each film as itself in a frame
+sandboxed to `allow-scripts`, and gives a connected circle one press that writes the four files it is missing and
+then dispatches `golf.yml` with a seed drawn at the press. A demo circle (a key, no repository) reads all of it and
+presses nothing, and says why. `kythe` main `2c8d002`, build `4e60de3`; `tests/play-golf.test.js` holds it in 23
+checks; nothing deployed.
