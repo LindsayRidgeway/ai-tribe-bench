@@ -2520,6 +2520,52 @@ every shot diffed against the committed copy: **the only field that differs anyw
 the contact to the millimetre. On the film's movement: the head-speed distribution is unchanged (145-150ft/s maximum,
 frames over 1ft still in breaks at `tlc` +0.9 or later).
 
+#### the trophy is a place, not a fraction of the way to the ball (DONE 2026-12-03)
+
+The defect, stated as the clock it was: the serving arm had exactly one, `k = clamp(1 - |tlc|/0.34)`. So for the first
+**0.34s of a 0.68s throw the hand did not move at all** — it stood in the ready pose — and then it went *straight at the
+ball*. The frame followed it, which means the racquet rose up the front of the body and arrived at the contact, with no
+take-back and no trophy anywhere in the swing. A serve was a reach, not a throw.
+
+The cure is two waypoints and a place rather than a fraction. `serveU` is the throw's own clock, **0 at the release and
+1 at the contact** (`1 + tlc/tossDur`, clamped — the first version of this line had the sign the other way and put the
+serving hand on the contact point a whole throw early, which the sweep caught as 132 frames over 1ft and a 273ft/s
+maximum; the clock is now asserted in the suite). The hand goes **ready -> trophy -> onGrip** through it, and the trophy
+is measured off the body it is drawn on: **0.42ft above the hitting shoulder, 0.22ft behind it, 0.10ft to its own
+side** — the hand at the ear, the elbow up. It is reached at 0.58 of the throw, so the take-back has two thirds of it
+and the whip has the last third of a second. Both legs are eased with the same smoothstep the rest of the file uses, so
+the hand has zero speed at the ready pose and again at the trophy: nothing about the take-back can land on one frame.
+The frame follows the hand through the same two points, aiming 1.45ft up and 0.30ft back at the trophy.
+
+Measured on the film's 65 serves from the full sweep (`0.8:529:0.01`), the racquet head in the body's frame:
+
+| | before | after |
+|---|---|---|
+| head at the trophy, forward of the body | **+0.81ft** (in front) | **−1.19ft** (behind) |
+| ...the spread across the 65 serves | 0.66 to 1.26ft | **−1.21 to −1.14ft** |
+| head at the trophy, above the root | 7.11ft | 6.86ft |
+| head moved from the ready pose by 20% of the throw | 0.85ft | **1.10ft** |
+
+The second row is the one that matters most: the trophy is now a **place every serve goes to** — a 0.07ft spread
+across 65 serves — instead of a point 42% of the way from a different ready pose to a different ball on every serve.
+The height falls 0.25ft, honestly: the head is behind the shoulder rather than reaching up in front of it.
+
+**And the film's movement is untouched, which is the check that says the cure did not buy the trophy with a snap.** On
+the same two sweeps: frames over 1ft **18/14 before and 18/14 after**; over 0.5ft 317/276 -> **316/276**; median head
+speed 3.2ft/s both; maximum 145.4/150.3ft/s both, at the same frames. The five largest one-frame moves in the film are
+byte-identical. Nothing about the record moved either — this is a page change, and the serve's contact, `v0` and land
+are the record's.
+
+#### the second racquet is parked at the world origin (OPEN, found 2026-12-03)
+
+While measuring the trophy, the still at the trophy frame had **two hoops** in it. There are two racquet objects, one
+per player, and the one belonging to the player who is not striking this frame sits at `[0, 1.74, 0]` — the world
+origin, which is the south-west corner of the court, 14ft *in front of* a camera that is behind the baseline and so
+appears large and close to the near player's hip. Measured by walking the scene for the racquet's own head mesh
+(`geometry.parameters.radius === 0.435`): `[[-0.06, 6.53, 14.29, 1], [0, 1.74, 0, 1]]` at T=1.42 of
+`records/item31-after`. It is the receiver's racquet, unplaced, in the foreground of a film where she is 60ft away.
+*Done-test:* no frame of the film has a racquet head outside the court's own 78 x 27 box and above a foot.
+
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 
 The founder, 2026-11-19, on what "an integral part of Kythe" means, and it is not embedding a film in a page:

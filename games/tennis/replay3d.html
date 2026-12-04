@@ -2156,6 +2156,16 @@ function tick(now) {
       // every stroke. Found by measuring, not by looking — ?debug prints the hand's distance to the ball, and it
       // read 2.46ft at the strike with a target 1.6ft away, on every shot, whatever the solver did.
       const rest = 1 - k;
+      // THE TAKE-BACK AND THE TROPHY (2026-12-03), and the number that was wrong is a CLOCK. `k` is the only clock the
+      // serving arm had, and it is symmetric and 0.34s wide: clamp(1 - |tlc|/0.34). So for the first 0.34s of the
+      // throw the hand was AT the ready pose, and then it went straight to the contact — the frame rose up the front
+      // of the body with no trophy in it. A serve is the one stroke whose arm is drawn BEFORE it throws: the hand
+      // takes the frame back and up to a place above and behind the hitting shoulder, and only from there does it
+      // whip. `serveU` is the throw's own clock, 0 at the release and 1 at the contact; the trophy is reached at 0.58
+      // of it, so the take-back has two thirds of the throw and the whip has the last third of a second.
+      const serveU = (sh.kind === "serve" && tlc < 0)
+        ? Math.max(0, Math.min(1, 1 + tlc / Math.max(0.14, seg.tossDur || 0))) : 0;
+      const SERVE_TROPHY_AT = 0.58;
       // The racquet's head goes on the ball and the butt 1.74ft behind it along the shot, which is where the
       // hands are. The previous rule put the hand 1.6ft back along the line from the shoulder to the ball, and
       // that line is fine on a forehand and wrong on a backhand: the contact is beside the body, so the ball is
@@ -2232,7 +2242,21 @@ function tick(now) {
       const readyShaft = new THREE.Vector3(Math.sin(rig.yaw) * 0.70, 0.75, Math.cos(rig.yaw) * 0.70).normalize();
       const carryUpper = carryHand.clone().addScaledVector(readyShaft, 0.36);
       const carryLead = (sh.hand === "back") ? carryUpper : carryHand;
-      const handTarget = onGrip.lerp(carryLead, rest);   // `onGrip` is spent by this lerp; nothing below reads it
+      let handTarget = onGrip.lerp(carryLead, rest);   // `onGrip` is spent by this lerp; nothing below reads it
+      // ...AND THE SERVING HAND GOES TO THE TROPHY, NOT STRAIGHT TO THE BALL. The trophy is a PLACE, measured off the
+      // body it is drawn on: 0.42ft above the hitting shoulder, 0.22ft behind it and 0.10ft to its own side, which is
+      // the hand at the ear with the elbow up. It is reached by the same smoothstep the rest of the file eases with,
+      // so the hand has zero speed at the ready pose and again at the trophy — nothing about the take-back can land on
+      // one frame. From 0.58 the hand goes to `onGrip`, which is exactly where `k` puts it at the contact.
+      let trophyHand = null;
+      if (serveU > 0) {
+        const _ease = u => u * u * (3 - 2 * u);
+        const backW = new THREE.Vector3(-Math.sin(rig.yaw), 0, -Math.cos(rig.yaw));
+        trophyHand = _sh0.clone().addScaledVector(rightW, 0.10).addScaledVector(backW, 0.22).addScaledVector(_up, 0.42);
+        handTarget = serveU < SERVE_TROPHY_AT
+          ? carryLead.clone().lerp(trophyHand, _ease(serveU / SERVE_TROPHY_AT))
+          : trophyHand.clone().lerp(onGrip, _ease((serveU - SERVE_TROPHY_AT) / (1 - SERVE_TROPHY_AT)));
+      }
       // `?ikdebug`: THE POINT THE BRANCH ASKED THE ARM FOR, and every weight that made it. The solver is exact
       // (see its own row), so a hand half a foot from where the last frame's hand was is a TARGET that moved —
       // and the only way to say which number moved it is to print the numbers beside it. This is how the frame at
@@ -2321,7 +2345,20 @@ function tick(now) {
       // hand and 0.75 up, which is where a person holding a frame in front of them holds it, and it does not care
       // which shot is about to be played.
       _readyAim.copy(carryHand).addScaledVector(fwdW, 0.70).addScaledVector(_up, 0.75);
-      placeRacquet(rig, ball.clone().lerp(fin, done).lerp(_readyAim, relax), _face);
+      // ...AND THE FRAME FOLLOWS THE HAND THROUGH THE SAME TWO WAYPOINTS. At the trophy the shaft aims 1.45ft up and
+      // 0.30ft back from the hand, so the head is above and behind the head rather than in front of the chest; from
+      // there it is aimed at the ball itself, because that is where it is going.
+      let _aimNow;
+      if (serveU > 0) {
+        const _ease = u => u * u * (3 - 2 * u);
+        const trophyAim = trophyHand.clone().addScaledVector(_up, 1.45).addScaledVector(fwdW, -0.30);
+        _aimNow = serveU < SERVE_TROPHY_AT
+          ? _readyAim.clone().lerp(trophyAim, _ease(serveU / SERVE_TROPHY_AT))
+          : trophyAim.lerp(ball, _ease((serveU - SERVE_TROPHY_AT) / (1 - SERVE_TROPHY_AT)));
+      } else {
+        _aimNow = ball.clone().lerp(fin, done).lerp(_readyAim, relax);
+      }
+      placeRacquet(rig, _aimNow, _face);
       if (q.has("debug")) {
         const hR = rig.bones["handR"], hL = rig.bones["handL"], d = v => (v ? v.getWorldPosition(new THREE.Vector3()).distanceTo(ball) : NaN);
         const head = rig.racquet

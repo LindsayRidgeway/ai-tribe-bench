@@ -11602,7 +11602,7 @@ class TestTheTorsoPassesThroughTheContact(unittest.TestCase):
         self.assertIn("  _ikT = T;", self.page)
         self.assertIn('console.log("debug ik", JSON.stringify([+_ikT.toFixed(3), S,', self.page)
         self.assertIn('console.log("debug ik3", JSON.stringify([+T.toFixed(3), pl.name,', self.page)
-        self.assertIn("const handTarget = onGrip.lerp(carryLead, rest);", self.page)
+        self.assertIn("let handTarget = onGrip.lerp(carryLead, rest);", self.page)
         self.assertIn("if (q.has(\"torsodebug\")) {", self.page)
         self.assertIn("let _TORSOKEY = new Set();", self.page)
         self.assertIn("+coil.toFixed(3), +rel.toFixed(3), +relTurn.toFixed(3)",
@@ -11743,6 +11743,46 @@ class TestTheTossLeavesAHandAtTheTopOfItsReach(unittest.TestCase):
             self.assertIn(t, self.backlog, t)
 
 
+class TestTheServeHasATrophy(unittest.TestCase):
+    """2026-12-03. The serve had exactly one clock — `k`, 0.34s wide and symmetric — so the serving hand stood in the
+    ready pose for the first half of the throw and then went straight at the ball: no take-back, no trophy, the frame
+    rising up the front of the body. `serveU` is the throw's own clock (0 at the release, 1 at the contact) and the
+    hand goes ready -> trophy -> contact through it, with the trophy a measured place off the hitting shoulder: 0.42ft
+    above it, 0.22ft behind, 0.10ft to its own side. The sweep says the head is 2.0ft further back at the trophy and
+    that every one-frame move in the film is unchanged."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_clock_runs_from_the_release_to_the_contact(self):
+        # the sign here is the whole bug this class exists for: `1 + tlc/tossDur` is 0 at the release and 1 at the
+        # contact, and the first version of this line had it as `-tlc/tossDur` — the serving hand on the contact
+        # point a whole throw early, 132 frames over 1ft in the sweep and a 273ft/s maximum.
+        self.assertIn('const serveU = (sh.kind === "serve" && tlc < 0)', self.page)
+        self.assertIn("? Math.max(0, Math.min(1, 1 + tlc / Math.max(0.14, seg.tossDur || 0))) : 0;", self.page)
+        self.assertIn("const SERVE_TROPHY_AT = 0.58;", self.page)
+
+    def test_the_trophy_is_a_place_off_the_hitting_shoulder(self):
+        self.assertIn("const backW = new THREE.Vector3(-Math.sin(rig.yaw), 0, -Math.cos(rig.yaw));", self.page)
+        self.assertIn("trophyHand = _sh0.clone().addScaledVector(rightW, 0.10).addScaledVector(backW, 0.22).addScaledVector(_up, 0.42);", self.page)
+        # ...and both legs of the hand's path are eased, so nothing about the take-back can land on one frame
+        self.assertIn("? carryLead.clone().lerp(trophyHand, _ease(serveU / SERVE_TROPHY_AT))", self.page)
+        self.assertIn(": trophyHand.clone().lerp(onGrip, _ease((serveU - SERVE_TROPHY_AT) / (1 - SERVE_TROPHY_AT)));", self.page)
+        # the frame follows the same two points, aimed up and back at the trophy
+        self.assertIn("const trophyAim = trophyHand.clone().addScaledVector(_up, 1.45).addScaledVector(fwdW, -0.30);", self.page)
+        self.assertIn(": trophyAim.lerp(ball, _ease((serveU - SERVE_TROPHY_AT) / (1 - SERVE_TROPHY_AT)));", self.page)
+
+    def test_the_numbers_it_bought_are_in_the_prose(self):
+        for t in ("#### the trophy is a place, not a fraction of the way to the ball (DONE 2026-12-03)",
+                  "**0.34s of a 0.68s throw the hand did not move at all**",
+                  "| head at the trophy, forward of the body | **+0.81ft** (in front) | **−1.19ft** (behind) |",
+                  "**−1.21 to −1.14ft**",
+                  "frames over 1ft **18/14 before and 18/14 after**",
+                  "#### the second racquet is parked at the world origin (OPEN, found 2026-12-03)"):
+            self.assertIn(t, self.backlog, t)
+
+
 class TestTheGaitFacesTheWalkItIsWalking(unittest.TestCase):
     """2026-12-02. `debug ik4` grew the two ends of the arc and their dot, and the answer to the settle at the net
     was that BOTH ends move: `_r1`'s direction mirrored in x and z for both players in opposite directions, at 100fps
@@ -11878,7 +11918,7 @@ class TestTheCarryHasASideAndASideIsAReach(unittest.TestCase):
         self.assertIn('solveArm(rig, butt.lerp(carryHand, rest), "R");   // the butt hand — the LOWER one', self.page)
         self.assertIn("const carryUpper = carryHand.clone().addScaledVector(readyShaft, 0.36);", self.page)
         self.assertIn("const carryLead = (sh.hand === \"back\") ? carryUpper : carryHand;", self.page)
-        self.assertIn("const handTarget = onGrip.lerp(carryLead, rest);", self.page)
+        self.assertIn("let handTarget = onGrip.lerp(carryLead, rest);", self.page)
         # 0.36ft is measured off the strike, not chosen: PALM+1.38 against PALM+1.74
         self.assertIn("`PALM + 1.38` against `PALM + 1.74`", self.backlog)
 
