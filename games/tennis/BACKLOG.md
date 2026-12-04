@@ -2781,6 +2781,38 @@ for the right stroke is the open question.
 V1's own sentence — *no frame where ball and racquet disagree* — now reads **0 of 108 contacts over a quarter of an
 inch**, and its worst frame in the film is a ball 1.07in from the middle of a 27in frame.
 
+#### the label's sign, anchored on the rig's own shoulders rather than a remembered convention (2026-12-04)
+
+Two sessions have now asserted opposite things about which way is a player's right, and both asserted it from a
+convention rather than from a body. The body is in the log. The contact row prints both drawn shoulders in world
+coordinates, so the question "which side of the player is +y" has a measured answer that does not need a right-hand
+rule:
+
+**on all 108 contacts, both players, both ends, the drawn RIGHT shoulder sits at a larger court-y than the left**
+(89 fore + 19 back, no exceptions). So in this rig — after flipping for the end — larger y is the player's right.
+
+With that anchor, the record's groundstroke labels are **inverted**, and not merely noisy:
+
+| | n | contacts on the player's right | on their left | median offset |
+|---|---|---|---|---|
+| rally, labelled `fore` | 24 | 0 | **24** | 1.36ft left |
+| rally, labelled `back` | 19 | **19** | 0 | 1.88ft right |
+
+Measured with the feet as the datum (`contact y` minus the drawn root's y, flipped for the end), which is the datum
+`side_of(y, north)` should have used and does not: it tests the ball against the court's MIDLINE. The labels separate
+perfectly, so the oracle is not noise — it is one sign, globally wrong. For a right-hander the left side is the
+backhand, so those 24 shots are being drawn with the forehand arm across the body.
+
+The serves cannot arbitrate this: all 65 are labelled `fore` by construction and they fall 38 on one side and 27 on
+the other (median 0.64ft), because a toss is not on one side of the body. That is why the anchor has to be the
+shoulders.
+
+The relabel is the next item and it is a rebuild, not a patch: the label picks the leading arm, the leading arm picks
+which shoulder must reach, and the record's own `hand` field is an engine output, so fixing it properly means fixing
+`side_of` with the feet as the datum, regenerating the film and re-measuring the gate. The `?handfix` probe made the
+gate worse *before* the step was fixed (0.284 -> 0.546ft); that was measured with the body in the wrong place, so it
+does not tell us what the relabel does now, and it must not be quoted as if it did.
+
 #### three sentences in this file that were wrong, corrected by the film (2026-12-04)
 
 * **"There is no jump, so both feet are on the ground at a contact that is 8.8ft up"** — written 2026-11-19, and not
