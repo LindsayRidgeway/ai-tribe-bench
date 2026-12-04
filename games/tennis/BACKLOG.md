@@ -2608,6 +2608,89 @@ shoulder-to-ball distance leaves the hand short of its own target — the same r
 other direction. The next instrument is the one that says so per contact: the drawn hand to `onGrip`, and the drawn
 head to the ball, at the contact clock, for all 108.
 
+#### the gate is one subtraction, and every miss is a groundstroke (2026-12-04)
+
+The previous section ended by naming the next instrument: the drawn hand to `onGrip`, and the drawn head to the ball,
+at the contact clock, for all 108. The `debug contact` row now carries both hands, both shoulders, and each arm's
+length, and the answer is not a scatter of small errors. It is an identity:
+
+| `rq` (drawn racquet head to drawn ball) versus `handR -> ball` | |
+|---|---|
+| \|(`handR -> ball` - 2.09) - `rq`\|, median | **0.0000ft** |
+| ...p90 | 0.0040ft |
+| ...worst | 0.0080ft |
+| contacts within 0.01ft of the identity | **108 of 108** |
+
+`placeRacquet` puts the frame in the RIGHT hand on both shots and puts the head 2.09ft (PALM 0.35 + 1.74) along the
+hand-to-aim line, so **the ball is on the strings if and only if the drawn right hand is 2.09ft from it** - to the
+millimetre, on every stroke in the film. V1's gate is therefore exactly one subtraction, and there is no third place
+for the ball to be.
+
+**And the misses are not spread over the film. They are all in one kind of stroke.**
+
+| | n | median | p90 | worst | over 0.25ft |
+|---|---|---|---|---|---|
+| serves | 65 | **0.000ft** | 0.178 | 0.201 | **0 of 65** |
+| rally shots | 43 | **0.214ft** | 0.506 | 0.559 | **19 of 43** |
+| rally shots the record calls "fore" | 24 | 0.284ft | 0.537 | 0.559 | 16 |
+| rally shots the record calls "back" | 19 | 0.006ft | 0.424 | 0.489 | 3 |
+
+The serve - the stroke this file has spent four sessions on - **holds the gate**: its worst contact in the whole film
+is 2.4in from the middle of the strings, and nothing is over 3in. Every one of the 19 failures is a groundstroke, and
+16 of the 19 are groundstrokes labelled *forehand*. The trophy, the 5.75ft release and the one-racquet fix were all
+correct and none of them was the gate; the gate was in the shot the film strikes 43 times and nobody had looked at.
+
+**Which arm is short, and by how much.** The hand can only land inside `solveArm`'s 1.777ft of its own shoulder, so a
+contact whose shoulder distance exceeds `1.777 + 2.09 = 3.867ft` leaves the hand short of `onGrip` by exactly the
+excess, and the head stops that far short of the ball:
+
+| | good contacts (`rq` <= 0.10, n=59) | bad (`rq` > 0.25, n=19) |
+|---|---|---|
+| shoulder -> ball | 3.796ft | **4.285ft** (max 4.498) |
+| hand -> ball | 2.090ft | 2.518ft |
+| shoulder -> hand | 1.710ft | **1.781-1.845ft** of a 1.777ft reach |
+| required reach (`shoulder -> ball` - 2.09) | 1.70ft | **1.96-2.41ft** |
+
+On every bad contact the arm is already straight - drawn at 1.78 to 1.845ft against a 1.777ft reach - and the ball is
+4.0 to 4.5ft away. **No arm on these bodies can span that**, and the residual is exactly `shoulder -> ball - 3.867`.
+The head is SHORT of the ball, on the body's side of it: the last session's note that the head was "past the ball on
+the long side" had the direction of the error backwards, and the sign matters, because a head that is short is cured
+by bringing the ball in and a head that is long is cured by pushing it out.
+
+**Why the step did not close it.** `reachTo` closes the 3-D gap from the root's standing shoulder (0.82 of stature, on
+the body's centre line) to 3.92ft, and it closes its own sum to zero on all 108 contacts. But the drawn shoulder is
+not that point: measured against it, the drawn right shoulder sits **0.312ft farther** from the ball on the bad
+contacts and **0.191ft closer** on the good ones. The step model is not wrong about the ball; it is wrong about where
+the shoulder will be when the stroke is drawn. And the error is a property of the STROKE, not of the player: flipping
+which branch drew the shot moved the drawn right shoulder **0.34ft farther** from the same ball (shot 12: 4.433 ->
+4.776ft) with the feet in the same place. `LEAN_MAX` 3.80 also saturates on 5 of the 19, so the two deficits are
+additive there.
+
+**A wrong turn, recorded because it was measured and because it was mine.** The same row showed that on this film
+every groundstroke the record labels "fore" has its contact on the player's **left** (world z, 0.1 to 3.6ft across the
+body) and every one labelled "back" sits on their **right** (1.1 to 3.6ft). The serve is hard-coded "fore", its
+contact is 0.8ft off the server's own right hand, and the serve is the stroke whose head is exactly on the ball - so
+the label, not the serve, is the thing that disagrees with the body. It is `side_of(y, north)` in `lab/tennis.py`: it
+compares the contact against the **court's midline** (`y > WIDTH/2`) with the end's sign, which answers "which half of
+the court is the ball in", not "which side of this player's body" - and the ball at `y > 12.5` at the north end is the
+player's RIGHT, not their left. So the record's `hand` is the wrong function of the wrong origin.
+
+Then a probe (`?handfix`) drew the hand the geometry named, and it was **worse**: 62 contacts moved, the "fore" group
+going from median 0.284ft to **0.546ft** (worst 0.900) and the "back" group not moving at all (0.006 -> 0.005). The
+probe is removed, and the finding stands as a fact about the record and a warning about the cure: **swapping the arm
+does not shorten the gap**, because the two-handed branch solves the right hand to `butt` on the LEFT shoulder's line,
+which is a longer ask from the right shoulder than the one-handed branch was. Fixing `side_of` is still right - the
+film is drawing right-handers hitting forehands across the body with the wrong arm - but it must be fixed in the
+engine, with the player's own feet as the datum, and it changes the season's placement tie-break, so it is a rebuild
+and not a one-line patch.
+
+**What this means for V1's gate.** As stated - no frame where ball and racquet disagree - it now holds on all 65
+serves and on 24 of 43 groundstrokes; the remaining 19 are groundstrokes whose contact is farther from the hitting
+shoulder than the arm and the frame can span. The cure is not in the pose: it is that the CONTACT must come in, or the
+body must arrive 0.3-0.5ft nearer than the step model currently believes. Both are the engine's business, and the
+next instrument is the same row read against the drawn shoulder rather than the standing one - a step that measures
+where the shoulder actually is, on the frame it is drawn.
+
 #### three sentences in this file that were wrong, corrected by the film (2026-12-04)
 
 * **"There is no jump, so both feet are on the ground at a contact that is 8.8ft up"** — written 2026-11-19, and not

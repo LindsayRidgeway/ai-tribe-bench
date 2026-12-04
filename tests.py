@@ -10885,7 +10885,7 @@ class TestTheContactIsTickedAtTheContactAndTheBallIsDrawnBetweenItsSamples(unitt
         # a tick placed on a boundary is one float ulp from ticking the PREVIOUS shot, and a still at ?t=217.486
         # did exactly that: it printed Colette, whose 43rd shot had already ended, under a clock that belongs to
         # Gwen's 44th. A number wearing the wrong shot's name is the failure this whole class is about.
-        self.assertIn("shotAt(T) === s ? 1 : 0]));", self.page)
+        self.assertIn("shotAt(T) === s ? 1 : 0,", self.page)
 
     def test_the_reader_prefers_the_exact_contact_rows(self):
         self.assertIn("def contacts_at_the_contact(path):", self.reader)
@@ -11163,7 +11163,7 @@ class TestABodyTurnsAtARateAndReachesItsNearFoot(unittest.TestCase):
     def test_the_price_of_a_ceiling_is_measured_at_the_contact_itself(self):
         # a slower turn could leave the body still turning when it strikes, which is worse than the pirouette
         self.assertIn('console.log("debug square",', self.page)
-        self.assertIn("shotAt(T) === s ? 1 : 0]));", self.page, "the contact row's own-segment flag was removed")
+        self.assertIn("shotAt(T) === s ? 1 : 0,", self.page, "the contact row's own-segment flag was removed")
         self.assertIn("at the contact itself", self.reader)
 
     def test_the_numbers_are_written_down(self):
@@ -11810,6 +11810,42 @@ class TestTheBallIsOnTheStringsAtTheContact(unittest.TestCase):
                   "The serve jumps.",
                   "This is the swing,\n  not a snap, and it was being chased as a defect.",
                   "`records/item31-after` has **no\n  volleys at all**"):
+            self.assertIn(t, self.backlog, t)
+
+
+class TestTheContactRowMeasuresTheBody(unittest.TestCase):
+    """2026-12-04. The contact row's reach fields, and the identity they found. `placeRacquet` hangs the frame from
+    the RIGHT hand on every stroke — the left hand is `onGrip` at 1.73ft on a two-handed backhand and the right is the
+    lower hand at 2.09 — so the row must name the FRAME's hand, not the shot's. The first version followed the shot's
+    own hand (`"L"` on a backhand), which reported the wrong arm on every backhand and made the identity
+    `rq = |handR -> ball - 2.09|` fail on exactly those rows. Both shoulders are carried in world coordinates as well,
+    because three rounds of hypothesis about which way `rightW` points died on the fact that a frame's sign cannot be
+    settled by another frame's sign."""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+
+    def test_the_row_names_the_hand_the_frame_is_in(self):
+        self.assertIn('const _shR = _bp("upperarmR"), _hdR = _bp("handR") || _bp("hand.R");', self.page)
+        self.assertIn('const _shL = _bp("upperarmL"), _hdL = _bp("handL") || _bp("hand.L");', self.page)
+        self.assertNotIn('const _lead = (s.sh.hand === "back") ? "L" : "R";', self.page)
+
+    def test_both_shoulders_are_carried_in_world_coordinates(self):
+        self.assertIn("+_shR.x.toFixed(2), +_shR.z.toFixed(2),", self.page)
+        self.assertIn("_shL ? +_shL.x.toFixed(2) : null, _shL ? +_shL.z.toFixed(2) : null]; })()]));", self.page)
+
+    def test_the_identity_and_the_kind_split_are_in_the_record(self):
+        for t in ("#### the gate is one subtraction, and every miss is a groundstroke (2026-12-04)",
+                  "| contacts within 0.01ft of the identity | **108 of 108** |",
+                  "| serves | 65 | **0.000ft** | 0.178 | 0.201 | **0 of 65** |",
+                  "| rally shots | 43 | **0.214ft** | 0.506 | 0.559 | **19 of 43** |",
+                  "**4.285ft** (max 4.498)",
+                  "**1.781-1.845ft** of a 1.777ft reach",
+                  "The head is SHORT of the ball, on the body's side of it",
+                  "It is `side_of(y, north)` in `lab/tennis.py`",
+                  '62 contacts moved, the "fore" group\ngoing from median 0.284ft to **0.546ft**',
+                  "**swapping the arm\ndoes not shorten the gap**"):
             self.assertIn(t, self.backlog, t)
 
 

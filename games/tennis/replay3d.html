@@ -3170,7 +3170,31 @@ if (q.has("sweep")) window.__sweep = () => {
       // boundary is one float ulp away from ticking the shot before it — in which case every number in this row is
       // the previous strike's, wearing this shot's name. A still at `?t=217.486` did exactly that: the printed
       // striker was Colette, whose 43rd shot had ended. 1 means the row is what it claims.
-      shotAt(T) === s ? 1 : 0]));
+      shotAt(T) === s ? 1 : 0,
+      // ...AND THE DISTANCES THAT DECIDE WHETHER THE HEAD CAN BE ON THE BALL AT ALL (2026-12-04). The gate is
+      // measured by `rh.distanceTo(ballPos)` above, but the number says nothing about WHY it missed. `placeRacquet`
+      // puts the frame in the RIGHT hand in both shots and puts the head a fixed 2.09ft (PALM 0.35 + 1.74) along
+      // the hand->aim line, so the head is on the ball if and only if the drawn RIGHT hand is exactly 2.09ft from
+      // it; on a two-handed backhand the LEFT hand is `onGrip` at 1.73ft and the right is the lower hand at 2.09.
+      // The hand can only land inside `solveArm`'s 1.777ft of its shoulder, so each arm is asked for
+      // (shoulder->ball minus its own grip length) <= 1.777. `_lead` used to follow the shot's own hand, which made
+      // every backhand report the wrong hand and the identity fail on exactly three rows: it is the FRAME's hand.
+      (() => { if (!r) return null;
+        const _bp = (n) => r.bones[n] ? r.bones[n].getWorldPosition(new THREE.Vector3()) : null;
+        const _shR = _bp("upperarmR"), _hdR = _bp("handR") || _bp("hand.R");
+        const _shL = _bp("upperarmL"), _hdL = _bp("handL") || _bp("hand.L");
+        const _b = new THREE.Vector3(s.sh.contact[0], s.sh.contact[2], s.sh.contact[1]);
+        if (!_shR || !_hdR) return null;
+        return [+_shR.distanceTo(_b).toFixed(3), +_hdR.distanceTo(_b).toFixed(3),
+                +_hdR.y.toFixed(2), +_shR.y.toFixed(2), +_shR.distanceTo(_hdR).toFixed(3),
+                _shL ? +_shL.distanceTo(_b).toFixed(3) : null,
+                _hdL ? +_hdL.distanceTo(_b).toFixed(3) : null,
+                // WHICH SIDE OF THE BODY EACH SHOULDER IS ACTUALLY DRAWN ON, IN WORLD METRES-OF-FEET AND NOT IN
+                // ANY FRAME. Three rounds of hypothesis about `rightW` died here because a frame's sign cannot be
+                // settled by another frame's sign. The contact row already carries the root and the ball; these
+                // four numbers make the side of the body a measurement.
+                +_shR.x.toFixed(2), +_shR.z.toFixed(2),
+                _shL ? +_shL.x.toFixed(2) : null, _shL ? +_shL.z.toFixed(2) : null]; })()]));
     // AND HOW SQUARE THE STRIKER IS TO THE NET AT THAT CONTACT. The yaw is rate-limited, so any ceiling on it can
     // buy smoothness at the price of a body still turning when it strikes — which would be a worse defect than the
     // pirouette it replaced and would not show up in the head-to-ball number. Degrees off the net's own yaw.
