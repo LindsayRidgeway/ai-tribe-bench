@@ -96,8 +96,19 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
-- **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
-  page windows; claim it before editing.
+- **the beta page's golf is a stub, and that is where the founder will look.** Found on 2026-12-04 while checking what
+  `kythe.app` serves: the live page is not `ai_tribe/ait.html` at all — it is the modular Kythe built from
+  `~/kythe-repo` (`build.sh` concatenates `src/*.js`), whose `src/17-play.js` draws golf as **a typed table of three
+  programs, numbers with no error bars, and three film buttons whose handler is `alert()`**. The beta's own
+  `RELEASE-BETA.md` says so ("the golf film buttons are placeholders. The real engines live in the bench repository and
+  are not connected to this page yet"), so it is declared rather than hidden — but it means the game a tester meets at
+  `kythe.app` today is *not* this one, and the tab built over passes 19-42 in `ait.html` reaches nobody on that path.
+  The object is the port: `loadGolf`/`ensureGolf`/`playGolfSeason`/`openFilm`/`readGolfFilms` and the drawings, into
+  `src/17-play.js` or a module beside it, using that page's own repository access (`03-keys-repo.js`,
+  `03b-github-circle.js`), its own sandboxing for the film frame, and its build and tests. Not a copy-paste: two
+  pages with one domain is a conflict somebody has to own, and the older one must not be deployed over the newer.
+- **the circle's own golf tab** (`ai_tribe/ait.html`): the card, the press, the replays — see `FOR-BETA.md`.
+  Contested by the page windows; claim it before editing.
 - **a lesson from one swing, weighted like a lesson from thirty** — measured at the shortest club this pass. At 100
   yd the choice takes a full sand wedge; a beginner believes it goes 107.0 against a flight of 121.6 (the `INHERITED`
   per-club factor, 0.88, which is the premise and not a defect — it closes +10.3 → +6.4 → +4.5 → +3.6 over one, two,
