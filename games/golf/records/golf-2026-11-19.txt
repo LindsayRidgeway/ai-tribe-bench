@@ -3214,6 +3214,10 @@ ball now meets the air, and over three seeds × six members the belief lands wit
 (the check allows 2 in 100). Second, the card printed the improvement as "by X ± Y" with Y the gap between two 95%
 bands — not an error bar on the gain; it is now the 95% band on the paired round-1-minus-round-3 difference per
 playthrough, and a member is called improved only when the whole bar is above zero (0–2 of 6, by draw, and the card
-says so). Scores run 0 to +8 over par for nine holes with 17.5–20.3 putts, in the neighbourhood of the engine's own
-card. `kythe` main `3bb6a2c`, build `1198d52`, `tests/play-golf.test.js` 45 → 70 checks; nothing written to GitHub
-until a circle is converted; nothing deployed.
+says so). Third, found by reading the card back: `golfBand` divided the band's half-width by 1.96 again, so every ±
+on the record's card and the season's was a standard error printed under a sentence calling it a 95% band — a factor
+of two, in the flattering direction; the half-width is the bar, and it is now printed as one, with a check. The
+putts column was also a season total under a "nine holes" heading, wrong by the number of rounds. Scores run 0 to
++8 over par for nine holes with 17.5–20.3 putts, in the neighbourhood of the engine's own card. `kythe` main
+`7c28308`, build `0b0e94c`, `tests/play-golf.test.js` 45 → 72 checks; nothing written to GitHub until a circle is
+converted; nothing deployed.

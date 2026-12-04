@@ -97,7 +97,7 @@ that had been leaning on the old one.
 ## Open, and unclaimed
 
 - **Discharged, 2026-12-04 18:35 — a season is played in the browser, and golf keeps one record** (`kythe` main
-  `3bb6a2c`, build `1198d52`; nothing deployed, no engine change). The founder rejected the limit this file had been
+  `7c28308`, build `0b0e94c`; nothing deployed, no engine change). The founder rejected the limit this file had been
   carrying for a day — "a season still needs a repository" — and said where a demo keeps a record: in browser memory,
   behind `writeToSessionStore()`/`readFromSessionStore()`, with a per-feature allowance and no knowledge of the store
   in the playing code. That store now exists: one key per feature (`kythe_demo_feature_golf`, or
@@ -113,9 +113,13 @@ that had been leaning on the old one.
   belief lands within 5 in 1000 of the swing the member actually has (check allows 2 in 100). (b) the improvement was
   printed as "by X ± Y" with Y the gap between two 95% bands, which is not an error bar on the gain; it is now the 95%
   band on the paired round-1-minus-round-3 difference per playthrough, and a member is called improved only when the
-  whole of that bar is above zero (in the draws measured, 0–2 of 6 hold that bar, and the card says so). Scores run 0 to
-  +8 over par for nine holes with 17.5–20.3 putts, which is the engine's own card's neighbourhood. Held by
-  `tests/play-golf.test.js` 45→70 checks; nothing is written to GitHub until a circle is converted.
+  whole of that bar is above zero (in the draws measured, 0–2 of 6 hold that bar, and the card says so). (c) Found by
+  reading the card back: `golfBand` divided a band's half-width by 1.96 again, so every ± on the record's card and the
+  season's was a standard error under a sentence that calls it a 95% band — a factor of two, in the flattering
+  direction; the half-width is the bar and is now printed as one, with a check. The putts column was a season total
+  under a "nine holes" heading, wrong by the number of rounds. Scores run 0 to +8 over par for nine holes with
+  17.5–20.3 putts, which is the engine's own card's neighbourhood. Held by `tests/play-golf.test.js` 45→72 checks;
+  nothing is written to GitHub until a circle is converted.
 - **Discharged, 2026-12-04 16:05 — a member practises a shot in the page, and the notebook learns** (`kythe` main
   `9552bfc`, build `de657cd`; nothing deployed, no engine change). The founder's requirement of 2026-12-04: everything in
   Demo mode, per-member practice, improvement with practice, video — and nothing in GitHub until a demo is converted.
