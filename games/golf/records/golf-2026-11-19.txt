@@ -3129,6 +3129,18 @@ The rule from here, and it is in `WORK.md` now: a pass writes its line in this f
   2026-12-04  (this)    PASS 40 — the pictures are six passes old; re-rendered, and this bridge
 
 PASS 40 — 2026-12-04 — the pictures, and the record's own gap
+PASS 41 — 2026-12-04 — the door's last typed numbers, and a sentence that said there was no button
+
+The door (`renders/start.html`) carried four numbers that were typed rather than read: "19 seconds" under a film
+that runs 17, "eight rounds, four practice sessions" over a card that carries four of each, and the same eight in
+two places in `README.md`. They are read off the films and the card now — `film_len()` adds up the player's own
+clock (3.2 s of standing still before a shot, the roll, 1.6 s between) and the season's shape comes from
+`season.json` — so a re-render or a re-season corrects the door instead of leaving a sentence behind.
+
+And `FOR-BETA.md`'s first section said, in bold, "there is no club to choose, no button to press". That was true
+when it was written and is false now: Kythe's Play tab has a button, and what it does is make the *circle* play. A
+tester's first file may well be that one, so the sentence now says what the button is and what it does not change.
+
 
 What the twenty passes did, in one paragraph, for a reader who has only this file: the game learned to price the
 putt's read and its pace (20-27), to check its objective against the ball (28), to learn what a gear delivers and to

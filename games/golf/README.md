@@ -47,7 +47,7 @@ it moves the card by nothing. The tool is
     python3 lab/golf.py --sigma --streams 20 --pin-range 19   # ...and the bar is the spread across shot
                                            #    streams, not across courses: see finding 8
     python3 lab/golf.py --draws 40 --bags 8 --floor 2.0  # what the floor in `target()` was worth, re-measured
-    python3 lab/golf.py --season           # six athletes over eight rounds, as a page: the card, what each one
+    python3 lab/golf.py --season           # six athletes over four rounds, as a page: the card, what each one
                                            #    believes about itself, and a band from four practice sessions
     python3 lab/golf.py --costs            # what the short game costs from each distance and lie: the numbers
                                            #    `target()` is made of, played out, with the count and standard
@@ -811,7 +811,7 @@ putts makes a windy round recoverable.*
 ## The season, on a page
 
 `python3 lab/golf.py --season` writes `renders/season.html` — one file, no script in it, opens from disk — and
-`renders/season.json` beside it. Six athletes, eight rounds, a card, and three panels:
+`renders/season.json` beside it. Six athletes, four rounds, a card, and three panels:
 
 - **what practice was worth**, as strokes against the frozen player in the same round. Every athlete meets the same
   course and the same wind in a round, so the difference cancels the weather and leaves the notebook: the plot is

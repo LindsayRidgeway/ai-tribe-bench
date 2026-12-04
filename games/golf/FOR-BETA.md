@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-03, at the end of the
-thirty-ninth. The game is `lab/golf.py`; the pages it writes are in
+forty-first. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -23,9 +23,12 @@ different part of what a golfer has to learn — how far each club goes, how muc
 hands miss by — and nothing else is given to any of them. The claim being tested is that a player which has measured
 itself plays better than one which has not, and that the measurement is visible in the data rather than asserted.
 
-**It is not** a game you play. There is no club to choose, no button to press, no score to beat. That was a
-decision, not an omission: the game's subject is a program's own uncertainty, and a human at the controls would
-cover it up. If you came for something to play, this is the wrong file and you should be told so on the door.
+**It is not** a game you play. There is no club to choose, no shot to aim, no score to beat, and a human at the
+controls would cover up the thing the game is about — a program's own uncertainty. That was a decision and not an
+omission. There is exactly one thing to press, and it is in Kythe rather than on this page: **Play a season in this
+circle**, which makes *the circle* play — the same six programs, a seed drawn at the press, the card and the films
+written into the circle's own repository. What the button changes is where the measurement happens. It does not put
+anyone at the controls: you are still watching six programs find out what their clubs do.
 
 **It is also not** a claim about golf. Every number here comes out of one physics integrator (`lab/tennis.py`'s
 flight, with golf's constants) and two learners, and it agrees with published golf to a tenth of a stroke on the
@@ -46,8 +49,8 @@ Three questions, in the order I would ask them of myself.
    bars are. Pick any two numbers that differ by less than their bars and check that nothing on the page claims
    they differ. If something does, that is a defect of the first order and I would rather hear it than any other
    kind of report.
-3. **Is the picture worth looking at?** `renders/hole-7.html` (nineteen seconds), `renders/round.html` (a whole
-   round, three and a half minutes), `renders/best-hole.html` and `renders/worst-hole.html`. The camera solves
+3. **Is the picture worth looking at?** `renders/hole-7.html` (seventeen seconds), `renders/round.html` (a whole
+   round, four and a bit minutes), `renders/best-hole.html` and `renders/worst-hole.html`. The camera solves
    itself from each shot. Tell me the moment you stop watching, and roughly what time it was on the clock in the
    bar — a film that loses a viewer at a particular frame is a fact I can use, and "it's fine" is not.
 
