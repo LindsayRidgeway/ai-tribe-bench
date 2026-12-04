@@ -11779,8 +11779,32 @@ class TestTheServeHasATrophy(unittest.TestCase):
                   "| head at the trophy, forward of the body | **+0.81ft** (in front) | **−1.19ft** (behind) |",
                   "**−1.21 to −1.14ft**",
                   "frames over 1ft **18/14 before and 18/14 after**",
-                  "#### the second racquet is parked at the world origin (OPEN, found 2026-12-03)"):
+                  "#### Colette's body carried its own racquet, welded to the hand (DONE 2026-12-03)",
+                  "`skin, hair, kit, grip, racquet`",
+                  "The parked racquet did not exist; the second racquet did."):
             self.assertIn(t, self.backlog, t)
+
+
+class TestOneRacquetAndItIsThePages(unittest.TestCase):
+    """2026-12-03. A body exported before 2026-11-11 still carries its own frame welded to the hand bone: `colette.glb`
+    has five materials — skin, hair, kit, grip, racquet — and the last two are the prop the page stopped using. Most of
+    the time the model's racquet and the page's overlap at the hand and nobody sees it; at the trophy they stand 2ft
+    apart and the model's hangs at the hip. The page's own racquet is the one that is aimed, so the prop is hidden by
+    the name the file gives it. (The first diagnosis — a racquet parked at the world origin — was an instrument taken
+    between the two players' branches, and is corrected in the record.)"""
+
+    def setUp(self):
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+
+    def test_the_prop_is_found_by_name_and_hidden(self):
+        self.assertIn("// ONE RACQUET, AND IT IS THE PAGE'S (2026-12-03).", self.page)
+        self.assertIn('for (const m of mats) if (m && (m.name === "racquet" || m.name === "grip")) m.visible = false;', self.page)
+        self.assertIn("const mats = Array.isArray(o.material) ? o.material : [o.material];", self.page)
+
+    def test_it_is_hidden_where_the_body_is_loaded_and_before_the_rig_is_stored(self):
+        i = self.page.index('m.name === "racquet"')
+        j = self.page.index("rigs[name] = { root, bones, height:")
+        self.assertLess(i, j)
 
 
 class TestTheGaitFacesTheWalkItIsWalking(unittest.TestCase):

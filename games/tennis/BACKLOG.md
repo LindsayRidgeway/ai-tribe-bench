@@ -2556,15 +2556,30 @@ speed 3.2ft/s both; maximum 145.4/150.3ft/s both, at the same frames. The five l
 byte-identical. Nothing about the record moved either — this is a page change, and the serve's contact, `v0` and land
 are the record's.
 
-#### the second racquet is parked at the world origin (OPEN, found 2026-12-03)
+#### Colette's body carried its own racquet, welded to the hand (DONE 2026-12-03)
 
-While measuring the trophy, the still at the trophy frame had **two hoops** in it. There are two racquet objects, one
-per player, and the one belonging to the player who is not striking this frame sits at `[0, 1.74, 0]` — the world
-origin, which is the south-west corner of the court, 14ft *in front of* a camera that is behind the baseline and so
-appears large and close to the near player's hip. Measured by walking the scene for the racquet's own head mesh
-(`geometry.parameters.radius === 0.435`): `[[-0.06, 6.53, 14.29, 1], [0, 1.74, 0, 1]]` at T=1.42 of
-`records/item31-after`. It is the receiver's racquet, unplaced, in the foreground of a film where she is 60ft away.
-*Done-test:* no frame of the film has a racquet head outside the court's own 78 x 27 box and above a foot.
+The still at the trophy frame had **two hoops** in it and I first read the second one as a racquet parked at the world
+origin: a row printed the two racquet objects at `[0.29, 4.83, 14.29]` and `[0, 0, 0]`. **That reading was an instrument
+error and the reason is worth keeping.** The row was printed at the end of the STRIKER's branch, so the other player's
+racquet had not been placed yet this frame — and a racquet that has not been placed sits where it was built. The same
+class of mistake as the `?noprep` row of 2026-12-01 that read a pose which never appears: measure the frame that is
+DRAWN, not the one midway through being drawn. The scene at the end of the same frame holds exactly two racquet
+objects, at `(0.3, 4.8, 14.3)` and `(79, 4.7, 14.6)` — one at each player's hand.
+
+The real second hoop is in the **body**. `colette.glb` carries five materials — `skin, hair, kit, grip, racquet` — and
+the last two are the prop the page stopped using on 2026-11-11, still welded to the hand bone. `gwen.glb` and
+`dmitri.glb` have three (`skin, hair, kit`) and are clean. So one player carried **two frames**: the page's 1.74ft
+racquet, aimed every frame, and the model's, which can only point where the bone points. Both are at the hand in a
+ready pose and they separate at the trophy — measured by hiding the page's racquet at T=1.42: the model's hoop stayed
+at Colette's hip and Gwen's body had none.
+
+**The cure is one traverse at load**: any material named `racquet` or `grip` in a body's own file is hidden. The check
+is the still at the trophy frame, which now has one hoop, in her right hand, above the shoulder; and the ready pose at
+T=3.20, unchanged — one frame in front of the chest, its shadow on the court (that shadow is the hoop that has been
+visible on the ground in stills since 2026-11-26, and it is a shadow, not an object).
+
+**The lesson is the one this file keeps relearning:** a number taken between two drawings is not a fact about the
+picture. The parked racquet did not exist; the second racquet did.
 
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 

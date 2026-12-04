@@ -455,6 +455,18 @@ async function loadBodies() {
     const mem = D.players.find(p => p.body === name) || {};
     const L = LOOK[mem.name] || {};
     paint(root, L);
+    // ONE RACQUET, AND IT IS THE PAGE'S (2026-12-03). A body exported before 2026-11-11 still carries its own frame,
+    // welded to the hand bone: `colette.glb` has five materials — skin, hair, kit, grip, racquet — and the last two
+    // are the prop the page stopped using. The page builds its own 1.74ft racquet every frame and aims it, so the
+    // model's is a SECOND frame that can only point where the bone points; most of the time the two overlap and
+    // nobody sees it, and at the trophy they stand 2ft apart and the model's hangs at the hip. Measured on
+    // `records/item31-after` at T=1.42: hiding the page's racquet leaves a hoop at Colette's hip and Gwen, whose
+    // glb has no racquet at all, is clean. The materials are named in the file, so the prop is found by name.
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) if (m && (m.name === "racquet" || m.name === "grip")) m.visible = false;
+    });
     const natural = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y;  // metres, scale 1
     const want = (L.height_m || natural) * 3.28084;                                      // feet, top of head
     const s = want / natural;                                                            // feet per metre
