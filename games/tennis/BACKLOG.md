@@ -2581,6 +2581,50 @@ visible on the ground in stills since 2026-11-26, and it is a shadow, not an obj
 **The lesson is the one this file keeps relearning:** a number taken between two drawings is not a fact about the
 picture. The parked racquet did not exist; the second racquet did.
 
+#### V1's own gate, measured for the first time: is the ball on the strings? (2026-12-04)
+
+The gate this whole build is judged by is one sentence — **no frame where ball and racquet disagree** — and until today
+it had only ever been read a shot at a time, on `?debug`, at whatever frame the sweep grid happened to land near a
+contact. That is the wrong instrument: the record's ball is sampled every 0.02s and a serve leaves at 147ft/s, so a row
+**six thousandths of a second** after the contact reads the ball 2.26ft down the road. The page has a `debug contact`
+row ticked at exactly the contact clock, and over the film it prints **108 rows**. Read there:
+
+| racquet head to ball, at the contact clock | |
+|---|---|
+| median | **0.048ft** (0.6in) |
+| p90 | **0.352ft** (4.2in) |
+| worst | **0.559ft** (6.7in) |
+| contacts over 0.25ft (3in) | **19 of 108** |
+
+So the gate holds in the loose sense — nothing is a foot off — and it does **not** hold in the sense a freeze-frame
+asks for: on 19 contacts of 108 the ball is 3 to 7 inches from the middle of a 27in frame, which is a ball on the
+frame's edge or just past it, not on the strings.
+
+**The misses are a shape, not a scatter.** The ten worst sit at a horizontal **3.20ft or 3.54-3.63ft** from the root,
+in exact clusters, with contact heights 1.5-3.3ft. The geometry says where that comes from: the head lands on the ball
+if and only if the hand lands on `onGrip`, which is `PALM + 1.74 = 2.09ft` back from the ball along the
+shoulder-to-ball line, and the hand can only land inside `solveArm`'s 1.777ft. Every one of these is a contact whose
+shoulder-to-ball distance leaves the hand short of its own target — the same reach arithmetic as the toss, in the
+other direction. The next instrument is the one that says so per contact: the drawn hand to `onGrip`, and the drawn
+head to the ball, at the contact clock, for all 108.
+
+#### three sentences in this file that were wrong, corrected by the film (2026-12-04)
+
+* **"There is no jump, so both feet are on the ground at a contact that is 8.8ft up"** — written 2026-11-19, and not
+  true of this build. Measured on the film's 65 serves: the root rises **0.39 -> 0.83ft** through the last 0.15s, and
+  the toe points are **0.79-1.12ft above the court at the contact frame on all 65**, peaking at **1.32ft** a tenth of
+  a second later. The serve jumps. The sentence belongs to a build before the plant and the extension.
+* **"32 frames over 1ft, all in a break"** — also stale, and the number is now 18/14 = 32 in the same place. They are
+  **clusters of three or four consecutive frames** at **1.0-1.45ft each**, at `tlc` +0.9 to +3.8, i.e. the arm coming
+  down out of the finish at 100-145ft/s. A racquet head at contact in the men's game is 120-140ft/s. This is the swing,
+  not a snap, and it was being chased as a defect.
+* **"a volley to a deep corner goes long, 3 of 7"** — item 11's film is not this film: `records/item31-after` has **no
+  volleys at all** (65 serves and 43 rally shots, every rally contact 1.49-3.26ft high, i.e. after a bounce). The claim
+  cannot be tested here and must not be repeated against this record.
+
+The lesson is the same one as the parked racquet: a sentence in this file is a measurement with a date, and a date is
+not a fact about the build. Re-measure before repeating.
+
 ## Item 20 — the film is the season's session (DONE 2026-11-19)
 
 The founder, 2026-11-19, on what "an integral part of Kythe" means, and it is not embedding a film in a page:

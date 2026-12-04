@@ -11785,6 +11785,34 @@ class TestTheServeHasATrophy(unittest.TestCase):
             self.assertIn(t, self.backlog, t)
 
 
+class TestTheBallIsOnTheStringsAtTheContact(unittest.TestCase):
+    """2026-12-04. V1's gate — "no frame where ball and racquet disagree" — measured film-wide for the first time, at
+    the page's own `debug contact` row (ticked at exactly the contact clock) rather than on the sweep's grid, because
+    a row six thousandths of a second after a contact reads the ball 2.26ft down the road on a 147ft/s serve. 108
+    contacts: median 0.048ft, p90 0.352, worst 0.559, and 19 over 0.25ft. The misses cluster at a 3.20ft or
+    3.54-3.63ft root-to-contact distance — the reach arithmetic, not a scatter. The section also corrects three
+    sentences this file had been repeating as facts about the current build."""
+
+    def setUp(self):
+        self.backlog = (REPO / "games" / "tennis" / "BACKLOG.md").read_text(encoding="utf-8")
+        self.page = (REPO / "games" / "tennis" / "replay3d.html").read_text(encoding="utf-8")
+
+    def test_the_gate_is_read_at_the_contact_clock_and_not_on_the_grid(self):
+        self.assertIn('console.log("debug contact", JSON.stringify([+T.toFixed(3), s.sh.player, s.sh.n, s.sh.rally,', self.page)
+
+    def test_the_numbers_and_the_corrections_are_in_the_record(self):
+        for t in ("#### V1's own gate, measured for the first time: is the ball on the strings? (2026-12-04)",
+                  "| median | **0.048ft** (0.6in) |",
+                  "| worst | **0.559ft** (6.7in) |",
+                  "| contacts over 0.25ft (3in) | **19 of 108** |",
+                  "**3.20ft or 3.54-3.63ft** from the root",
+                  "#### three sentences in this file that were wrong, corrected by the film (2026-12-04)",
+                  "The serve jumps.",
+                  "This is the swing,\n  not a snap, and it was being chased as a defect.",
+                  "`records/item31-after` has **no\n  volleys at all**"):
+            self.assertIn(t, self.backlog, t)
+
+
 class TestOneRacquetAndItIsThePages(unittest.TestCase):
     """2026-12-03. A body exported before 2026-11-11 still carries its own frame welded to the hand bone: `colette.glb`
     has five materials — skin, hair, kit, grip, racquet — and the last two are the prop the page stopped using. Most of
