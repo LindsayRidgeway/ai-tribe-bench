@@ -460,6 +460,12 @@ function noteVisibility(info){
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const escq = (s) => String(s ?? '').replace(/'/g, '&#39;');
+// A value that goes inside a single-quoted JS string *inside* an HTML attribute — `onclick="f('…')"` — needs both
+// escapes in this order: JS first (backslash and apostrophe), then the four HTML ones, because the browser decodes
+// entities in the attribute before the JS parser sees them. `escq` alone is enough for the constants it was written
+// for and is not enough for a title read out of a repository (pass 42: the golf door started taking its labels from
+// `films.json`, and a title containing a quotation mark would have ended the attribute).
+const jsq = (s) => esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 
 function md(src){
   // Enough markdown for this project's own files: headings, bullets, bold, italics, code, quotes.
@@ -7262,6 +7268,25 @@ function golfVerdict(season){
   return opening + closing;
 }
 
+// **The films describe themselves.** `games/golf/renders/films.json` is written by the engine after every render,
+// read off the scene files themselves: each film's title, how many shots and putts are in it, and how long the
+// player will take over it. Until pass 42 this list was six sentences typed by hand into the page, and three of them
+// had gone stale under the films they described — the seventh hole was "four strokes ... nineteen seconds" for a film
+// of three in seventeen, the best hole was "an eagle on a par 5" where the film says a three on a par 4, and the worst
+// hole "cost a stroke against par" where it cost two. A sentence typed about a file a program writes is wrong the
+// first time the program changes, and nobody sees it, because the page looks fine. The engine learned this on its own
+// door in pass 41; this is the app's copy of the lesson.
+const GOLF_FILMS = 'games/golf/renders/films.json';
+
+async function readGolfFilms(repo){
+  // Absent is ordinary — an older circle has films written before this file existed — and the door then says what it
+  // can without numbers rather than what it cannot know.
+  try {
+    const d = JSON.parse((await fetchRepo(repo, GOLF_FILMS)).text);
+    return Array.isArray(d.films) && d.films.length ? d.films : null;
+  } catch(e){ return null; }
+}
+
 // **A season you can watch.** Until 2026-11-27 the golf press was three minutes of nothing and then a card: the
 // engine played four rounds in one process and wrote `season.json` once, at the end, so the page had nothing to
 // read in between and nothing to say except "sent to this circle's runner…". The honest fix was not a spinner —
@@ -7384,23 +7409,37 @@ async function loadGolf(){
   const R = season.rounds;                  // the last round's column, which the header names
   const verdict = golfVerdict(season);
 
-  const doors = [
-    ['hole-7.html', 'One hole, filmed', 'A par 3, four strokes, the putts included. Nineteen seconds. The camera is solved from each shot rather than fixed by hand.'],
-    ['round.html', 'A whole round, filmed', 'The same athlete&#39;s nine holes in order, each opening with three seconds of standing still.'],
-    ['best-hole.html', 'The hole that went best', 'An eagle on a par 5, as the card has it and as the film has it.'],
-    ['worst-hole.html', 'The hole that went worst', 'Off the card, not chosen by me: the one hole of the round that cost a stroke against par.'],
-    ['the-face.html', 'The bunker&#39;s face', 'Eighteen inches of sand along one edge of the green. Three balls, three outcomes, and the reason the game has a lip at all.'],
-    ['start.html', 'The season, on one page', 'A page with no script in it — the same card, and where to go next.'],
-  ].map(([f, t, s]) => `<button class="member" onclick="openFilm('${escq(f)}','${escq(t)}')">
-      <div class="grow"><div class="name">${t}</div><div class="meta">${s}</div></div>
+  // The door is the manifest's, not mine. Each film's own page prints its full note; this row prints what the file
+  // says about itself — the strokes it took, the shots and putts in it, and how long it runs — so a re-render corrects
+  // this list the way it corrects the films. The one entry that is not a film is the season page, which is a page.
+  const films = await readGolfFilms(GOLF_REPO);
+  const word = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  // The same rule as `film_len_text()` in `lab/golf.py`, so the engine's door and this one cannot round differently.
+  const secs = s => typeof s !== 'number' ? '' : (s < 90 ? `${Math.round(s)} seconds` : `${(s / 60).toFixed(1)} minutes`);
+  const capped = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  const doors = (films
+    ? films.map(f => [f.file, capped(f.title),
+        `${word(f.shots, 'shot')} · ${secs(f.seconds)}`])
+    : [ // An older circle's films carry no manifest: say what is true without a number in it, and say why.
+      ['hole-7.html', 'One hole, filmed', 'A hole played end to end, the putts included'],
+      ['round.html', 'A whole round, filmed', 'One athlete\u2019s nine holes in order'],
+      ['best-hole.html', 'The hole that went best', 'The best hole of the round, as the card has it'],
+      ['worst-hole.html', 'The hole that went worst', 'Off the card, not chosen by hand'],
+      ['the-face.html', 'The bunker\u2019s face', 'Sand along one edge of the green, and the reason the game has a lip at all'],
+    ]).concat([['start.html', 'The season, on one page', 'The card above, on a page with no script in it']])
+    // Each title comes from a file in a repository, which is a stranger's file: escaped like anything else the page
+    // prints, and the label it passes to `openFilm` is the door's own title, not the manifest's.
+    .map(([f, t, s]) => `<button class="member" onclick="openFilm('${jsq(f)}','${jsq(t)}')">
+      <div class="grow"><div class="name">${esc(t)}</div><div class="meta">${esc(s)}</div></div>
       <span class="chip">film</span></button>`).join('');
 
   box.innerHTML = `<h2>Golf — the other game</h2>
     <div class="card">
       <p style="margin:0 0 10px">Six programs play the same nine holes, and each is allowed to learn a different
       part of what a golfer has to learn — how far each club goes, how much the wind takes off, how far its own
-      hands miss by — and nothing else. Nobody plays it. The point is the thing underneath the card: a player that
-      has measured itself plays better than one that has not, and you can watch the measuring happen.</p>
+      hands miss by — and nothing else. Nobody chooses a shot: the only press is the one below, and what it does is let
+      the circle play a season of its own. The point is the thing underneath the card: a player that has measured
+      itself plays better than one that has not, and you can watch the measuring happen.</p>
       <p class="small muted" style="margin:0 0 14px">${own
         ? 'Read from this circle&#39;s own <code>games/golf/renders/</code> — its own nine holes, drawn from its own seed.'
         : 'These are the <em>project&#39;s</em> numbers, not this circle&#39;s: golf is a simulation, the six athletes are fixed, and no member plays it. Read from the project&#39;s own record until yours has one.'}
@@ -7432,7 +7471,9 @@ async function loadGolf(){
       is the same courses played by the athlete that never practises, so the weather cancels as well.</p>
     </div>
     <h2>The films</h2>
-    <div class="card">${doors}</div>`;
+    <div class="card">${doors}${films ? '' : `<p class="small muted" style="margin:10px 0 0">These films were written
+      by an earlier version of the game and do not describe themselves; each one&#39;s own page says what it is, and a
+      season played here writes them again.</p>`}</div>`;
 }
 
 // A circle made before golf has none of the four files the press needs: the engine, the module it borrows

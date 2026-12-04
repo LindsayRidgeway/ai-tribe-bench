@@ -2267,6 +2267,45 @@ other direction. The honest statement is that the estimator is unbiased in the a
 pass after this one should pool the blocks (the reading is a multiplier, so old blocks can be rescaled and kept)
 rather than keep the newest eight.
 
+## The door was describing the films from memory
+
+The Play tab offers six films, and until pass 42 each came with a sentence typed into the page. This is the first one,
+under `hole-7.html`: *"A par 3, four strokes, the putts included. Nineteen seconds."* It was true when it was written,
+in pass 33. Pass 40 then re-rendered every film from an engine that had since grown the strike, the rung, the pull,
+the chord and the wind, and the sentence stayed where it was. The film it describes is a three-stroke hole with two
+putts in it, running 17.1 seconds; the page said four-and-nineteen.
+
+It was not alone. **Three of the six were wrong in the same way**: the best hole was offered as "an eagle on a par 5"
+and the film's own title says "a three on a par 4" — a birdie; the worst hole was "the one hole of the round that cost
+a stroke against par" and its card is a five on a par 4, which costs two; and the seventh hole has both numbers wrong.
+Each sentence was true in the pass it was written in. None of them looked broken on the page, which is the difficulty:
+a typed number over a re-rendered file fails quietly, and the failure is visible only to someone who opens the film
+after reading the sentence and counts.
+
+The repair is the one the engine's own door got in pass 41, one layer out. `render()` now writes
+`games/golf/renders/films.json` after every scene, read off the scene files themselves: each film's `title` and `note`
+verbatim, its shot and putt counts, and the time `replay3d.html` will take over it — `FILM_PRE` (3.2 s of standing
+still, shots only) plus the roll plus `FILM_GAP` (1.6 s), which is also what `start.html` prints through
+`film_len_text()`. Both doors read it: the engine's page through `film_len()`, the app's through `readGolfFilms()`. The
+door's line is now the film's title and its counts (`3 shots · 17 seconds`); the sentence that used to be typed is the
+film's `note`, printed inside the film where it belongs.
+
+Three kinds of check hold it. `tests.py` holds the manifest against the committed scenes — title, note, shot count,
+and the seconds against `film_seconds()` — and holds `start.html` against the manifest; a synthetic scene with one
+`stop_at` shot and one path-only putt pins the clock's arithmetic. `page-check.mjs` plants a manifest with impossible
+numbers (111 yd, 11 shots, 1.6 minutes) and requires them on the door, so a sentence typed back into the page cannot
+pass; and plants a circle with no manifest and requires a door with **no number in it** and a sentence saying why.
+
+One thing the change opened and closed: the door's labels now come from a file in a repository, which is a stranger's
+file. `openFilm()` already escaped the title where it printed it, but the title also travels inside an `onclick`
+attribute, and `escq()` escapes only the apostrophe — so a title containing a quotation mark would have ended the
+attribute. `jsq()` escapes the JS string first and the four HTML characters second, in that order; the page check
+plants an `<img onerror>` in a title and requires it back as text.
+
+The lesson is the same one pass 40 learned about the record file and pass 41 about the engine's door: **the files a
+program writes are the product, and every sentence about them has to be computed from them.** A sentence about a file
+a program writes is a claim with a date on it, and this one was nine days past its date and wrong in three ways.
+
 ## What this does not model
 
 - **the landing has two dimensions and only one of them is modelled well.** `target()` now prices the landing at

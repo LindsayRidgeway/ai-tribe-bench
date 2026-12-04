@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
-Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-03, at the end of the
-forty-first. The game is `lab/golf.py`; the pages it writes are in
+Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-04, at the end of the
+forty-second. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -53,6 +53,11 @@ Three questions, in the order I would ask them of myself.
    round, four and a bit minutes), `renders/best-hole.html` and `renders/worst-hole.html`. The camera solves
    itself from each shot. Tell me the moment you stop watching, and roughly what time it was on the clock in the
    bar — a film that loses a viewer at a particular frame is a fact I can use, and "it's fine" is not.
+   The titles and lengths beside those films are read from the films themselves (`renders/films.json`, written by
+   the engine after every render). Until 2026-12-04 they were a sentence typed into the app in pass 33, and by the
+   time anyone read them three of the six had gone stale: the seventh hole was offered as "four strokes ...
+   nineteen seconds" and is three strokes in seventeen, the best hole as "an eagle on a par 5" where the film's own
+   title says a three on a par 4, and the worst hole as costing "a stroke against par" where it cost two.
 
 ---
 

@@ -10097,6 +10097,83 @@ class ASeasonCanBeWatchedWhileItPlays(unittest.TestCase):
                          "the page reads a schema name; a file without one cannot be refused when it changes shape")
 
 
+class TheFilmsDescribeThemselves(unittest.TestCase):
+    """Pass 42: the Play tab described six films in six sentences typed by hand, and three of them had gone wrong.
+
+    Not subtly. The seventh hole was "a par 3, four strokes, the putts included. Nineteen seconds" over a film of
+    three strokes in seventeen; the best hole was "an eagle on a par 5" over a film whose own title says a three on a
+    par 4; and the worst hole was "the one hole of the round that cost a stroke against par" over a hole that cost
+    two. Nobody would see it from the app, because the app looked fine — the sentences were right when they were
+    written, and the films were re-rendered under them.
+
+    The engine's own door learned this in pass 41 (`film_len()` read off the scenes). This is the same repair one
+    layer out, and the shape of it is the point: the films write a manifest, both doors read it, and a test can
+    therefore hold the two against each other and against the scenes. A number in a file a program writes has to be
+    derived from that program's output or it is a claim, and this file's whole story is what happens to claims.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.golf = load(REPO / "lab" / "golf.py", "golf_films_mod")
+        cls.renders = REPO / "games" / "golf" / "renders"
+
+    def test_the_manifest_is_read_off_the_films_it_describes(self):
+        man = json.loads((self.renders / "films.json").read_text())
+        self.assertEqual(man["schema"], "golf-films/1", "the manifest is not the shape the page reads")
+        by_file = {f["file"]: f for f in man["films"]}
+        self.assertTrue(by_file, "the manifest describes no films at all")
+        for stem in self.golf.FILMS:
+            scene_f = self.renders / f"{stem}.json"
+            if not scene_f.exists():
+                self.assertNotIn(f"{stem}.html", by_file,
+                                 f"the manifest describes a film whose scene is not here: {stem}")
+                continue
+            self.assertIn(f"{stem}.html", by_file, f"{stem} was rendered and the manifest does not mention it")
+            scene = json.loads(scene_f.read_text())
+            row = by_file[f"{stem}.html"]
+            # The description, verbatim from the scene: this is what a door prints, so a voice in the manifest that is
+            # not the film's own voice is the same defect one file further out.
+            self.assertEqual(row["title"], scene["title"], f"{stem}: the manifest's title is not the film's")
+            self.assertEqual(row["note"], scene["note"], f"{stem}: the manifest's note is not the film's")
+            self.assertEqual(row["shots"], len(scene["shots"]), f"{stem}: the shot count is not the scene's")
+            self.assertAlmostEqual(row["seconds"], self.golf.film_seconds(scene), places=1,
+                                   msg=f"{stem}: the running time is not the player's clock")
+
+    def test_the_seconds_are_the_players_clock_and_nothing_else(self):
+        """`replay3d.html` stands still 3.2 s before a shot, plays the roll, and waits 1.6 s. A putt has no stand-still.
+
+        Synthetic on purpose: this is the arithmetic, and the committed films are the fixture for it above. A scene
+        with an explicit `stop_at` and one with only a path (which is how a putt is written) are the two shapes.
+        """
+        scene = {"shots": [
+            {"kind": "shot", "stop_at": 2.0},
+            {"kind": "putt", "path": [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]]},
+        ]}
+        want = (3.2 + 2.0 + 1.6) + (0.0 + 3.0 + 1.6)
+        self.assertAlmostEqual(self.golf.film_seconds(scene), want, places=6,
+                              msg="the clock is not PRE + roll + GAP per shot, with the stand-still on shots only")
+        with tempfile.TemporaryDirectory(prefix="films-") as td:
+            (Path(td) / "hole-7.json").write_text(json.dumps(scene))
+            man = json.loads(self.golf.write_films(Path(td)).read_text())
+        self.assertEqual([f["file"] for f in man["films"]], ["hole-7.html"],
+                         "the manifest listed something other than the one scene that exists")
+        self.assertEqual(man["films"][0]["shots"], 2)
+        self.assertAlmostEqual(man["films"][0]["seconds"], round(want, 1), places=1)
+
+    def test_the_doors_print_the_manifest_and_do_not_round_it_differently(self):
+        """Both doors: `start.html`, which the engine writes, and the Play tab, which `page-check.mjs` holds."""
+        man = json.loads((self.renders / "films.json").read_text())
+        page = (self.renders / "start.html").read_text()
+        secs = {f["file"]: f["seconds"] for f in man["films"]}
+        for name in ("hole-7.html", "round.html"):
+            self.assertIn(self.golf.film_len_text(secs[name]), page,
+                          f"start.html does not print the manifest's length for {name}")
+        # The old typed sentence, in the form that shipped on 2026-12-04 and was wrong in three ways.
+        self.assertNotIn("Nineteen seconds", page)
+        card = json.loads((self.renders / "season.json").read_text())
+        self.assertIn(f"{card['rounds']} rounds", page,
+                      "the door's round count is not the card's")
+
 class TheTemplateMustBeEnough(unittest.TestCase):
     """An installed tribe is a copy of a whitelist, so the whitelist has to be enough.
 

@@ -3416,6 +3416,60 @@ async function main(){
     return '';
   });
 
+  /* 17c2 — the door describes the films, and until pass 42 it described them from memory.
+     ------------------------------------------------------------------------------------------------------------
+     The Play tab carried six typed sentences about six films that a program writes. Three had gone stale under
+     them: "four strokes ... nineteen seconds" for a film of three in seventeen, "an eagle on a par 5" for a film
+     whose own title says a three on a par 4, and a worst hole that "cost a stroke" where it cost two. Nothing on
+     the page looked wrong, which is why it survived a re-render. The engine now writes
+     `renders/films.json` from the scenes themselves and the tab reads it; these two checks hold both halves — that
+     the page prints what the file says (with impossible numbers, so a typed sentence cannot pass), and that a
+     film whose repository has no manifest is offered without a number in it rather than with a guess. */
+  const filmRecord = () => ({schema: 'golf-films/1', films: [
+    {file: 'hole-7.html', title: 'hole 7: 111 yd, par 4', note: 'a note the door must not repeat', shots: 11, putts: 3, seconds: 97.5},
+    {file: 'round.html', title: '<img src=x onerror="1"> 41 strokes', note: '', shots: 41, putts: 19, seconds: 262.0},
+  ]});
+  reset();
+  seed(GOLF_PATH, JSON.stringify(golfRecord()));
+  seed('games/golf/renders/films.json', JSON.stringify(filmRecord()));
+  const described = await tryRun(ctx, `(async () => {
+    S.repo = 'someone/tribe'; S.token = 't'; S.branch = 'main';
+    await loadGolf();
+    return {html: document.getElementById('golf').innerHTML};
+  })()`);
+  check('the films on the door are described by the films, not by a sentence in the page', () => {
+    if (described.err) return described.err;
+    const h = String(described.html || '');
+    if (!/111 yd/.test(h)) return 'the manifest\'s own title did not reach the door, so the page is still describing itself';
+    if (!/11 shots · 1\.6 minutes/.test(h))
+      return `the shots and the running time are not the manifest's: "${(h.match(/11 shots[^<]*/) || ['none'])[0]}"`;
+    // A title from a repository is a stranger's file. It must be printed, and printed as text.
+    if (/<img src=x/.test(h)) return 'a title from the films file was inserted as markup';
+    if (!/&lt;img src=x/.test(h)) return 'the escaped title is not on the door at all, so nothing was read';
+    if (/Nineteen seconds|four strokes|eagle on a par 5/i.test(h))
+      return 'the old typed sentence is still on the page beside the film it is wrong about';
+    return '';
+  });
+
+  reset();
+  seed(GOLF_PATH, JSON.stringify(golfRecord()));            // a circle whose films predate the manifest
+  const undescribed = await tryRun(ctx, `(async () => {
+    S.repo = 'someone/tribe'; S.token = 't'; S.branch = 'main';
+    await loadGolf();
+    return {html: document.getElementById('golf').innerHTML};
+  })()`);
+  check('a film that does not describe itself is offered without a number in it', () => {
+    if (undescribed.err) return undescribed.err;
+    const h = String(undescribed.html || '');
+    const card = h.slice(h.indexOf('The films'));
+    const text = card.replace(/<[^>]+>/g, ' ');
+    if (!/openFilm\(/.test(card)) return 'no film is offered at all';
+    const digits = text.match(/\d+\s*(seconds?|minutes?|strokes?|shots?|putts?)/g);
+    if (digits) return `a film with no manifest is described with numbers anyway: ${JSON.stringify(digits)}`;
+    if (!/earlier version of the game/.test(text)) return 'it does not say why the descriptions carry no numbers';
+    return '';
+  });
+
   // 17d — a circle with no golf, and the project's record reachable: the numbers are shown, and they are named as the
   // project's. This is the defect class of `start.html`'s typed date, in its most tempting form: a page that shows a
   // card full of good numbers and lets the person believe they are their circle's.

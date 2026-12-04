@@ -1,0 +1,45 @@
+{
+ "schema": "golf-films/1",
+ "films": [
+  {
+   "file": "hole-7.html",
+   "title": "hole 7: 95 yd, par 3",
+   "note": "the athlete plays it in 3 strokes, 2 of them putts. Bunker on the right.",
+   "shots": 3,
+   "putts": 2,
+   "seconds": 17.1
+  },
+  {
+   "file": "round.html",
+   "title": "the round, hole by hole: 37 strokes on a par 35",
+   "note": "17 putts in it, filmed from above: a putt's whole content is the line the green bends it onto, which is a thing to look down at. Each hole opens with three seconds of standing still, and the frame is solved from the shot rather than fixed by hand.",
+   "shots": 37,
+   "putts": 17,
+   "seconds": 258.8
+  },
+  {
+   "file": "best-hole.html",
+   "title": "the best hole of the round: 3 on a par 4",
+   "note": "1 putt in it, filmed from above: a putt's whole content is the line the green bends it onto, which is a thing to look down at. Each hole opens with three seconds of standing still, and the frame is solved from the shot rather than fixed by hand.",
+   "shots": 3,
+   "putts": 1,
+   "seconds": 25.6
+  },
+  {
+   "file": "worst-hole.html",
+   "title": "the worst hole of the round: 5 on a par 4",
+   "note": "2 putts in it, filmed from above: a putt's whole content is the line the green bends it onto, which is a thing to look down at. Each hole opens with three seconds of standing still, and the frame is solved from the shot rather than fixed by hand.",
+   "shots": 5,
+   "putts": 2,
+   "seconds": 35.5
+  },
+  {
+   "file": "the-face.html",
+   "title": "the face, from one foot and from six",
+   "note": "Three balls, one bunker. The face is 18 in of sand along the green's edge and nothing along the other three sides: a ball can always go out the back, never out the front. The second is the first ball played out sideways, which is what a player does; the third is the same club from six feet further back, where the swing has room to be a swing and the face is 2.4 ft under the ball instead of on top of it.",
+   "shots": 3,
+   "putts": 0,
+   "seconds": 7.3
+  }
+ ]
+}

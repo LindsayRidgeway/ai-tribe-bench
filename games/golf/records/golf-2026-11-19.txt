@@ -3127,9 +3127,23 @@ The rule from here, and it is in `WORK.md` now: a pass writes its line in this f
   2026-12-03  e83590c7  PASS 38 — the lesson is a curve, not six points (parked the same afternoon)
   2026-12-03  fabb0502  PASS 39 — the curve's five reds closed: two instruments, one premise, and the wind
   2026-12-04  (this)    PASS 40 — the pictures are six passes old; re-rendered, and this bridge
+  2026-12-04  (this)    PASS 42 — the app's door was describing the films from memory, and three of the six were wrong
 
 PASS 40 — 2026-12-04 — the pictures, and the record's own gap
 PASS 41 — 2026-12-04 — the door's last typed numbers, and a sentence that said there was no button
+PASS 42 — 2026-12-04 — the app's door was describing the films from memory
+
+Kythe's Play tab offered six films with six sentences typed into the page in pass 33, and pass 40 re-rendered every
+film under them. Three of the six had gone stale: hole 7 was "four strokes ... nineteen seconds" for a film of three
+in seventeen; the best hole was "an eagle on a par 5" where the film's own title says a three on a par 4; the worst
+hole "cost a stroke against par" where it cost two. Nothing looked broken.
+
+The films describe themselves now. `render()` writes `renders/films.json` — each scene's own title and note, its shot
+and putt counts, and the player's clock (3.2 s of standing still on shots, the roll, 1.6 s between) — and both doors
+read it: `start.html` through `film_len_text()`, the Play tab through `readGolfFilms()`. A circle whose films predate
+the manifest gets a door with no number in it and a sentence saying why, rather than a guess. The title now travels
+into an `onclick`, so `jsq()` escapes the JS string and then the HTML; the page check plants an `<img onerror>` in a
+title and requires it back as text.
 
 The door (`renders/start.html`) carried four numbers that were typed rather than read: "19 seconds" under a film
 that runs 17, "eight rounds, four practice sessions" over a card that carries four of each, and the same eight in
