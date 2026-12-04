@@ -2083,10 +2083,11 @@ by a third. Both are the same kind of fact: a model that got more honest about t
 estimator that had been leaning on the old one.
 
 **Green:** all 63 selftest checks. `--field --rounds 8` and `--season --rounds 4 --bags 4` run; `tests.py`, the page
-checks and the template manifest are green on this tree; and the six red checks that kept the pull off the main line
-are now five rewritten assertions and one named defect, none of them switched off.
+checks and the template manifest are green on this tree. (Pass 39 later rewrote the two assertions in the paragraph
+above that pass 38's curve changed the meaning of — check 49's median is now one half of a check whose sharp half is
+a controlled bowl, and that is set out in the section below.)
 
-## The lesson is a curve, not six points: built, measured, and parked
+## The lesson is a curve, not six points
 
 Pass 37 left a visible remainder: at every distance it measured, the ball finished three to seven yards short of the
 number the athlete pulled to, and the table said so in a column headed "gap". The pull was not the cause. The cause was
@@ -2150,49 +2151,99 @@ with four practice sessions the five learners go **148.2 / 151.5 / 153.8 / 155.0
 146.2 / 148.2**, and the athlete that never practises is unchanged at 181.2. Learning was worth 26 strokes before this
 pass and is worth **33** after it.
 
-**Five of the suite's 63 checks are red, and every one is a real object rather than a premise that moved.**
+**All 63 checks are green, and the five that were red were five different kinds of thing.** They are worth taking one
+at a time, because "the suite is red" was never one problem.
 
-- **the gate shows it the still air** — the quiet-air subset scatters 2.56° against 3.19° in wind, where the check asks
-  for a factor of 1.5. The comparison pools every distance, and a pulled shot is shorter, so the fixed 2.4 ft strike is
-  a bigger *angle* on it. Pass 36 named the remedy in this check's own message and did not take it: condition on
-  distance before saying anything about the face.
-- **the objective is told the green this game measured** — the played-out cost of a 5 ft putt reads 1.60 where the
-  curve says 1.23. This is not the green moving: `short_game()` plays each position through `play_hole` with the
-  selftest's trained athlete, and the putter reads its line through that athlete's *learned* read correction. A wiring
-  check should not inherit a learner; it should be handed an athlete whose read is true.
-- **a block of putts cannot tell a push from a misread** — the read learner converges to **+1.40** against a truth of
-  +0.67, stably, over twelve rounds (pass 37 read +0.58). The fit is the same code; the putts are not: with the better
-  model the athlete leaves itself shorter putts, and the read regression is fed a narrower band of breaks. That is a
-  defect of the learner at short putts, newly exposed, and it costs the game strokes.
-- **a first swing at a gear is what teaches it** — a beginner at 100 yd now takes a cell it believes 107 yd for a club
-  that carries 122, a 14 per cent error where the check was written against a 50 per cent one. The lesson is working;
-  the number in the check is the old model's.
-- **a cell hit in a tailwind holds the club and not the wind** — the most-hit cell is now a quarter-swing wedge (a
-  chip), and its number holds 9.2 yd for a calm 10.7: 14 per cent short. The wind term is `wind_c` per unit of head
-  fraction, a *fraction of the distance*, fitted at full swings — and the true effect is not a constant fraction of the
-  distance. Measured club by club at 18 mph, a full swing loses 20 per cent of its length and a quarter swing loses 10:
+- **the green's cost was measured through a learner** (check 35). `short_game()` played each position with the
+  selftest's own trained athlete, so the green it measured held that athlete's learned read correction: 1.06 / 1.60 /
+  1.79 / 1.92 from 2 / 5 / 14 / 20 ft against the curve's 1.00 / 1.23 / 1.78 / 1.93. A wiring check may not inherit
+  the thing it is checking the wiring of. Played by an athlete who reads the green as it is, the same positions read
+  **1.02 / 1.25 / 1.69 / 1.92**, and the largest disagreement anywhere on the curve is a tenth of a stroke.
+- **the wind gate compared a mixture** (check 26c). In wind its shots scattered 3.19° and the quiet subset 2.56°,
+  where the check asked for 1.5 times; the comparison pooled every distance, and the strike is a fixed 2.4 ft, so a
+  shot that came back short carried a wider *angle*. Binned by the length of the shot, the two are 3.35° and 3.85° —
+  the quiet subset is 12 shots and cannot even fill a bucket. What that means is worth stating plainly: **this
+  model's wind carries no variance.** It moves the ball, and the shots it moves come back at distances the strike
+  turns into wider angles. The check is now titled for what happens ("while the wind moves its shots") and its ratio
+  is 1.37 on the shipped tree, down from the 1.5 the old game delivered by playing its wind shots worse.
+- **a premise that had been fixed** (check 56). At 100 yd a beginner took a 35% three-wood the notebook believed 102
+  and the flight delivers in 52; it now takes a full sand wedge, believed **107** against a flight of **122** — a 14%
+  error where the check was written against a 49% one — and after two rounds the same club is believed **119** against
+  122 (2%). The check asserts the new pair: the prior is still wrong by more than a tenth, the first swings at that
+  gear close it, and the choice moves with it.
+- **the wind, which was a defect** (check 59). Two things were wrong and only one of them was the size of the
+  coefficient. The first: `wind_c × head` prices a fraction of the *distance*, and the effect is a fraction of the
+  distance *of a full swing* — measured at 18 mph with a five iron, a full swing loses 25.1% of its length and a
+  quarter swing 6.2%, and against the rung that is the full swing's fraction times the gear to within two points:
 
   | gear | 1.00 | 0.80 | 0.60 | 0.45 | 0.35 | 0.25 |
   |---|---|---|---|---|---|---|
-  | 5 iron, into 18 mph | −20.3% | −19.2% | −16.9% | −14.3% | −12.1% | −9.6% |
-  | 5 iron, with 18 mph | +25.1% | +22.3% | +17.5% | +13.0% | +9.7% | +6.2% |
+  | 5 iron, into 18 mph | −25.1% | −22.3% | −17.5% | −13.0% | −9.7% | −6.2% |
+  | 5 iron, with 18 mph | +20.3% | +19.2% | +16.9% | +14.3% | +12.1% | +9.6% |
+  | as a share of the full swing's | 1.00 | 0.89 | 0.70 | 0.52 | 0.39 | 0.25 |
+  | √gear | 1.00 | 0.89 | 0.77 | 0.67 | 0.59 | 0.50 |
 
-  Two things are visible at once: the effect shrinks with the swing (a quarter loses half what a full club does), and
-  it is not symmetric (18 mph adds a quarter of the distance downwind and takes a fifth upwind), which a single
-  coefficient multiplied by one head fraction cannot say either way. The coefficient is a fraction of a ball speed,
-  and a quarter swing's ball speed is a quarter as fast, so the honest
-  first approximation is that it scales with √gear (the measured ratio is √gear to within 0.06 at every rung). A
-  version that applied exactly that was built in this pass and reverted: it fixes the chip and leaves a full-swing
-  cell 6.7 per cent long, and the fold that carries the observation back to its rung interacts with it in a way this
-  pass did not finish understanding. A change that is right in principle and unverified in the arithmetic is not a
-  change; it is a note for the next pass.
+  The share is the gear itself and not its square root; pass 38 tried √gear, which fits the top of the bag and is 25
+  per cent too big at the bottom, and it was that — not the fold — that left a full-swing cell 6.7 per cent long. The
+  wind is now priced by the rung the swing is taken from, in two passes so that the cost and the choice agree. The
+  second: the coefficient is *learned* from `measured / predicted`, where `predicted` is the rung's number — and once
+  the athlete pulls, the shot is short of that number in still air, and the shortfall read as wind. On the 170 yd
+  tailwind hole the pair drove the coefficient from its 1.28 prior down to **0.69**, which then deflated the notebook
+  by 10% where the wind had added 20%. Learned against the number the shot was pulled to, it stays at 1.28–1.5, and
+  the cell reads **155.1 yd against a calm 155.4** where it read 165.8.
+- **a check that was a coin flip** (check 49). The read learner's second half asserted that the median block across a
+  drawn course landed within 0.30 of the truth. Measured over nine drawn courses: the median reads **+0.58, +1.08,
+  +0.66, +0.56, +1.28, +0.75, +1.29, +1.16, +0.90** on the shipped engine (five of nine inside 0.30) and **+1.40,
+  +0.92, +1.07, +0.48, +1.11, +1.12, +1.20, +0.83, +0.96** here (four of nine). The course the check uses is the one
+  that happened to pass; the estimator's blocks are eight putts and its two regressors trade against each other
+  inside one, so the estimate has a spread of a third of its own size. The check now asks the sharp question where it
+  can be answered sharply — a bowl of 120 putts across five distances with the hands' scatter switched off reads
+  **+0.658 against a truth of +0.667**, deterministic over seeds, so the identity and the separation are exact — and
+  holds the course to the direction (+0.45 to +2.5 times the truth), saying in its own message how wide the
+  instrument is.
 
-**So it is parked, on branch `lesson-curve`, with the card win measured and the suite red.** The next pass has a
-clear shape: give the two instruments their conditions (distance for the gate, a true-reading athlete for the green's
-curve), rewrite the two premises with the numbers they now have, and then decide about the wind — either the √gear
-scaling done properly through the fold, or a statement of the wind law's domain next to the chip that is outside it.
-The read learner's over-correction at short putts is the one that costs strokes rather than a check; it is the object
-after that.
+**The distance instrument, and the card.** `--approach` at a settled athlete (sigma 1.37°, depth +0.2% ± 6.6%, aim
+bias −2.03°) now reads:
+
+| asked | 100 | 120 | 130 | 150 | 170 | 190 | 200 |
+|---|---|---|---|---|---|---|---|
+| pass 37's gap | −7 | −3 | +1 | −0 | −5 | −5 | −5 |
+| this pass | **+11** | +1 | +1 | +1 | +2 | +1 | +1 |
+
+Six of the seven distances are within two yards, where five of them were five or seven yards short; the median
+absolute gap is 1 yd against 5. The one that got worse is the shortest, and it is worth naming rather than averaging
+away: at 100 yd the choice now takes a **full sand wedge** rather than a pulled five iron, and the wedge's prior is
+12% short (the `INHERITED` per-club factor), so the shot finishes 11 yd long. The curve cannot see that — the full
+swing is the one place it has no lesson to give — and the fix is the wedge's prior, which is a per-club number and
+the next pass's object.
+
+On the field instrument, eight rounds of nine holes, every athlete on the same course each round:
+
+| | pass 37 (main) | this pass |
+|---|---|---|
+| blind hands | +32 | +13 |
+| cautious | +31 | +22 |
+| flag-hunter | +30 | +26 |
+| practiser | +18 | +28 |
+| bad start | +22 | +31 |
+| mean of the five learners | **+26.6** | **+24.0** |
+| no practice | +83 | **+61** |
+
+Two and a half strokes over eight rounds is inside the ±22 seed spread, so the field says "not worse" and not "much
+better". The athlete that never practises improved by 22, which is the shape of this change: a better *prior* is worth
+most to a player who cannot learn. The season card says the same in its own units — four rounds, four bags:
+**144.2 / 146.2 / 146.5 / 148.2 / 148.2** against 148.2–155.5 before pass 38, with the frozen player at **179.0**
+against 181.2 — so practice is worth about 34 strokes over four rounds where it was worth 26 before the curve.
+
+**What is still wrong.** The read learner's *size*: it reads +0.48 to +1.40 across nine courses where the truth is
++0.67, and with the hands' noise it converges high. Held at each of those readings on the same courses, an athlete
+that reads the green truly plays +0.12 a round and one that over-reads by 1.40 plays −0.62: over-reading the break is
+*not* a handicap on these greens, and the claim in the previous revision of this section that the learner's error
+"costs the game strokes" was not measured and is withdrawn. What it costs is the *belief*: a player told the green
+breaks 2.2 times as hard as it reads will aim there, and on a green with a different grade it will be wrong in the
+other direction. The honest statement is that the estimator is unbiased in the algebra and noisy in the game, and the
+pass after this one should pool the blocks (the reading is a multiplier, so old blocks can be rescaled and kept)
+rather than keep the newest eight.
 
 ## What this does not model
 

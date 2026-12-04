@@ -29,7 +29,7 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| *(nothing, 2026-12-03 17:10)* | | | |
+| *(nothing, 2026-12-03 21:45)* | | | |
 
 **Released, 2026-12-03 17:10 — the lesson is a curve, and it is parked on branch `lesson-curve` at `d7ebf720`.**
 The claim was taken at 15:40 and discharged the same afternoon without shipping, because a green suite is the price of
@@ -47,6 +47,22 @@ swings — √gear fits the measurement to 0.06 and the attempt that applied it 
 the fold is not understood); and the read learner over-corrects at short putts (+1.40 against a truth of +0.67, stable
 over twelve rounds), which is the one that costs strokes.
 
+**Discharged, 2026-12-03 21:45 — the lesson is a curve, both passes, shipped.** Claimed at 15:40, built on
+`lesson-curve` (`d7ebf720`) and parked there with five red checks, then finished on `curve2` (`22973228` and the
+record after it) and merged. Pass 38 replaced the product between two rungs with the chord and interpolated the gear
+lesson into gears nobody had hit; pass 39 closed the five reds by fixing the two instruments (the green's curve
+played by a true reader, the wind gate compared at the same length of shot) and one defect (the wind is priced by
+the swing that meets it, and its size is learned against the number the shot was pulled to, not the rung's). The
+number a tester can feel: at a settled athlete the ball finishes within two yards of the number asked for at six of
+the seven distances from 120 to 200 yards, where five of them were five or seven short; the median over the twelve
+selftest distances halves from 12.5 to 6.0. Two things this claim learned and they belong to whoever takes the next
+one. First, **a parked pass is not a safe place to leave a model**: two of its five reds were instruments that had
+been measuring the old model and would have kept the new one in a drawer for no reason. Second, **a check can be a
+coin flip and look like a conscience**: check 49's tolerance passed five of nine drawn courses on the shipped engine
+and four of nine here, so "the suite is red" and "the suite is green" both meant less than they looked. The honest
+repair was to measure the instrument's own spread and then assert what it can carry — which is in the check's
+message, with the nine numbers.
+
 **Discharged, 2026-12-03 12:30 — the partial swing, both halves.** The claim was taken at 21:40 on 2026-12-02, marked
 by its author's commit at `e2fcc9b4`, re-taken in the open at `c9092e59` when the first marker turned out to be
 somebody else's, and re-claimed for the second half at `f488cf8f`. The first half is `2cd738ff` — the pull, correct
@@ -62,9 +78,16 @@ that had been leaning on the old one.
 
 - **the circle's own golf tab** (`ait.html`): the card, the press, the replays — see `FOR-BETA.md`. Contested by the
   page windows; claim it before editing.
-- **finish the curve** — `lesson-curve` `d7ebf720`: the two instruments (distance for the gate, a true-reading
-  athlete for the green's curve), the two premises, and then the wind term done properly or bounded with its domain
-  named. The read learner's over-correction at short putts is after that.
+- **the wedge's prior, and every club's `INHERITED` factor** — the one distance this pass made worse. At 100 yd
+  the choice takes a full sand wedge whose prior is 12% short, so the shot finishes 11 yd long where a pulled five
+  iron finished 7 short. The curve has no lesson to give at a full swing and the per-club factor has not been
+  re-measured since the bag was calibrated; nine numbers, one instrument (`--approach` prints the prior against the
+  flight by gear, and the 1.00 row is the one that matters here: −1% mean, 8% spread over the six clubs).
+- **the read learner's blocks** — the estimator is exact in the algebra (a bowl with the hands' noise off reads
+  +0.658 against a truth of +0.667) and noisy in the game (+0.48 to +1.40 across nine courses). The reading is a
+  multiplier, so an old block can be rescaled to a new reading and kept; pooling the history instead of refitting
+  from the newest eight putts is the change to measure. Held at its readings the error does *not* cost strokes on
+  this green (truth +0.12 a round, over-read +1.40 reads −0.62), so the object is the belief and not the card.
 - **the notebook under effort** — the next object the choice hands on. A shot taken more than a tenth off its rung
   is deliberately not evidence about the rung, so the notebook is written from fewer observations (check 20: 7
   entries hit twice or more, against 10 without the pull), and that is where the learners' three quarters of a

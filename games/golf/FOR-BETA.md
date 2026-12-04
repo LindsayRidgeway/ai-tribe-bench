@@ -1,7 +1,7 @@
 # golf — for a beta tester
 
 Written 2026-11-20, at the end of the seventeenth pass; last revised 2026-12-03, at the end of the
-thirty-seventh. The game is `lab/golf.py`; the pages it writes are in
+thirty-ninth. The game is `lab/golf.py`; the pages it writes are in
 `renders/`; the record of every pass is `records/golf-2026-11-19.txt`; the findings are `README.md` beside this
 file. Start at **`renders/start.html`** — it is the door, and it links everything below.
 
@@ -173,6 +173,32 @@ without going red, and this is the paragraph to look at if the `season.html` sca
 quarter-swing driver from 30 yards (pass 32) is still in the bag: the choice is now barred from taking more than a
 quarter of a swing off, which stops it being *paid* as a wedge at half, but the game still has no law saying the two
 are different tools.
+
+**The three-to-seven-yards-short finding is fixed, and the swing a tester sees is the club taken back to the number.**
+Pass 37 left the ball finishing three to seven yards short of the number the athlete pulled to, and said so. Passes
+38 and 39 found the cause and it was the athlete's *belief* about an effort it had never struck: the model drew the
+distance between two rungs as a product where the flight draws it as a straight line, and a gear nobody had hit kept
+the raw ladder, which is 55% long at 0.45 and 153% long at 0.25. Both are gone. At a settled athlete the ball now
+finishes within two yards of the number asked for at six of the seven distances from 120 to 200 yards (it was five
+or seven yards short at five of them), and the median miss over the twelve `--selftest` distances halves from 12.5
+to 6.0. On the season card the five learners go **144.2 / 146.2 / 146.5 / 148.2 / 148.2** over four rounds against
+148.2–155.5 before this change, with the athlete that never practises at **179.0** against 181.2 — so practice is
+worth about 34 strokes over four rounds where it was worth 26. The field card, which is the noisier instrument, says
+"not worse" (mean +26.6 → +24.0 over eight rounds, inside a ±22 seed spread) and says it clearly for the player who
+cannot learn (+83 → +61).
+
+**One distance got worse, and it is named rather than averaged away.** At 100 yards the choice now takes a full sand
+wedge where it used to take a pulled five iron, and the wedge's prior is 12% short, so the shot finishes eleven yards
+long where the old one finished seven short. The curve has no lesson to give at a full swing; the error is the
+per-club `INHERITED` factor, and it is the next pass's object.
+
+**The wind was wrong in two ways and both are fixed.** A wind's effect on the ball is not a constant fraction of the
+distance: at 18 mph a full five iron loses 25% of its length and a quarter swing loses 6%, so the cost is now priced
+by the swing the athlete makes. And the athlete learned the size of the wind from the ratio of the shot to the
+*club's* number, which on a pulled shot reads the pull as wind — on the 170-yard tailwind hole it drove the
+coefficient from 1.28 to 0.69 and wrote the cell 14% short. Taught against the number the shot was pulled to, the
+same cell reads **155.1 yards for a calm 155.4**. If you ever see a golf number that looks ten per cent out in a
+breeze, that is where it came from, and it should not happen now.
 
 **What pass 29 did instead, and what is left of this one.** Two arithmetic repairs, both at the *choice* rather
 than at the belief. The club-choosing rule took the notebook's gear ladder at face value — `bag × INHERITED ×
