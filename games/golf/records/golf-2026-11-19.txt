@@ -3195,3 +3195,25 @@ is the founder's exception exactly. Twenty-four shots at 150 yd, first six vs la
 → 9.5±4.2, 23.1±10.9 → 12.1±7.3, 17.0±6.9 → 11.0±4.8, 18.0±7.4 → 11.1±4.6, 21.3±5.0 → 16.9±6.1; the sixth
 member has almost no systematic miss, improves not at all, and the panel says the bands overlap. `kythe` main
 `9552bfc`, build `de657cd`, `tests/play-golf.test.js` 29 → 45 checks; nothing deployed.
+
+PASS 45 — 2026-12-04 — a season is played in the browser, and golf keeps one record
+
+The founder rejected this record's own claim of a day earlier — "a season still needs a repository" — and named the
+mechanism: a demo keeps its data in browser memory, the playing code calls `writeToSessionStore()` and
+`readFromSessionStore()` and never learns which store is behind them, and a per-feature allowance stops a demo
+accumulating. That store is now in `src/17-play.js`: one key per feature, one 120 KB allowance for golf, and a trim
+rule the feature owns (oldest seasons, then oldest shot history, never the beliefs). Golf's practice notebook and its
+seasons are one record under it, so a member's practice is where their season begins — checked, not asserted. The
+season is this file's `COURSE` played on the page: nine holes with the pins and winds, the ball and six clubs out of
+`golf.py`, the putter out of `putt.py`, the bunker's face, the trees, the wind's length as the engine's prior and its
+line unplayed and said to be unplayed. Six members, three rounds, four playthroughs: 1.3–1.5 s and 6.8–7.4 KB of the
+120 KB; the largest season the panel allows (6 × 6 × 6, 216 nine-hole rounds) is 2.0 s and 9.9 KB. Two defects were
+found by measurement and fixed. First, the notebook inverted every shot against the hole's wind while the ball had
+flown in still air, so a headwind read as a slow swing: all six members' beliefs sat 2 in 100 low, six for six; the
+ball now meets the air, and over three seeds × six members the belief lands within 5 in 1000 of the member's real swing
+(the check allows 2 in 100). Second, the card printed the improvement as "by X ± Y" with Y the gap between two 95%
+bands — not an error bar on the gain; it is now the 95% band on the paired round-1-minus-round-3 difference per
+playthrough, and a member is called improved only when the whole bar is above zero (0–2 of 6, by draw, and the card
+says so). Scores run 0 to +8 over par for nine holes with 17.5–20.3 putts, in the neighbourhood of the engine's own
+card. `kythe` main `3bb6a2c`, build `1198d52`, `tests/play-golf.test.js` 45 → 70 checks; nothing written to GitHub
+until a circle is converted; nothing deployed.
