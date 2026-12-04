@@ -1,7 +1,7 @@
 {
  "members": {
   "Ada": {
-   "balls": 28,
+   "balls": 63,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -23,6 +23,24 @@
      "shots": 28,
      "surface": "grass",
      "when": "2026-12-01T22:39:34Z",
+     "with": [
+      "Colette"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796361242107,
+     "competition": true,
+     "control": 0.549,
+     "in_play": 17,
+     "longest": 11,
+     "mean_rally": 3.4,
+     "mode": "rally",
+     "of": 35,
+     "reach": 0.65,
+     "shots": 35,
+     "surface": "hard",
+     "when": "2026-12-04T05:14:09Z",
      "with": [
       "Colette"
      ]
@@ -59,7 +77,7 @@
    ]
   },
   "Colette": {
-   "balls": 30,
+   "balls": 63,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -81,6 +99,24 @@
      "shots": 30,
      "surface": "grass",
      "when": "2026-12-01T22:39:34Z",
+     "with": [
+      "Ada"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796361242107,
+     "competition": true,
+     "control": 0.549,
+     "in_play": 18,
+     "longest": 11,
+     "mean_rally": 3.4,
+     "mode": "rally",
+     "of": 33,
+     "reach": 0.65,
+     "shots": 33,
+     "surface": "hard",
+     "when": "2026-12-04T05:14:09Z",
      "with": [
       "Ada"
      ]

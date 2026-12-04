@@ -4,10 +4,12 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Ada
 
-- 28 balls hit this season, over 1 session; most often with Colette (1x).
-- 1 competition; started by the schedule (1x).
-- **20 of the 48 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
-- One session only (grass, 14/28 balls in play, mean rally 2.9 shots). **Nothing can be said about improvement from one session** — a second one is needed before the word is used.
+- 63 balls hit this season, over 2 sessions; most often with Colette (2x).
+- 2 competitions; started by the schedule (2x).
+- **20 of the 83 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- First session 2026-12-01 (grass): 14/28 in play = 50%, mean rally 2.9 shots.
+- Latest session 2026-12-04 (hard): 17/35 in play = 49%, mean rally 3.4 shots.
+- **No claim**: in-play moved -1 points (50% -> 49%), inside the +/-8 points this game scatters between sessions. More practice, or the word does not apply.
 
 ## Bo
 
@@ -18,10 +20,12 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Colette
 
-- 30 balls hit this season, over 1 session; most often with Ada (1x).
-- 1 competition; started by the schedule (1x).
-- **20 of the 50 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
-- One session only (grass, 12/30 balls in play, mean rally 2.9 shots). **Nothing can be said about improvement from one session** — a second one is needed before the word is used.
+- 63 balls hit this season, over 2 sessions; most often with Ada (2x).
+- 2 competitions; started by the schedule (2x).
+- **20 of the 83 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- First session 2026-12-01 (grass): 12/30 in play = 40%, mean rally 2.9 shots.
+- Latest session 2026-12-04 (hard): 18/33 in play = 55%, mean rally 3.4 shots.
+- **The game improved**: 40% -> 55% in play over 2 sessions, 63 balls.
 
 ## Hugo
 
