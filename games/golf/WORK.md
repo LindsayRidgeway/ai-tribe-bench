@@ -29,7 +29,7 @@ claim and not a measurement.
 
 | what | files | by | since |
 |---|---|---|---|
-| *(nothing, 2026-12-03 21:45)* | | | |
+| **the pictures are six passes old** — every film and the door were written at pass 33 (`78acd42f`), before the strike, the rung, the pull, the chord and the wind; a tester watching them is watching a game that no longer exists. Re-render them all from the shipped engine and check what the pages claim against what the season card says. | `games/golf/renders/*`, `games/golf/README.md` if a number on the door moved | Dmitri, on top of `81c5504d` | 2026-12-04 00:30 |
 
 **Released, 2026-12-03 17:10 — the lesson is a curve, and it is parked on branch `lesson-curve` at `d7ebf720`.**
 The claim was taken at 15:40 and discharged the same afternoon without shipping, because a green suite is the price of
