@@ -48,7 +48,7 @@
    ]
   },
   "Bo": {
-   "balls": 20,
+   "balls": 55,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -70,6 +70,24 @@
      "shots": 20,
      "surface": "grass",
      "when": "2026-12-03T03:50:01Z",
+     "with": [
+      "Hugo"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796476866167,
+     "competition": true,
+     "control": 0.524,
+     "in_play": 14,
+     "longest": 6,
+     "mean_rally": 3.2,
+     "mode": "rally",
+     "of": 35,
+     "reach": 0.629,
+     "shots": 35,
+     "surface": "grass",
+     "when": "2026-12-05T13:21:12Z",
      "with": [
       "Hugo"
      ]
@@ -124,7 +142,7 @@
    ]
   },
   "Hugo": {
-   "balls": 24,
+   "balls": 53,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -146,6 +164,24 @@
      "shots": 24,
      "surface": "grass",
      "when": "2026-12-03T03:50:01Z",
+     "with": [
+      "Bo"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796476866167,
+     "competition": true,
+     "control": 0.517,
+     "in_play": 17,
+     "longest": 6,
+     "mean_rally": 3.2,
+     "mode": "rally",
+     "of": 29,
+     "reach": 0.623,
+     "shots": 29,
+     "surface": "grass",
+     "when": "2026-12-05T13:21:12Z",
      "with": [
       "Bo"
      ]
