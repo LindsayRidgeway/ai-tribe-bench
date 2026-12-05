@@ -12178,6 +12178,52 @@ class TestTheGateIsAFileAPageCanCount(unittest.TestCase):
         self.assertIn("centre of the racquet frame", self.gate["instrument"])
 
 
+class TestTheVolleyPrimitiveDoesNotKnowWhichCourtItIsOn(unittest.TestCase):
+    """2026-12-05. A defect found while porting the volley into Kythe's Play module, recorded rather than quietly
+    fixed, because the film was made with it.
+
+    `lab/pickleball.py` imports tennis's `volley_contact` — the right call, one primitive and not two copies. But
+    that primitive tests whether a ball has crossed the net against *tennis's* `NET_X` of 39 ft, and a pickleball
+    court is 44 ft long with its net at 22. At the south end `fwd` is -1, so the test becomes `x >= 41`: a south
+    player can volley only a ball almost at their own baseline, which is to say never. At the north end the same
+    arithmetic admits any ball on their side.
+
+    What it costs: every volley in every pickleball record happened at the north end, and the kitchen-volley fault
+    (which needs a volley to exist) can only fire for a north player. The page passes the court's own net instead,
+    so until this is fixed the page and the film disagree about south-end volleys — and the page is the one that is
+    right. When the signature grows a `net_x`, this test fails, which is the prompt to re-run the film."""
+
+    def _players(self):
+        import pickleball as P
+        from tennis import Player, volley_contact
+        return P, Player, volley_contact
+
+    def test_a_north_player_can_volley_a_ball_at_their_feet(self):
+        P, Player, volley_contact = self._players()
+        p = Player("A", north=True, practice=100)
+        path = [(0.40, 14.0, 10.0, 3.0), (0.60, 18.0, 10.0, 3.5)]
+        v = volley_contact(p, path, at=(18.0, 10.0), reach=P.reach_of(p), lo=P.VOLLEY_LOW, hi=P.VOLLEY_HIGH)
+        self.assertIsNotNone(v)
+        self.assertAlmostEqual(v["t"], 0.40, places=6)
+        self.assertAlmostEqual(v["height"], 3.0, places=6)
+
+    def test_and_a_south_player_cannot_even_one_at_their_feet(self):
+        P, Player, volley_contact = self._players()
+        p = Player("A", north=False, practice=100)
+        path = [(0.40, 30.0, 10.0, 3.0), (0.60, 26.0, 10.0, 3.5)]
+        v = volley_contact(p, path, at=(26.0, 10.0), reach=P.reach_of(p), lo=P.VOLLEY_LOW, hi=P.VOLLEY_HIGH)
+        # The ball is 4 ft away at 3 ft off the ground, three feet past a 22-ft net. It is a volley by every
+        # rule in both games, and the primitive says there is nothing there, because it is looking for a 39-ft net.
+        self.assertIsNone(v)
+
+    def test_because_the_net_it_tests_against_is_tennis_s(self):
+        import inspect
+        from tennis import volley_contact as vc
+        src = inspect.getsource(vc)
+        self.assertIn("(NET_X - x) * fwd < 2.0", src)
+        self.assertNotIn("net_x", inspect.signature(vc).parameters)
+
+
 if __name__ == "__main__":
     leftovers = debris()
     if leftovers:
