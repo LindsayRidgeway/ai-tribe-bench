@@ -96,6 +96,32 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
+- **Discharged, 2026-12-05 10:45 — practice compares like with like, and says when it cannot** (`kythe` main
+  `c03daab`, build `e9321ae`; nothing deployed, no engine change). The practice's improvement sentence compared the
+  first six shots of the record against the last six, whatever they were — and a miss is a distance in feet, which
+  means different things at 100 yd and at 260. A member who practised a sand wedge and then a driver was told by the
+  panel that they had got worse, for taking a longer club. The record could not tell, because it kept the miss and
+  nothing about the shot. Each entry is now `{ft, club, tgt, putt}`; the comparison is the **same shot** — same club,
+  length within 10% (putts in twos of feet) — and it names it ("your first 6 shots of the 7 iron at about 150 yd
+  finished a mean 12.8 ± 3.4 ft from the flag"); the mix is printed and the others counted out loud ("the comparison
+  is the 24 that were the 7 iron at about 150 yd. The rest are for other shots: the driver at about 260 yd (12), and
+  a miss in feet is not one quantity across those"); and when no shot has two blocks it says what it needs rather
+  than comparing nothing. A record kept before today is bare numbers: counted, said out loud, and kept out of the
+  comparison, because nothing in it says which shot it was. "Improved" is still claimed only when the two 95% bands
+  have parted. 79 → 86 checks; the largest season the panel allows (6 members × 6 bags × 6 rounds, after 14 practice
+  shots each) is 1.9 s and 13.4 KB of the 120 KB allowance, up from 9.9 KB.
+- **Discharged, 2026-12-05 10:20 — every shot is measured against the same swing with an empty notebook** (`kythe`
+  main `6d639e6`, build `5abbfe1`; nothing deployed, no engine change). "Show improvement with practice" was a
+  before-and-after the panel asserted with bands; it is now also a **counterfactual on the shot in hand**: the same
+  hands, the same four Gaussian draws (face, lateral strike, along the line, speed), the same club and the same ball
+  speed, with the notebook emptied to its prior — the club's nominal number and no aim belief — and the panel says
+  what that swing would have finished at and whether this one is closer ("would have finished 15.6 ft from the flag,
+  so this one is 2.1 ft closer for what you have learned"; when it is further out it says so and says that one shot
+  is one shot). A putt has its own ("what the read bought"). The trap, found by printing the numbers: the blind
+  swing must divide `golfPSolveX` by `GOLF_INHERITED[club]` exactly as the learned one does, because the club's curve
+  is flown at a speed factor of 1; without the division a blind 7 iron swings 10% too hard and the counterfactual
+  flattered the notebook by thirty yards (45.0 ft → 15.6 ft once fixed). A check now asserts the two flights share
+  their ball speed to 1e-9. 76 → 79 checks; rebased over the pickleball commit that landed mid-pass.
 - **Discharged, 2026-12-04 21:40 — the shot is drawn from the side, and a putt is drawn at all** (`kythe` main
   `86cc256`, build `71af883`; nothing deployed, no engine change). The practice's picture was a top-down dot, and a
   shot seen from above is a vertical line — 150 yards long, four feet wide. It is now two pictures of the same

@@ -3243,3 +3243,52 @@ same evening — `kythe` main `86cc256`, build `71af883` — which is why the bu
 with; all 11 test files and the byte-identical check are green on the rebased tree. The pictures are drawn full width
 and stacked, because side by side each is half a panel wide and an 11px caption at half width is a caption nobody
 reads; the finish view is 640x240 with its caption at 12px.
+
+PASS 47 — 2026-12-05 — every shot is measured against the same swing with an empty notebook
+
+The founder's three things were per-member practice, visible improvement, and video. The improvement was a
+before-and-after with bands, which says what the record did; it did not say what *this* shot owed to practice. So each
+practice shot is now flown twice: once with the notebook as it stands, and once with the same hands, the same four
+Gaussian draws (face, lateral strike, along the line, speed), the same club and the same ball speed, and the notebook
+emptied to its prior — the club's nominal number and no aim belief, which is what a member has before they have hit
+anything. The difference is what practice bought on that shot and nothing else, and the panel says it in feet ("would
+have finished 15.6 ft from the flag, so this one is 2.1 ft closer for what you have learned"). When the blind shot
+would have finished closer, the panel says that too, and that one shot is one shot. A putt gets its own: "what the
+read bought", the same held line with no belief behind it.
+
+One trap, found by printing the numbers rather than by trusting the sentence: the blind swing must divide the solve by
+the club's inherited factor exactly as the learned one does, because the club's curve is flown at a speed factor of 1.
+Without the division a blind 7 iron swings ten percent too hard and the counterfactual flatters the notebook by thirty
+yards — the first run read 45.0 ft against 15.6 ft, i.e. a notebook that buys 31 ft when it buys 2. A check now
+refuses the comparison unless the two flights share their ball speed to 1e-9. `tests/play-golf.test.js` 76 → 79
+checks; `kythe` main `6d639e6`, build `5abbfe1` (rebased over the pickleball commit that landed mid-pass, which is why
+the build id is not the one the pass started from). Nothing deployed; no engine change.
+
+PASS 48 — 2026-12-05 — practice compares like with like, and says when it cannot
+
+The improvement sentence compared the first six shots of a member's record against the last six, whatever those shots
+were. A miss is a distance in feet, and feet mean different things at 100 yd and at 260: a member who practised a sand
+wedge and then a driver was told, by the panel, that they had got worse — for taking a longer club. The record could
+not tell, because it kept the miss and nothing about the shot that produced it.
+
+Each entry is now `{ft, club, tgt, putt}`. The comparison is the same shot — same club, length within ten percent
+(putts group in twos of feet) — and it names what it compared: "Your first 6 shots of the 7 iron at about 150 yd
+finished a mean 12.8 ± 3.4 ft from the flag. Your last 6: 15.0 ± 6.6 ft." Where the record mixes shots, the mix is
+printed and the others are counted: "The record holds 36 shots; the comparison is the 24 that were the 7 iron at about
+150 yd. The rest are for other shots: the driver at about 260 yd (12), and a miss in feet is not one quantity across
+those." Where no shot has two blocks, it says so and says what it needs. A record kept before today is bare numbers:
+counted, said out loud, and kept out of the comparison, because nothing in it says which shot it was. "Improved" is
+still claimed only when the two 95% bands have parted; overlapping bands are reported as not yet a measured
+improvement, which is most of the time.
+
+Eight new checks, 79 → 86: the sentence names the shot; the record keeps club and number; twelve drivers added to
+twenty-four seven-iron shots do not enter the seven-iron average and are described; six wedges and six drivers are not
+averaged at all; a bare-number record is counted and refused. The entries are larger, so the allowance was measured
+again: the largest season the panel allows (6 members × 6 bags × 6 rounds, after 14 practice shots each) is 1.9 s and
+13.4 KB of the 120 KB, up from 9.9 KB. `kythe` main `c03daab`, build `e9321ae`. Nothing deployed; no engine change.
+
+A note for whoever deploys: `kythe.app` served build `06c864a` (601,077 bytes) at the start of this pass. That is not
+`86cc256`'s build (`71af883`, 611,681 bytes) and not `49baa56`'s (`5d71efb`, 615,558 bytes); it contains the two
+pictures, the putt view and the browser store, and neither the counterfactual nor the pickleball judge. It was built
+from a working tree with uncommitted changes, which is the third time this has been observed and the reason
+`RELEASE-BETA.md`'s promise — that the seven characters name exactly one set of code — is currently false.
