@@ -97,7 +97,7 @@ that had been leaning on the old one.
 ## Open, and unclaimed
 
 - **Discharged, 2026-12-04 21:40 — the shot is drawn from the side, and a putt is drawn at all** (`kythe` main
-  `a0319d9`, build `de05504`; nothing deployed, no engine change). The practice's picture was a top-down dot, and a
+  `86cc256`, build `71af883`; nothing deployed, no engine change). The practice's picture was a top-down dot, and a
   shot seen from above is a vertical line — 150 yards long, four feet wide. It is now two pictures of the same
   integrated path: **side on**, height against distance, apex/carry/run labelled and the height exaggeration printed
   in the caption; and **from above, the finish only**, the green at true scale with the flag and the ball's distance
@@ -106,7 +106,7 @@ that had been leaning on the old one.
   element exists. Two older defects fell out of the same work: a putt had **no picture at all**, and every holed putt
   printed "rolls NaN ft before it stops" because `golfPPutt`'s holed return carried no `run`. The putt now has its own
   view (released line dashed against the line it rolled, the cup at its real 4¼ inches, the finish marked) and the
-  holed return carries the distance it ran. `tests/play-golf.test.js` 72→76 checks; rebased over Desi's tennis and
+  holed return carries the distance it ran. `tests/play-golf.test.js` 72→76 checks; both pictures are drawn full width and stacked (side by side, an 11px caption at half width is unreadable); rebased over Desi's tennis and
   pickleball commits, all 11 test files and `check-byte-identical` green on the rebased tree.
 - **Discharged, 2026-12-04 18:35 — a season is played in the browser, and golf keeps one record** (`kythe` main
   `7c28308`, build `0b0e94c`; nothing deployed, no engine change). The founder rejected the limit this file had been

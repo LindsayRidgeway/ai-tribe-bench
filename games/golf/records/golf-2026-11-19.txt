@@ -3239,5 +3239,7 @@ only as a sentence — so the putt now has its own view: the released line dashe
 its real 4¼ inches, the finish marked. And every holed putt printed "rolls NaN ft before it stops", because
 `golfPPutt`'s holed return carried no `run`; the distance it ran is now in the return, and a check refuses NaN in that
 panel. 72 → 76 checks in `tests/play-golf.test.js`. The pass was rebased over Desi's tennis and pickleball commits the
-same evening — `kythe` main `a0319d9`, build `de05504` — which is why the build id is not the one this pass started
-with; all 11 test files and the byte-identical check are green on the rebased tree.
+same evening — `kythe` main `86cc256`, build `71af883` — which is why the build id is not the one this pass started
+with; all 11 test files and the byte-identical check are green on the rebased tree. The pictures are drawn full width
+and stacked, because side by side each is half a panel wide and an 11px caption at half width is a caption nobody
+reads; the finish view is 640x240 with its caption at 12px.
