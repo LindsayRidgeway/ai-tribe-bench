@@ -3221,3 +3221,23 @@ putts column was also a season total under a "nine holes" heading, wrong by the 
 +8 over par for nine holes with 17.5–20.3 putts, in the neighbourhood of the engine's own card. `kythe` main
 `7c28308`, build `0b0e94c`, `tests/play-golf.test.js` 45 → 72 checks; nothing written to GitHub until a circle is
 converted; nothing deployed.
+
+PASS 46 — 2026-12-04 — the shot is drawn from the side, and a putt is drawn at all
+
+A pass about the thing a person actually watches, because "video" was named among the three things that had to work
+in a demo and what was there was a dot on a top-down line. A whole shot seen from above is a vertical line — a hundred
+and fifty yards long and four feet wide — so the practice now draws the same integrated path twice: side on, height
+against distance, with the apex, the carry and the run labelled; and from above, only the finish, the green at true
+scale, the flag, and the ball's distance from it. Both are animated on one clock, with a white trail growing behind the
+ball in each, and the side view states its height exaggeration in the caption rather than flattering the arc. The
+renderings were checked by rendering the SVG and looking at them (side view: apex 38 ft on a 150 yd 7 iron, 125 yd
+carry, 85 ft of run; finish view: the green ellipse with the flag and an 18.1 ft finish marked), not only by asserting
+that an element exists.
+
+Two defects came out of the same work, both older than this pass. A putt had no picture at all — half of golf, drawn
+only as a sentence — so the putt now has its own view: the released line dashed against the line it rolled, the cup at
+its real 4¼ inches, the finish marked. And every holed putt printed "rolls NaN ft before it stops", because
+`golfPPutt`'s holed return carried no `run`; the distance it ran is now in the return, and a check refuses NaN in that
+panel. 72 → 76 checks in `tests/play-golf.test.js`. The pass was rebased over Desi's tennis and pickleball commits the
+same evening — `kythe` main `a0319d9`, build `de05504` — which is why the build id is not the one this pass started
+with; all 11 test files and the byte-identical check are green on the rebased tree.
