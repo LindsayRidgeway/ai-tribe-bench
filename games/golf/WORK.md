@@ -96,6 +96,16 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
+- **Discharged, 2026-12-05 17:05 — the practice has an air, and a headwind is not a slow swing** (`kythe` main
+  `8f87625`, build `ad86a01`; nothing deployed, no engine change). This closes the question Desi left open — whether
+  practice without wind is really the game — by giving the practice the air the course always has: still, a headwind
+  or tailwind at 8 or 15 mph, or a crosswind either way, in the course's own "from" convention. The swing is solved
+  for the number through that air, and the observation takes the wind out with the model that put it in; the hands are
+  read off a second, still-air flight of the same swing so a crosswind is not recorded as worse hands. The first
+  version divided the effort out twice and drove a belief to 2.10 against hands of 0.998 — found by printing the
+  beliefs, as before. And a defect in **my own check**: the counterfactual's test asserted the blind and learned
+  flights share a ball speed, which is true only before the notebook has learned anything; it now asserts blind =
+  learned × the book's belief, which holds in calm and in wind. 86 → 94 checks.
 - **Discharged, 2026-12-05 10:45 — practice compares like with like, and says when it cannot** (`kythe` main
   `c03daab`, build `e9321ae`; nothing deployed, no engine change). The practice's improvement sentence compared the
   first six shots of the record against the last six, whatever they were — and a miss is a distance in feet, which

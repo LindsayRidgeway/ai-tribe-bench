@@ -3292,3 +3292,37 @@ A note for whoever deploys: `kythe.app` served build `06c864a` (601,077 bytes) a
 pictures, the putt view and the browser store, and neither the counterfactual nor the pickleball judge. It was built
 from a working tree with uncommitted changes, which is the third time this has been observed and the reason
 `RELEASE-BETA.md`'s promise — that the seven characters name exactly one set of code — is currently false.
+
+PASS 49 — 2026-12-05 — the practice has an air, and a headwind is not a slow swing
+
+Desi's open question was whether practice without wind is really the game: the season's nine holes all have wind and
+the practice was the one calm place in golf. It is now the member's to set — still air, a headwind or tailwind at 8 or
+15 mph, or a crosswind from either side, written in the course's own vocabulary (the direction it comes from, as a
+hole's wind is written). Two things had to change with it, and both are the season's lessons applied to the practice.
+
+The swing is solved for the number *through that air* — with wind the effort comes from a search on the flight model,
+because the club's curve is the still-air one — and the observation takes the wind back out with the same model that
+put it in. Printing the beliefs is what caught the first version: it divided the asked-for effort out twice, and a
+belief climbed to 2.10 while the member's swing was 0.998. Over three members and three airs the belief now lands
+within 1 in 100 of the member's level and is the same in calm, into 15 mph and across 8 mph.
+
+The hands are read in still air: the same swing is flown a second time with no wind in it, and the rest point of that
+flight is what the notebook records as the aim. Otherwise a crosswind would be written down as worse hands every time
+it got up. The crosswind is still paid for and not aimed off, which is what makes a windy shot hard — and the panel
+says so rather than hiding it. In still air the panel says that practice and the course differ there, and nowhere
+else.
+
+A defect in my own check, found while extending it: the counterfactual's test asserted that the blind and learned
+flights had the same ball speed. They should not — the blind swing asks for the club's nominal and the notebook's
+belief is what turns that into the member's level — and the check passed only because it ran before the notebook had
+learned anything, when the belief is exactly 1. It now asserts the identity that must hold: blind speed = learned
+speed × the book's belief, in calm and in wind, which would have caught the missing inherited-factor division that
+flattered the counterfactual by thirty yards in pass 47. The panel's sentence is corrected to what the code does:
+"the same hands, asked for the club's nominal swing and with no belief about your aim".
+
+Eight new checks, 86 → 94: the air is offered and named; into 15 mph the belief is within 0.01 of the calm belief and
+within 0.02 of the hands; the shot into it still finishes near the number; a crosswind pushes the ball and the hands
+are not blamed for it (the aim belief stays within 0.6° of the truth in every air); the panel names the air and says
+the line is not aimed off; the counterfactual flies in the same air; still air is named as the difference from the
+course. `kythe` main `8f87625`, build `ad86a01` (rebased over two pickleball commits that landed mid-pass); all 11
+test files and `check-byte-identical` green. Nothing deployed; no engine change.
