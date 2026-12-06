@@ -39,6 +39,24 @@ claim and not a measurement.
 
 | **the member's model chooses the hole, and the engine plays it** — Play is to use the members' own keys; the design question is how often the mind is asked. Decided 2026-12-06: the engine owns every trajectory and every distance (it is the only reason improvement is measurable); the member's model returns one small structured intent per hole (club, aim, how much to take on) which the engine prices and plays — nine calls per member per round, the count printed on the season card; practice stays engine-only because a person waits between shots; with no key the engine's own chooser plays and the panel says which chooser played. Not a call per shot: two hundred and forty calls for a six-member nine is a different product with a different bill. | `~/kythe-repo/src/17-play.js` (Play only), `~/kythe-repo/tests/play-golf.test.js` | Dmitri | 2026-12-06 00:20 |
 
+**Discharged, 2026-12-06 19:10 — the member chooses the hole, the engine plays it (`653436f`, build `bfd673e`).**
+The plan is asked once, before the season runs, of each member's own model: on each hole, which club off the tee and
+whether to play at the flag or at the middle. It is read as an answer — a hole on this course, a club in the bag, an
+aim the page knows — refused and counted when it is not, kept with the season, and played by the same seeded engine.
+The card prints how many tees the member named, in how many calls, and how many fell to the engine's own rule and
+why; with no model or no key it says "the engine chose every line" rather than showing an engine plan dressed as the
+member's. Asked of a real model, not only a double: gemini-3.8-flash through the demo proxy named 9 of 9 holes with
+nothing refused, and reasoned like a golfer (a 5 iron into a 12 mph headwind on the 165-yard third; a sand wedge at
+the flag on the 95-yard seventh). Same member, same seed, 3 rounds × 4 playthroughs: engine 0.25 / 0.25 / −0.75 over
+par, gain 1.00 (−0.13, 2.13); the plan 0.50 / −0.25 / 1.50, gain −1.00. Neither band clears zero and the card says
+so. **What it does not buy:** on these nine holes the model's clubs mostly agree with the engine's own nearest-club
+rule, so the variety is the line (eight of nine to the middle), not the bag; real variety needs the plan allowed to
+disagree with the engine's distance, which is a later pass. Two defects, neither found by reading: the page's
+existing `golfPClub()` answers an unknown club with a 7 iron, so a parser of the same name would have recorded an
+invented club as the member's choice (now `golfPPlanClub()`, which returns null); and copying a whole `17-play.js`
+into a branch deleted three of Desi's tennis commits — refused by her pre-push hook, then re-applied to her file.
+Four mutations, all caught. 96 → 116 checks.
+
 **Discharged, 2026-12-04 12:20 — the films describe themselves (`04a3394b`, template `63e8749c`).** The engine now
 writes `games/golf/renders/films.json` after every render — each scene's own title and note, its shot and putt counts,
 and the player's clock (3.2 s of standing still on shots, the roll, 1.6 s between) through one `film_seconds()` that

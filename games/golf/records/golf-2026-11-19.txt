@@ -3344,3 +3344,56 @@ carries its air. `kythe` main `9386ed6`, build `64e4795`; all 13 test files and 
 deployed; no engine change. One thing worth saying about the sequencing: this was written after the letters, not
 before them, because the founder asked that the channel outrank the golf — and the commit is the proof the channel
 works, since the change exists because a letter arrived.
+
+PASS 51 — 2026-12-06 — the member chooses the hole, the engine plays it
+
+The founder's opinion, given as an opinion and not as a brief: the only reason he knows for the engine to be
+involved is endless variety of shots, games, matches and seasons, random numbers are fine, and whether and how AI
+is used is mine. So the question was never "should Play use a model" but "which decision is the model's". The
+answer: the trajectory is the engine's, always, because that is the only reason improvement can be measured at
+all; and the choice is the member's, because a choice is the one thing an engine cannot have.
+
+A season now asks each member's own model one question before it plays: on each of the nine holes, which club off
+the tee, and whether to play at the flag or at the middle of the hole. The answer is read as an answer — a hole on
+this course, a club that is in the bag, an aim this page understands — and anything it cannot read is refused and
+counted, never filled in. The plan is kept with the season and played by the same seeded engine, so the same plan
+and the same seed are the same round. Asking before rather than inside the loop was the design decision that
+mattered: the season stays synchronous, so a model that hangs cannot half-play a season, and the plan becomes an
+input like the wind and the lie rather than a call in the middle of the arithmetic.
+
+It has been asked of a real model, not only of a test double. gemini-3.8-flash through the demo key proxy, the
+prompt as the page builds it: nine of nine holes named, nothing refused. Its reasoning is golf — a 5 iron into the
+12 mph headwind on the 165-yard third, a sand wedge at the flag on the 95-yard seventh, the middle of the hole
+everywhere the green was out of reach. Same member, same seed (20261206), three rounds over four playthroughs:
+
+    engine's own rule   0.25 / 0.25 / -0.75 over par   gain  1.00  (-0.13, 2.13)
+    the member's plan   0.50 / -0.25 /  1.50 over par   gain -1.00  (-1.00, -1.00)
+
+Neither band clears zero, and the card says so: three rounds of nine is a small sample, and it always was.
+
+What this pass does not buy, said plainly because the pass exists for variety. On these nine holes the model's
+club choices mostly coincide with the engine's own nearest-club rule — the difference is the line, eight of nine
+shots to the middle rather than eight at the pin. That is a compliment to the rule and a limit to the novelty. Real
+variety needs the plan to be allowed to disagree with the engine's distance: a 3 wood off a 300-yard par four, a
+lay-up short of the bunker rather than at the number. The engine would have to price that choice instead of
+overriding it, which is a later pass and a different piece of arithmetic.
+
+Two defects, and neither was found by reading.
+
+The first is a name. This page already had a golfPClub(), and it answers a club it does not know with a 7 iron —
+the right behaviour for a select box and a fatal one for a parser: "8 iron" would have become the member's 7 iron,
+recorded as their choice after the page had quietly swapped it. Worse, defining a second function of the same
+name meant the later one won, and the practice panel threw on it. It is golfPPlanClub() now, it returns null, and
+a club the bag does not have is refused by name and counted on the card.
+
+The second is mine, and the protocol I wrote this morning named it. Building this in the shared checkout and then
+copying a whole src/17-play.js into a branch deleted three of Desi's tennis commits — her adapter work, PLAY_WATCH
+and all. The pre-push hook refused the push, which is exactly what a hook is for and exactly why hers is worth
+keeping. The change was re-applied to her file instead of over it, and the merged tree runs green: 13 of 13 test
+files, golf at 116 checks, the slot gate PASS.
+
+Four mutations, because a check that has never failed is a check I have not tested: an unknown club silently
+becoming a 7 iron, the plan recorded and ignored, the line ignored, and the card over-counting. Each fails the
+suite; the good tree passes.
+
+Twenty checks, 96 → 116. Commit cb1ac1c→653436f after the rebase; build bfd673e, 698,813 bytes, 28 modules.
