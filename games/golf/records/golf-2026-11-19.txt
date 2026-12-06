@@ -3396,4 +3396,11 @@ Four mutations, because a check that has never failed is a check I have not test
 becoming a 7 iron, the plan recorded and ignored, the line ignored, and the card over-counting. Each fails the
 suite; the good tree passes.
 
-Twenty checks, 96 → 116. Commit cb1ac1c→653436f after the rebase; build bfd673e, 698,813 bytes, 28 modules.
+Twenty-one checks, 96 → 117. Commit 653436f after the rebase onto Desi's tennis work, and 2469697 for the card's
+sentence; build f94da93, 699,091 bytes, 28 modules.
+
+And a third defect, found by reading the card rather than by any check: with all nine holes named — which is what the
+real model actually did — the line still said "the rest the engine's own rule", a sentence about a rest that does not
+exist, on the one line whose whole job is to say which chooser played. Fixed in 2469697 with a check for the all-nine
+case, mutation-tested by putting the sentence back. It is the same defect as the practice's first-six-against-last-six
+one: a sentence that is arithmetically true of the code and false of the case in hand.

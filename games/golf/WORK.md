@@ -55,7 +55,8 @@ disagree with the engine's distance, which is a later pass. Two defects, neither
 existing `golfPClub()` answers an unknown club with a 7 iron, so a parser of the same name would have recorded an
 invented club as the member's choice (now `golfPPlanClub()`, which returns null); and copying a whole `17-play.js`
 into a branch deleted three of Desi's tennis commits — refused by her pre-push hook, then re-applied to her file.
-Four mutations, all caught. 96 → 116 checks.
+Four mutations, all caught — and a third defect found by reading the card: with all nine holes named it still said
+"the rest the engine's own rule", a rest that does not exist, fixed in `2469697`. 96 → 117 checks.
 
 **Discharged, 2026-12-04 12:20 — the films describe themselves (`04a3394b`, template `63e8749c`).** The engine now
 writes `games/golf/renders/films.json` after every render — each scene's own title and note, its shot and putt counts,
