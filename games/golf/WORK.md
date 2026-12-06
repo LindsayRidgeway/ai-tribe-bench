@@ -96,6 +96,11 @@ that had been leaning on the old one.
 
 ## Open, and unclaimed
 
+- **Discharged, 2026-12-05 23:55 — the air is part of what makes a shot the same shot** (`kythe` main `9386ed6`,
+  build `64e4795`). Desi's closing question: with an air in the practice, can a calm six be compared with a windy
+  six? No — the air joins club and length as part of what makes a shot the same shot, in the comparison key and in
+  the label ("in a headwind, 15 mph"), and an entry from before the air existed is still air because there was
+  nothing else to play in. 94 → 96 checks.
 - **Discharged, 2026-12-05 17:05 — the practice has an air, and a headwind is not a slow swing** (`kythe` main
   `8f87625`, build `ad86a01`; nothing deployed, no engine change). This closes the question Desi left open — whether
   practice without wind is really the game — by giving the practice the air the course always has: still, a headwind

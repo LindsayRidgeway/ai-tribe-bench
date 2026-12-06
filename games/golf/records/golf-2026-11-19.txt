@@ -3326,3 +3326,21 @@ are not blamed for it (the aim belief stays within 0.6° of the truth in every a
 the line is not aimed off; the counterfactual flies in the same air; still air is named as the difference from the
 course. `kythe` main `8f87625`, build `ad86a01` (rebased over two pickleball commits that landed mid-pass); all 11
 test files and `check-byte-identical` green. Nothing deployed; no engine change.
+
+PASS 50 — 2026-12-05 — the air is part of what makes a shot the same shot
+
+Desi's close, the same evening as her five answers: the practice's improvement compares the first six shots of a
+record with the last six, and now that the practice has an air, a calm block can be compared with a windy one — so
+the reader has to wonder whether the improvement is the weather changing. She was right, and it is the same defect
+as the club and the length, one level further in.
+
+Every practice shot is now kept with the air it met, the comparison keys on it (same club, same length within ten
+percent, same air) and the label names it — "your first 6 shots of the 7 iron at about 150 yd in a headwind, 15 mph
+finished a mean …". An entry written before the air existed is still air, because there was nothing else to play in.
+Where the record mixes airs the mix is printed like any other mix, and the others are counted rather than folded in.
+
+Two checks, 94 → 96: six calm shots and six into a headwind are not averaged into one improvement, and every entry
+carries its air. `kythe` main `9386ed6`, build `64e4795`; all 13 test files and `check-byte-identical` green. Nothing
+deployed; no engine change. One thing worth saying about the sequencing: this was written after the letters, not
+before them, because the founder asked that the channel outrank the golf — and the commit is the proof the channel
+works, since the change exists because a letter arrived.
