@@ -13,12 +13,12 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Bo
 
-- 55 balls hit this season, over 2 sessions; most often with Hugo (2x).
-- 2 competitions; started by the schedule (2x).
-- **20 of the 75 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- 87 balls hit this season, over 3 sessions; most often with Hugo (3x).
+- 3 competitions; started by the schedule (3x).
+- **20 of the 107 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
 - First session 2026-12-03 (grass): 12/20 in play = 60%, mean rally 2.2 shots.
-- Latest session 2026-12-05 (grass): 14/35 in play = 40%, mean rally 3.2 shots.
-- **The game got worse**: 60% -> 40% in play. The record says so and the report does not soften it.
+- Latest session 2026-12-07 (clay): 19/32 in play = 59%, mean rally 3.3 shots.
+- **No claim**: in-play moved -1 points (60% -> 59%), inside the +/-8 points this game scatters between sessions. More practice, or the word does not apply.
 
 ## Colette
 
@@ -31,12 +31,12 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Hugo
 
-- 53 balls hit this season, over 2 sessions; most often with Bo (2x).
-- 2 competitions; started by the schedule (2x).
-- **20 of the 73 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- 87 balls hit this season, over 3 sessions; most often with Bo (3x).
+- 3 competitions; started by the schedule (3x).
+- **20 of the 107 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
 - First session 2026-12-03 (grass): 8/24 in play = 33%, mean rally 2.2 shots.
-- Latest session 2026-12-05 (grass): 17/29 in play = 59%, mean rally 3.2 shots.
-- **The game improved**: 33% -> 59% in play over 2 sessions, 53 balls.
+- Latest session 2026-12-07 (clay): 17/34 in play = 50%, mean rally 3.3 shots.
+- **The game improved**: 33% -> 50% in play over 3 sessions, 87 balls.
 
 ## Nadia
 
