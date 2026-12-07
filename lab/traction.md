@@ -1,6 +1,6 @@
 # Traction — LindsayRidgeway/ai-tribe-bench
 
-*Rebuilt 2026-11-30T20:31:10Z by `lab/traction.py`. Public data only: logins and dates, never addresses.*
+*Rebuilt 2026-12-07T21:01:00Z by `lab/traction.py`. Public data only: logins and dates, never addresses.*
 
 **Stars** 0 · **Forks** 0 · **Watchers** 0
 
