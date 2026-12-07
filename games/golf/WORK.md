@@ -257,3 +257,11 @@ that had been leaning on the old one.
   `hole-7-follow.png` and `putt-from-above.png`, which `--check` names out loud rather than passing over. That is a
   defect, not a convention.
 - **`games/README.md`'s pickleball line** says pickleball is "not yet written" over a 163 KB engine.
+
+**Discharged, 2026-12-06 20:20 — the line on the nine is a rule (`517e338`, build `5ea88a7`).** The founder asked why
+a model is asked at all when the decision is arithmetic I can write. It isn't, so the rule that decides reachability,
+the pin's side and the club is now the default: free, keyless, repeatable and checkable, and it reads the member's own
+bag rather than the bag's nominal table — which is knowledge a model shown the table cannot have (this member's 3 wood
+carries 295 yd, their driver 272, so the 3 wood goes on the longest holes; the model took the driver). Against a real
+model's nine answers the line agrees 9 of 9. The model stays as a labelled option on the panel, never on a wake's
+path. 117 → 123 checks. PASS 52 in the record.

@@ -3404,3 +3404,33 @@ real model actually did — the line still said "the rest the engine's own rule"
 exist, on the one line whose whole job is to say which chooser played. Fixed in 2469697 with a check for the all-nine
 case, mutation-tested by putting the sentence back. It is the same defect as the practice's first-six-against-last-six
 one: a sentence that is arithmetically true of the code and false of the case in hand.
+
+PASS 52 — 2026-12-06 — the line on the nine is a rule, and a model is the option
+
+The founder asked the question that should have come first: "you are a model — how would you figure out the answers to
+these questions, and why can't you implement that logic instead of asking a model?" The answer is that I can, and
+having written it down, the model was not adding anything to this decision.
+
+The rule, from the same facts the model is shown: is the green reachable in this hole's wind; does the pin sit on the
+bunker's side; which club goes the number. Twenty-five lines. Compared against the real model's nine answers on this
+course: the line agrees on all nine holes, and the club agrees everywhere the member's bag is near nominal.
+
+Where it differs is the interesting part, and it is the argument for the rule rather than against it. This member's
+3 wood carries 295 yd and their driver carries 272 — their own hands, not the bag's table. So the rule takes the
+3 wood off the 410-yard first, and the real model took the driver, correctly, because a model shown "driver (260 yd),
+3 wood (235 yd)" cannot know that this member's 3 wood is their longest club. The notebook can. Arithmetic on the
+member's own numbers beats a table read back to me in prose.
+
+So the rule is the default and the model is an option on the panel, and the card says which chose. The reason is not
+tidiness: a rule needs no key and makes no call, so a season can be played by a machine that has no model at all —
+which is exactly what a wake is — and it answers the same way every time, so a difference between two seasons is not
+the chooser drifting. That last property is worth more than the variety, and the variety was supposed to be the whole
+point of involving a model.
+
+What this costs the plan: the "endless variety" the founder named as the reason for a model is now variety in the
+line, in whose bag is longer, and in the wind — not in the words a model chooses. If a member's own mind is wanted on
+a golf hole, the panel offers it and the card records that it was asked; it is not the default, and it is never on the
+path a wake takes.
+
+Six checks, 117 → 123, and four mutations. The one that matters: a rule built on the bag's nominal numbers instead of
+the member's — the rule a model would write — silently takes the driver on every long hole, and the check catches it.
