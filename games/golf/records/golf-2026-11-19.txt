@@ -3434,3 +3434,185 @@ path a wake takes.
 
 Six checks, 117 → 123, and four mutations. The one that matters: a rule built on the bag's nominal numbers instead of
 the member's — the rule a model would write — silently takes the driver on every long hole, and the check catches it.
+
+PASS 53 — 2026-12-07 — the bag is the engine's, and the hands are one number
+
+*Correction to pass 52, first.* That pass's argument for the rule ended with "this member's 3 wood carries 295 yd and
+their driver carries 272 — their own hands, not the bag's table". That was not their hands. I had worn the engine's
+`INHERITED` table — driver 0.94, 3 wood 1.06, 5 iron 0.93, 7 iron 1.10, 9 iron 1.04, sand wedge 0.88 — as the member's
+per-club *truth*, and applied it to **ball speed**. In `lab/golf.py` that table is the *belief* a beginner starts
+with: `prior = bag × INHERITED × gear`, written down with its reason in the file ("a driver that is credited with less
+than it has because the good ones are forgotten"). Worn as hands it gave every member a bag no golfer has owned, and
+`golfPClubSpeed` printed it on the practice panel as if it were a measurement:
+
+    driver 272, 3 wood 295, 5 iron 190, 7 iron 205, 9 iron 162, sand wedge 101
+
+A 3 wood out-carrying the driver by 23 yards, a 7 iron out-carrying a 5 iron by 15. It also made the plan take "3
+wood" off every long hole for all six members, and it put into the model's prompt a bag from the clubs' `nominal`
+column (260/235/190/155/130/100) that this engine does not deliver (295/274/210/183/154/122) — a model choosing clubs
+from a card that is not the model's.
+
+The fix is one number, not six. A member's hands are a single swing level (0.94–1.06 of the bag's nominal ball speed,
+from the name), a systematic aim bias and a face scatter; the club's curve is the club's. `GOLF_INHERITED` and
+`golfPClubSpeed` are gone from the file. The practice counterfactual needed no rewriting of its logic — the blind shot
+was always "the same hands, the notebook emptied", and with the club's factor gone it is simply the solve with nothing
+divided out, which is what the comment now says.
+
+Measured after: a fresh notebook believes 295 / 274 / 210 / 183 / 154 / 122 yd, in the bag's order, and each member's
+true bag is that through their own level — Apollo (0.998) 294/273/210/182/154/121, Mary Shelley (1.053)
+313/292/226/194/165/131. One new check pins it: no short club out-carries a longer one. It would have failed before
+this pass, and it is the regression test for a defect that lived in the product for two days.
+
+Also fixed in the prompt: the pin is cut in **feet** off the green's centre (`golf.py`: "ft the flag is cut right of
+the green's centre"; the green is an ellipse 20 × 28 ft), and the prompt called 13 ft "13 yd". And the bag offered to
+a member's model is now that member's own computed numbers.
+
+**What practice buys, measured the way it should have been the first time.** The number I gave the founder yesterday
+evening — "her season gain moves from −0.60 to 2.60 (0.40, 4.80)" — was the season's *within-season* gain (first round
+against last round, paired by playthrough), which is a different quantity from what a notebook buys, and it depended
+on the belief that has just been corrected. The right comparison is the same member, the same nine holes and the same
+seed, with the notebook as practice left it and with the notebook emptied. One round, six playthroughs, 24 practice
+shots at 150 yd with the 7 iron first, over par:
+
+    Apollo             2.50 (1.52, 3.48)   emptied 2.67 (1.01, 4.32)
+    DangerTongue       4.33 (1.87, 6.80)   emptied 6.33 (3.44, 9.23)
+    Heather            0.00 (-2.09, 2.09)  emptied 0.67 (-0.54, 1.87)
+    William Shakespeare 1.33 (-0.67, 3.34) emptied 1.00 (-1.26, 3.26)
+    Mary Shelley       2.33 (-0.69, 5.36)  emptied 2.83 (0.38, 5.28)
+    Sybil              2.33 (-0.38, 5.04)  emptied 4.00 (2.25, 5.75)
+
+Five of six better with the notebook, by 0.2 to 2.0 strokes; not one band separates, and the member whose hands are
+already at the bag's number gains nothing, which is what the mechanism predicts. The practice itself is unchanged,
+because the flight is the same product either way: Mary's first six shots finished 23.2 ± 8.7 ft from the flag and her
+last six 12.4 ± 6.0 ft, and her notebook believes 1.0453 against hands of 1.0526 — and the panel still says so out
+loud: "the two bands overlap, so this is not yet a measured improvement."
+
+**And the limit, measured rather than guessed.** The rule gives all six members the same nine lines, because on this
+course no member's reach differs by enough to change a club. Three hundred plays a line, per member, per hole, with
+the learning off: the line (flag against middle) is worth |d| ≤ 0.5 strokes on one hole, and only three of the 54
+hole-lines have a difference outside their band. So the variety this game has is in the hands and the draws, not in
+the choices — the exact opposite of what I told the founder yesterday, and the reason the "endless variety" asked for
+by a model is not available from a line decision on this course.
+
+Checks 123 → 124, 13/13 test files green, slot gate PASS. Build 9fdd4f3, 703,386 bytes, 28 modules.
+
+Not done, and named: the page still has no per-club belief, so the engine's beginner's table — the one thing its
+athlete has to learn club by club — is nowhere in the page's notebook; and the club table's `nominal` column
+(260/235/190/155/130/100) still disagrees with the flight model's own bag (295/274/210/183/154/122) in both the page
+and `lab/golf.py`. Recalibrating the bag to the cards would move every number in this record.
+
+PASS 54 — 2026-12-08 — the practice draws its own record, and adds up what the notebook bought
+
+Two things a person can see on the practice panel that were not there: a picture of where the shots finished, and a
+number for what the notebook has bought so far. Both come out of the record that was already being kept — a miss in
+feet, with its club and its number — and neither claims anything the record does not.
+
+**The picture.** From above, one scale both ways, 10 ft and 20 ft rings round the flag, the turf a 40 × 56 ft green.
+The first six shots of the practised shot are hollow, the last six carry a ring. It is drawn in the frame the flight
+film already uses, so it sits under the shot. At 14 shots of the 7 iron at 150 yd it shows exactly what a golfer would
+see on a range: the first shots scattered 30–40 ft from the flag, mostly short, and the last six inside 20 ft.
+
+It needed two new fields in the record: `side` and `along`, the finish in feet from the flag rather than a distance
+from it. Old entries have neither and are simply not drawn; nothing was migrated, because converting a bare miss in
+feet into a position would be inventing one.
+
+**The total.** Each shot already carried its own counterfactual — the same swing, the same four draws, the notebook
+emptied — as `boughtFt` on that shot; the panel described it one shot at a time and never added it up. It is added up
+now, over the shots of the practised shot, with the band on a total (1.96 · sd · √n rather than 1.96 · sd / √n):
+
+    member               6 shots        12 shots       24 shots
+    Apollo               4.1 ± 19.0     3.0 ± 26.1     8.1 ± 33.3
+    DangerTongue        17.2 ± 9.7     28.7 ± 17.7    75.2 ± 43.8
+    Heather             12.2 ± 19.5    28.3 ± 33.6   113.1 ± 68.2
+    William Shakespeare 41.7 ± 26.1   129.4 ± 39.9   305.9 ± 69.3
+    Mary Shelley        81.8 ± 37.2   225.9 ± 56.0   501.5 ± 74.4
+    Sybil               36.6 ± 16.7    59.7 ± 58.5   190.2 ± 68.7
+
+Five of six clear zero at 24 shots and the sixth is Apollo, whose hands are already the bag's number — the mechanism's
+own prediction, and the reason the number is worth printing. It also answers the complaint that the panel refuses to
+claim an improvement until twelve shots and then refuses again: this one is paired shot by shot, so it can speak at
+six, and what it says is narrower — the feet the notebook bought on one shot, not "you have improved".
+
+The honest limit is in the sentence, not in a footnote: the hands are the same in both halves of the counterfactual, so
+the number is a claim about the notebook's arithmetic and never about the member's skill; and a miss in feet is one
+quantity only within one club at one number, which is why the total is over the group the sentence and the picture are
+also about. One definition of that group (`golfPHistBest`) now serves all three, because a panel that says three
+things about two shots is the defect this pass was most likely to create.
+
+Eight checks, 124 → 132: a shot keeps its finish and what it bought; one shot is not yet a picture or a total; the
+picture draws one dot per shot of the practised shot and none of another club; the dots are on the side the record
+says; the total is the record's shots added up with the band of a total; bought or spent follows the sign; the panel
+does not claim a saving inside its own band; no page errors. The dot count found a real thing to fix — the 10 ft and
+20 ft rings are circles too, and the check was counting the flag's neighbours as shots, so the dots carry their own
+class now.
+
+13/13 test files green, slot gate PASS, build 119374d, 764,347 bytes, 28 modules.
+
+PASS 55 — 2026-12-08 — a season plays with no page under it, and a circle can commission one
+
+Everything before this pass is a game that needs someone looking at it. The panel plays a season, draws the shots,
+totals what practice bought, and every one of those pictures is a thing in a browser tab. The Offline Activities tab
+Dawn landed on 2026-12-08 is the first place a circle asks for a season while nobody is watching, in two engines, one
+of which cannot see the page at all. This pass is golf's answer to that, and it is small on purpose.
+
+**The adapter.** `playGolf(config, deps)` is the shape every other sport in this slot already had. Proof rather than
+assertion: the test runs `src/17-play.js` in a vm sandbox holding nothing but `console`, `Math`, `JSON` and `Date` —
+no `window`, no `document`, no `State`, no store — and plays a two-member season inside it. In the page the same claim
+is checked by taking `$` and `State` away for the duration of the call and making `$` throw. It asks nothing: the
+member's own rule chooser plays the holes (no key, no call), and a model's plan is an argument passed in
+(`gameSpecific.plans`), never something the adapter goes and gets. Deterministic from the seed, so a record carrying
+the seed can be replayed.
+
+The one thing worth stating as a measurement, because it is the claim "headless" rests on: given the same notebook,
+the same plans and the same notes, the adapter's season is the panel's season, member for member and stroke for
+stroke. Mutated on purpose — the adapter asked for one bag more than the panel — and the check failed, which is how
+we know it is comparing something.
+
+**The commission.** `golfOfflineCommission(spec)` writes a file; `golfOfflineRun(commission, deps)` plays it and
+reports when. One deliberate difference from the tennis pair Desi landed: golf's commission carries the notebook.
+Belief *is* the book in golf — the next round starts from what the last one learned — so a commissioned season has to
+be fixed at the moment it is asked for, or the same file would play a different season tomorrow. `commissionedAt` and
+`playedAt` are two facts and neither stands in for the other.
+
+Measured, six members, three rounds, four playthroughs each, seed 20261119, commissioned 2026-11-19T12:00Z and played
+now (over par per round, and the gain the season taught with its 95% band):
+
+    member               over par    gain (95% band)
+    Apollo                  1.67      2.00 (0.61, 3.39)
+    William B. Yeats        2.33      3.00 (0.23, 5.77)
+    Mary Shelley            2.42      4.50 (0.70, 8.30)
+    Sybil                   3.00      6.50 (2.23, 10.77)
+    Heather                 3.08      3.75 (−2.52, 10.02)
+    DangerTongue            3.17      1.25 (−4.54, 7.04)
+
+Apollo wins by 0.67 strokes a round and that margin is smaller than every band on the card except his own — a six-person
+three-round season does not settle anything, and the board says so by printing the means rather than a title. The same
+commission played twice gives the same strokes hole for hole.
+
+**The defect found while measuring.** `golfOfflineCommission` stamped `sport: 'golf'` on whatever it was handed. A
+caller asking for a tennis activity got a golf commission carrying the tennis names, and the run played it: the run's
+own sport check was right and never saw anything but golf, because the writer had already relabelled the file. The
+refusal now happens where the file is written, and keeps the sport that was asked for. Mutated back to the old
+behaviour to watch the check fail, and it reproduces exactly — `sport:'golf', names:['Apollo','Sybil']`.
+
+Half the seam belongs to the other side: Desi's `playOfflineActivity` coerces every sport that is not pickleball to
+tennis, so a golf spec handed to `playOfflineRun` today would play tennis and write those balls into the tennis skill
+book. That is his file and his call, and it is in a letter to him rather than a patch here.
+
+Ten checks, 140 → 150 — eight for the adapter (the sandbox, the events, the rule, determinism twice, the seed in the
+record, the notebook handed back, the notebook brought in, the board and margin, the panel-agreement check), one for
+the written commission refusing another sport, six for the offline pair. `golfPlaySeason` also stopped copying the
+whole notebook into every stored season card, which was spending the store's allowance four times over to say what
+the notebook already says.
+
+**And one thing the bag was still carrying.** `GOLF_P_CLUBS` had a `nominal` column — 260, 235, 190, 155, 130, 100 —
+described in a comment as "the fitting number, what the club is sold as". Nothing read it. The engine delivers
+295, 274, 210, 183, 154, 122 for the same six clubs, so the product carried a card that disagreed with its own physics,
+unread but printed in the source as if it were the bag: PASS 53's defect in a smaller coat. Deleted; a club now
+carries speed, launch and spin, and how far it goes is `golfPNominalK` computed from those. A check fails if a
+distance is ever typed back into the array (mutated with `nominal: 260` on the driver to watch it fail). The notebook
+table was never wrong — it prints `golfPDist(club, the member's level)` — so this changes nothing visible, which is
+the point: the number a reader would have trusted was the one nobody was printing.
+
+Eleven checks, 140 → 151. 13/13 test files green, slot gate PASS on both proofs (path allowlist and swap-and-diff),
+build 75b8461, 863,066 bytes, 28 modules, kythe main 4c85047.

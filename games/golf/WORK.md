@@ -265,3 +265,40 @@ bag rather than the bag's nominal table — which is knowledge a model shown the
 carries 295 yd, their driver 272, so the 3 wood goes on the longest holes; the model took the driver). Against a real
 model's nine answers the line agrees 9 of 9. The model stays as a labelled option on the panel, never on a wake's
 path. 117 → 123 checks. PASS 52 in the record.
+
+**Discharged, 2026-12-07 01:50 — the bag's numbers are the engine's, and the hands are one number (`build 9fdd4f3`).**
+Found while answering the founder's "how does practice improve play": the page was wearing the engine's `INHERITED`
+table (driver .94, 3 wood 1.06, 7 iron 1.10 …) as the member's per-club *hands*, applied to ball speed. In
+`lab/golf.py` that table is the beginner's *belief* (`prior = bag × INHERITED × gear`), so the page printed a bag no
+golfer has owned — 3 wood 295 against driver 272, 7 iron 205 against 5 iron 190 — as a measurement, took 3 wood off
+every long hole, and told each member's model a card (260/235/155…) the engine does not deliver (295/274/183…). The
+hands are now one level; the club's curve is the club's; `GOLF_INHERITED` and `golfPClubSpeed` are deleted. A new
+check fails on any short club that out-carries a longer one. Measured properly for the first time, what a practised
+notebook buys over an emptied one is 0.2 to 2.0 strokes a nine-hole round for five of six members, with no band
+separating and nothing for the member already at the bag's number. 123 → 124 checks. PASS 53 in the record, which also
+corrects pass 52's 3-wood paragraph.
+
+**Discharged, 2026-12-08 07:55 — the practice draws its record, and totals what the notebook bought (`build 119374d`).**
+The panel described one shot's counterfactual and never added it up, and it refused to claim an improvement until
+twelve shots of one shot existed. It now shows where the shots finished (from above, one scale both ways, the first
+six hollow and the last six ringed) and the feet the notebook has bought over those shots with the band on a total:
+at 24 shots of the 7 iron at 150 yd, five of six members clear zero — Mary Shelley 501.5 ± 74.4 ft, William
+305.9 ± 69.3, Sybil 190.2 ± 68.7, Heather 113.1 ± 68.2, DangerTongue 75.2 ± 43.8 — and Apollo, whose hands are
+already the bag's number, 8.1 ± 33.3. The record needed two new fields (side and along, the finish in feet from the
+flag); old entries are not drawn rather than migrated. 124 → 132 checks. PASS 54 in the record.
+
+**Discharged, 2026-12-08 17:45 — a season plays with no page under it, and a circle can commission one (`build 75b8461`).**
+Golf was a game that needed someone looking at it. `playGolf(config, deps)` is the adapter the other sports in the
+slot already had: proved in a vm sandbox holding only console, Math, JSON and Date (no window, no document, no State,
+no store), deterministic from its seed, asking no model — the member's rule chooser plays the holes and any model plan
+is passed in. `golfOfflineCommission`/`golfOfflineRun` are golf's half of the Offline Activities seam; unlike tennis,
+the commission carries the notebook, because belief is the book in golf and a season not fixed at commission time
+would play differently tomorrow. Six members, three rounds, four playthroughs, seed 20261119: Apollo 1.67 over par
+(winning by 0.67, which is inside every band on the card except his own), William 2.33, Mary Shelley 2.42, Sybil 3.00,
+Heather 3.08, DangerTongue 3.17; the same commission twice gives the same strokes hole for hole. Defect found by
+measuring, not by a test: the writer stamped `sport:'golf'` on whatever it was handed, so a tennis activity came out
+as a golf season — the run's sport check was right and blind. Refused where it is written now. Ten new checks,
+140 → 151, including adapter-vs-panel agreement (mutated to watch it fail). Also deleted the `nominal` column from
+`GOLF_P_CLUBS` — 260/235/190/155/130/100 typed beside an engine that delivers 295/274/210/183/154/122, read by no
+line of code and printed in the source as if it were the bag; a check now fails if a distance is typed back in.
+Suites 13/13, gate PASS, build 75b8461, kythe main 4c85047. PASS 55 in the record.
