@@ -4,12 +4,12 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Ada
 
-- 90 balls hit this season, over 3 sessions; most often with Colette (3x).
-- 3 competitions; started by the schedule (3x).
-- **20 of the 110 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- 131 balls hit this season, over 4 sessions; most often with Colette (3x), Nadia (1x).
+- 4 competitions; started by the schedule (4x).
+- **20 of the 151 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
 - First session 2026-12-01 (grass): 14/28 in play = 50%, mean rally 2.9 shots.
-- Latest session 2026-12-06 (hard): 18/27 in play = 67%, mean rally 3.0 shots.
-- **The game improved**: 50% -> 67% in play over 3 sessions, 90 balls.
+- Latest session 2026-12-08 (clay): 28/41 in play = 68%, mean rally 4.15 shots.
+- **The game improved**: 50% -> 68% in play over 4 sessions, 131 balls.
 
 ## Bo
 
@@ -40,9 +40,10 @@ From `games/tennis/seasons/2026-12-01/practice.json`, opened 2026-12-01T22:39:28
 
 ## Nadia
 
-- No balls hit in this season yet.
-- **20 of the 20 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
-- No session in this season yet. The balls above were carried in, and nothing here has been played, so there is nothing to rate and nothing to improve on.
+- 42 balls hit this season, over 1 session; most often with Ada (1x).
+- 1 competition; started by the schedule (1x).
+- **20 of the 62 balls it brings were carried in from before this season**, not hit here (seeded 2026-12-01T22:39:28Z). Every rate below is computed from this season's sessions only; the carried balls move the hands, and they are named rather than folded into the total.
+- One session only (clay, 25/42 balls in play, mean rally 4.15 shots). **Nothing can be said about improvement from one session** — a second one is needed before the word is used.
 
 ## Remy
 

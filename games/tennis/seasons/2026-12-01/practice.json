@@ -1,7 +1,7 @@
 {
  "members": {
   "Ada": {
-   "balls": 90,
+   "balls": 131,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -61,6 +61,24 @@
      "when": "2026-12-06T13:30:23Z",
      "with": [
       "Colette"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796743806525,
+     "competition": true,
+     "control": 0.71,
+     "in_play": 28,
+     "longest": 12,
+     "mean_rally": 4.15,
+     "mode": "rally",
+     "of": 41,
+     "reach": 0.78,
+     "shots": 41,
+     "surface": "clay",
+     "when": "2026-12-08T15:30:16Z",
+     "with": [
+      "Nadia"
      ]
     }
    ]
@@ -261,14 +279,33 @@
    ]
   },
   "Nadia": {
-   "balls": 0,
+   "balls": 42,
    "carried": 20,
    "seeded": {
     "balls": 20,
     "by": "the clock, opening the season",
     "when": "2026-12-01T22:39:28Z"
    },
-   "sessions": []
+   "sessions": [
+    {
+     "by": "the schedule",
+     "clock": 1796743806525,
+     "competition": true,
+     "control": 0.479,
+     "in_play": 25,
+     "longest": 12,
+     "mean_rally": 4.15,
+     "mode": "rally",
+     "of": 42,
+     "reach": 0.592,
+     "shots": 42,
+     "surface": "clay",
+     "when": "2026-12-08T15:30:16Z",
+     "with": [
+      "Ada"
+     ]
+    }
+   ]
   },
   "Remy": {
    "balls": 0,
