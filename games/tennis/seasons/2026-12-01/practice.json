@@ -84,7 +84,7 @@
    ]
   },
   "Bo": {
-   "balls": 87,
+   "balls": 117,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -144,6 +144,24 @@
      "when": "2026-12-07T15:22:34Z",
      "with": [
       "Hugo"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1796838950685,
+     "competition": true,
+     "control": 0.684,
+     "in_play": 22,
+     "longest": 10,
+     "mean_rally": 3.35,
+     "mode": "rally",
+     "of": 30,
+     "reach": 0.758,
+     "shots": 30,
+     "surface": "clay",
+     "when": "2026-12-09T17:55:57Z",
+     "with": [
+      "Remy"
      ]
     }
    ]
@@ -308,14 +326,33 @@
    ]
   },
   "Remy": {
-   "balls": 0,
+   "balls": 37,
    "carried": 20,
    "seeded": {
     "balls": 20,
     "by": "the clock, opening the season",
     "when": "2026-12-01T22:39:28Z"
    },
-   "sessions": []
+   "sessions": [
+    {
+     "by": "the schedule",
+     "clock": 1796838950685,
+     "competition": true,
+     "control": 0.46,
+     "in_play": 17,
+     "longest": 10,
+     "mean_rally": 3.35,
+     "mode": "rally",
+     "of": 37,
+     "reach": 0.577,
+     "shots": 37,
+     "surface": "clay",
+     "when": "2026-12-09T17:55:57Z",
+     "with": [
+      "Bo"
+     ]
+    }
+   ]
   }
  },
  "note": "opened by the clock from 2026-11-19: the cast built from cast.json (3 female and 3 male on court; Gwen, Dmitri left off, because a participant is not cast by a file) and the same stagger, and every member starting with 20 balls of history rather than where the last season left them, because a season that began where the last one ended would be decided before it was played",
