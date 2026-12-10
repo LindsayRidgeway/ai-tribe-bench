@@ -3736,3 +3736,45 @@ apart and the old check passed by luck. It now compares twelve draws of each aim
 Checked, 168 → 171: the hands learn (face and bias fall, speed does not move); the near-nominal member improves with
 practice too; the panel says "spans zero" exactly when its band does. 13/13 files green, gate PASS, build f9381c7,
 941,227 bytes, kythe main 9c2ab5b.
+
+PASS 58 — 2026-12-10 — the film ends on a card, and ten swings in one press
+
+Asked what was left before v0.0.1 alpha, naming the video, the calculations and the UI, the honest answer was: the film
+showed a shot, not a round; practice asked for one press a shot; and three things a person would see were wrong on the
+page. All four are now closed.
+
+**The card.** The film carries the round's scorecard and fills it in hole by hole as the round plays — hole, par,
+strokes, to par, and the running total through the last hole drawn, ending on "3 over for the nine — 38 strokes to a par
+of 35". Every cell is the trace's own stroke count, so the total cannot disagree with the map; and the card does not get
+ahead of the picture: a hole is counted when it has finished flying, not while the ball is in the air. The check is an
+equality, not a band: a season of one playthrough has nothing to average, so the film's nine must equal the number the
+season's card prints beside that member's name. 40 → 43 cells in that comparison were needed before the round drew was
+one that did not happen to finish level par, because a level round makes a stroke total equal a par total by
+coincidence.
+
+**The dozen.** "Ten more at this number" plays ten swings in one press (5 ms on the page). It is `golfPTake` in a loop —
+the same function the button plays, which reads no element and draws nothing — and the seeds are the shot numbers, not
+the clock, so the batch leaves byte-for-byte the notebook ten presses leave. Both halves are checked, and the check
+fails when the loop's number drifts. A season of the largest practical size (6 members × 3 rounds × 4 playthroughs) is
+0.7 s; the store after it is 15.5 kB of golf's 120 kB, with a filmed round at 6.3 kB.
+
+**Four things found by looking.** (1) The hole map collapsed to nothing whenever the film row was not already full:
+`width:100%` on an SVG inside a flex item as wide as its content. The geometry knows the size it drew at, so the picture
+now carries its own pixels. This one had been in the product since the film landed and no test could see it. (2) The
+stroke list numbered itself twice — an `<ol>` of "1. 1. driver". (3) The swing belief printed "1.00 ±0.00": the number
+to two places with its bar rounded to nothing. The bar is now printed at the number's own precision, and where it is
+smaller than the last digit it says "<0.01" rather than "±0.00". (4) The panel said practice had taught the notebook
+"what your swing is with the club". The swing is the member's and the curve is the club's: a driver after forty
+seven-irons is played off the member's swing, and the panel now says which of the two numbers the new club inherits and
+which it does not.
+
+**One error bar that had drifted.** The sentence under the engine's card divided the 95% half-width by 1.96 again and
+printed a standard error under the same ± the table prints a 95% band under — a factor of two, flattering side up, in
+the one sentence on the page that states the finding. One page, one bar; the sentence says "(95% bands)".
+
+Checked 171 → 178: the card is the round's own score and the number above it; the card counts only the holes shown, not
+the nine it knows; ten in one press are ten presses byte for byte; the batch says how many, how many found the green and
+what it did to the belief; a new club is played off the member's swing and the panel says so; the bar in the sentence is
+the band the table prints. Two mutations (the card's stroke total taken from par; the batch's target drifting per shot)
+were each caught. 13/13 files green, gate PASS on both proofs, build 736f9de, 951,083 bytes, kythe main 7176bc4. Nothing
+deployed; no engine change.

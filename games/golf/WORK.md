@@ -326,3 +326,13 @@ putting pace improves — while speed stays put, because that is what the belief
 every member improves (Apollo 0.30 → 2.60, Sybil 5.00 → 7.50, William 2.80 → 3.50, Mary 2.40 → 2.20, Heather 1.10 →
 1.70, DangerTongue 3.30 → 0.80); the panel's own measure is 4/6 clear of zero, all six positive. A first nine is now
 +4 to +9 over; after ten nines, +1 to +4. 168 → 171 checks, kythe main 9c2ab5b.
+
+**Discharged, 2026-12-10 13:10 — the film ends on a card, and ten swings in one press (`build 736f9de`).** The founder's
+alpha question. The film now carries the round's card and fills it in as the holes are played, ending on the nine's
+score — the trace's own strokes, counted when each hole has finished flying, equal to the number the season's card
+prints for that member. Practice has a "ten more at this number" press: `golfPTake` in a loop, seeded by shot number, so
+ten in one press leave byte-for-byte the notebook ten presses leave (5 ms). A largest-practical season is 0.7 s and
+15.5 kB of the 120 kB allowance; a filmed round is 6.3 kB. Four page defects found by looking and fixed: a hole map that
+collapsed to nothing when its row was not full (`width:100%` in a flex item), a stroke list numbering itself twice, a
+belief printed "1.00 ±0.00", and a sentence calling the member's swing a club lesson. And the engine card's sentence
+printed a standard error under a ± where the table prints a 95% band. 171 → 178 checks, kythe main 7176bc4.
