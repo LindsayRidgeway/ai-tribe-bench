@@ -3616,3 +3616,43 @@ the point: the number a reader would have trusted was the one nobody was printin
 
 Eleven checks, 140 → 151. 13/13 test files green, slot gate PASS on both proofs (path allowlist and swap-and-diff),
 build 75b8461, 863,066 bytes, 28 modules, kythe main 4c85047.
+
+PASS 56 — 2026-12-09 — the round can be watched
+
+The founder's bar for including golf in Kythe v1.0 is two things: video of actual holes and rounds, and improvement
+with practice. The second has been measured and drawn for three passes. The first had nothing behind it: the page
+could animate one practice shot, and the only other films were baked files in a project repository that a demo circle
+cannot see. This pass is the round.
+
+**What is kept.** A stroke is recorded as what was decided and not as what was drawn: club, swing effort, the aim, the
+swing level the lie allows, the hole's wind, where the ball started and where it stopped, whether it never left the
+spot, and for a putt its distance and whether it dropped. The curve is the model's answer to those numbers, so the
+film re-flies the shot with `golfPFlight` instead of storing hundreds of points. A nine-hole round is 4.6–5.5 kB,
+38–44 strokes: one member's first round rides in the season's card, and no other round of anybody does.
+
+**What is drawn.** The hole on its side — tee left, flag right — at one scale both ways across the hole, because a
+hole is a shape and a film that draws it stretched is telling the eye a lie the numbers deny. Yardage ticks every
+100 yd, a scale bar, the green as a 40 × 56 ft ellipse, the bunker on the side the hole says, the pin at its own
+offset (13 ft left of the centre line is drawn 13 ft left). Beside it, a 45 ft close-up of the green at 1.7 px/ft,
+because putting is half the strokes and at 0.3 px/ft a putt is one pixel. Beside that, the words: the hole, the
+wind, each club as it plays, the running count, and the score when the hole is done.
+
+Every stroke has its own colour, its line ends on the record's own resting place rather than the re-flight's last
+foot, and a dot sits there. So the picture cannot disagree with the score: both are the same numbers.
+
+**What moves.** Play this hole, play the round, nine hole buttons, stop. The ball flies the model's path subsampled
+to about 24 frames a stroke at 45 ms a frame, then the stroke is committed as a line and a dot and the next one
+starts. A round of nine plays in about forty seconds.
+
+There is no network, no model, no key, and no repository in any of it — the film is drawn from the card the season
+already keeps, which is what makes the founder's "works in a demo" true of the film and not only of the practice.
+
+**Checked, 156 → 163.** A season keeps one member's first round and no other round of anybody; every stroke of a hole
+is in its trace in order with each shot starting where the last stopped; a recorded shot flies again from its own
+numbers (worst residual 2.75 ft over 30+ shots, the bunker's lip rule); one dot per stroke drawn and the ball where
+the record left it; each stroke one line ending on the record's resting place; playing moves the ball and Stop leaves
+no timer; the words count the strokes as they play; a season nobody asked to film keeps no trace; no page errors. Two
+mutations watched: putts dropped out of the trace (the count check fails), dots drawn only for putts (the dot check
+fails).
+
+13/13 test files green, slot gate PASS on both proofs, build b2e818f, 936,621 bytes, 28 modules, kythe main 98b3395.

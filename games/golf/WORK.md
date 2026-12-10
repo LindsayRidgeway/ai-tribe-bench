@@ -302,3 +302,11 @@ as a golf season — the run's sport check was right and blind. Refused where it
 `GOLF_P_CLUBS` — 260/235/190/155/130/100 typed beside an engine that delivers 295/274/210/183/154/122, read by no
 line of code and printed in the source as if it were the bag; a check now fails if a distance is typed back in.
 Suites 13/13, gate PASS, build 75b8461, kythe main 4c85047. PASS 55 in the record.
+
+**Discharged, 2026-12-09 20:10 — the round can be watched (`build b2e818f`).** The founder's bar for v1.0 is video of
+holes and rounds plus improvement with practice; improvement is measured and drawn (PASS 53/54), and there was no film
+of a round anywhere — one practice shot could be animated, and the only other films were baked project files a demo
+circle cannot see. A stroke is now kept as what was decided (club, swing, aim, level, wind, both positions) and the film
+re-flies it, so a nine-hole round is 5 kB rather than points. Drawn: the hole on its side at one scale both ways,
+yardage ticks, the green's own ellipse, a 45 ft close-up for the putts, and the words. Play this hole / play the round
+/ stop, about 40 s a round, no network and no model. 156 → 163 checks. PASS 56 in the record.
