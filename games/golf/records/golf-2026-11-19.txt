@@ -3778,3 +3778,34 @@ what it did to the belief; a new club is played off the member's swing and the p
 the band the table prints. Two mutations (the card's stroke total taken from par; the batch's target drifting per shot)
 were each caught. 13/13 files green, gate PASS on both proofs, build 736f9de, 951,083 bytes, kythe main 7176bc4. Nothing
 deployed; no engine change.
+
+PASS 59 — 2026-12-10 — the season's finding is the practice, not the weather
+
+The founder tests only at kythe.app, so this pass was played the way he will play it: open the built page, demo circle,
+Play, Golf, press the buttons, read what comes back. What came back on the first press was the opposite of the thing
+the game is for. Every row of the season card's last column said "not yet: the bars overlap".
+
+The column compared round 1 with round 3 — two rounds that met different air, different pins and a different draw of
+the ball's own scatter — and nine holes is a small sample, so the difference was mostly weather. Measured on the
+default season (6 members × 3 rounds × 4 playthroughs) it separated zero for 0 of 6 members on the first press.
+
+The claim is now made the way the practice panel makes it. `golfPSeasonGain(member, bookStart, bookEnd, plays)` replays
+the same nine holes on the same draws for the golfer the season began with and the golfer it left behind, with learning
+off in both halves, so the air, the pins and the draws cancel and what is left is the practice. Pairing is the whole
+argument, and it is checked by the invariant that the same golfer on both sides must come out at exactly zero — a pair
+of seeds drifting by one shows up immediately (mutation: −1.5 ± 4.0 instead of 0).
+
+Measured on a first press since the change: five or six of the six members better on the mean, three or four by more
+than their bar, the column at 1.4–5.8 strokes for a 27-hole season (a 3-round season teaches ~50 swings, which is about
+half the hands' learning). Twelve nines of practice, measured the same way, are worth 1.6–5.3 strokes a nine; a
+twenty-nines book gives the same range with the bands clear for five of six. Round 1 and round N stay on the card,
+labelled "as played", and the paragraph under it says which column is the finding and which are the rounds.
+
+One more defect found by using the panel: the member select had no `onchange`, so switching who was practising left the
+advice describing the previous member until the next shot — the page making a claim about the wrong golfer.
+
+Checked 178 → 183: the column prints the measure with its bar and claims only what the bar carries; the same golfer on
+both sides is exactly zero; twelve nines are worth strokes on the same nine; the member select changes the advice; the
+column is the mean on the nine and not the gap between two rounds. Two mutations caught. 13/13 files green, gate PASS,
+build f9d4e93, 954,802 bytes, kythe main 1c55dac; the deploy path re-verified from `git archive` (byte-identical).
+Nothing deployed.

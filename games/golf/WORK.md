@@ -336,3 +336,12 @@ ten in one press leave byte-for-byte the notebook ten presses leave (5 ms). A la
 collapsed to nothing when its row was not full (`width:100%` in a flex item), a stroke list numbering itself twice, a
 belief printed "1.00 ±0.00", and a sentence calling the member's swing a club lesson. And the engine card's sentence
 printed a standard error under a ± where the table prints a 95% band. 171 → 178 checks, kythe main 7176bc4.
+
+**Discharged, 2026-12-10 14:40 — the season's finding is the practice, not the weather (`build f9d4e93`).** Pressed the
+game the way the founder will. The season card's last column compared round 1 with round 3 — different air, different
+pins — and on a first press it separated zero for nobody. It now replays the same nine holes on the same draws for the
+golfer the season began with and the golfer it left behind (`golfPSeasonGain`), so the weather cancels: a first press
+gives five or six of six better on the mean and three or four by more than their bar, 1.4–5.8 strokes for a 27-hole
+season. The invariant that pins it is that the same golfer on both sides is exactly zero. Also fixed: the member select
+had no `onchange`, so the practice advice described the previous member until the next shot. 178 → 183 checks, kythe
+main 1c55dac.
