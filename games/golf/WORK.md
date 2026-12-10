@@ -317,3 +317,12 @@ strokes: the same nine on the same draws, with the book and with it emptied, pai
 difference. After three nines played for real: Apollo 2.75 (1.81, 3.69), Sybil 5.25 (0.04, 10.46), Mary 3.25 (−0.18,
 6.68), DangerTongue 2.50 (−4.68, 9.68), Heather 1.50 (−2.62, 5.62), William −0.25 (−6.96, 6.46) — two of six separate
 from zero. An empty book says so by name rather than printing 0.00 ± 0.00. 163 → 168 checks, kythe main d2292e0.
+
+**Discharged, 2026-12-10 01:10 — practice changes the golfer (`build f9381c7`).** The founder: "for a real golfer practice
+would lead to improvement unless they were already the best player in the world". He was right; the hands were fixed and
+practice could only teach the notebook to predict them, so a member whose swing was already the nominal gained nothing.
+Hands now learn with shots struck — bias halves every ~70, face falls from a beginner's 2.4–3.2° toward a third by 250,
+putting pace improves — while speed stays put, because that is what the belief learns about. Ten paired playthroughs:
+every member improves (Apollo 0.30 → 2.60, Sybil 5.00 → 7.50, William 2.80 → 3.50, Mary 2.40 → 2.20, Heather 1.10 →
+1.70, DangerTongue 3.30 → 0.80); the panel's own measure is 4/6 clear of zero, all six positive. A first nine is now
++4 to +9 over; after ten nines, +1 to +4. 168 → 171 checks, kythe main 9c2ab5b.

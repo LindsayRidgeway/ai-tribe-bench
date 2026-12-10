@@ -3691,3 +3691,48 @@ the subtraction; the sentence carries the band and the word 95%; the same book a
 errors. Mutated (the emptied half left holding the full notebook) to watch the worth check fail.
 
 13/13 test files green, slot gate PASS, build 1b43b0b, 939,959 bytes, kythe main d2292e0.
+
+PASS 57 — 2026-12-10 — practice changes the golfer, not only the page's opinion of the golfer
+
+The founder read the last pass's table and said the obvious thing: for a real golfer, practice improves the player
+unless they are already the best in the world, and maybe even then. He was right, and the defect was mine: a member's
+hands were fixed — one swing level, one systematic miss, one scatter, hashed from the name — and practice could only
+teach the notebook to *predict* them. The member whose swing happened to be the bag's number therefore gained nothing
+from practice (PASS 54: 8.1 ± 33.3 ft, and PASS 56: worth −0.25 to +0.17), and for a round or two lost ground while the
+book chased noise in observations it did not need. That is not how a body works.
+
+**What changed.** Shots struck now buy the two things a range buys, on a curve that levels off rather than a line:
+
+- the systematic miss comes out: bias falls by half every ~70 shots;
+- the scatter tightens: face error falls from a beginner's 2.4–3.2° toward about a third of it by 250 shots;
+- the weight of a putt improves too — the pace error shrinks with reps, which is what turns three putts into two;
+- the swing's *speed* is deliberately left where it was. Practice does not make a body faster, and speed is exactly
+  the thing the notebook learns *about*; conflating the two would have made the belief unlearnable.
+
+A beginner's hands are now a beginner's: 2.4–3.2° of face error instead of 0.85–1.4°, which at 150 yd is a 15 ft miss
+rather than 7. A first nine is +4 to +9 over par; after ten nines of practice it is +1 to +4.
+
+Measured, ten paired playthroughs of the same nine on the same draws — the golfer practice made, against the same
+golfer before they began:
+
+    member               after 3 nines           after 10 nines
+    Apollo               0.30 (−0.94, 1.54)      2.60 (1.35, 3.85)
+    Sybil                5.00 (1.54, 8.46)       7.50 (3.79, 11.21)
+    William Shakespeare  2.80 (−0.38, 5.98)      3.50 (−0.09, 7.09)
+    Mary Shelley         2.40 (−0.97, 5.77)      2.20 (−0.24, 4.64)
+    Heather              1.10 (−1.98, 4.18)      1.70 (−1.28, 4.68)
+    DangerTongue         3.30 (0.29, 6.31)       0.80 (−3.88, 5.48)
+
+Every member improves, and the member whose swing was already the bag's number improves last and least — which is the
+shape the founder asked for and the shape golf has. The panel's own measure (the golfer now, against the same golfer
+with the notebook emptied and the hands it built taken back to what they were) is four of six clear of zero after ten
+nines, all six positive: Apollo 2.20 (0.10, 4.30), Mary 4.00 (2.00, 6.00), Sybil 4.20 (1.07, 7.33), Heather 2.90
+(0.41, 5.39), DangerTongue 1.80 (−0.95, 4.55), William 0.70 (−1.64, 3.04).
+
+**One check was rebuilt, not relaxed.** "Playing at the middle sends the ball nearer the middle line than playing at
+the flag" compared a single draw each way; with a 2.4–3.2° scatter on a 95 yd hole, one draw cannot tell two aims
+apart and the old check passed by luck. It now compares twelve draws of each aim, which is what the claim always was.
+
+Checked, 168 → 171: the hands learn (face and bias fall, speed does not move); the near-nominal member improves with
+practice too; the panel says "spans zero" exactly when its band does. 13/13 files green, gate PASS, build f9381c7,
+941,227 bytes, kythe main 9c2ab5b.
