@@ -310,3 +310,10 @@ circle cannot see. A stroke is now kept as what was decided (club, swing, aim, l
 re-flies it, so a nine-hole round is 5 kB rather than points. Drawn: the hole on its side at one scale both ways,
 yardage ticks, the green's own ellipse, a 45 ft close-up for the putts, and the words. Play this hole / play the round
 / stop, about 40 s a round, no network and no model. 156 → 163 checks. PASS 56 in the record.
+
+**Discharged, 2026-12-10 00:40 — what the notebook is worth over a round, in strokes (`build 1b43b0b`).** The practice
+panel said what practice bought on one shot (feet); the founder's bar is improvement with practice, so it now says it in
+strokes: the same nine on the same draws, with the book and with it emptied, paired by playthrough, band on the
+difference. After three nines played for real: Apollo 2.75 (1.81, 3.69), Sybil 5.25 (0.04, 10.46), Mary 3.25 (−0.18,
+6.68), DangerTongue 2.50 (−4.68, 9.68), Heather 1.50 (−2.62, 5.62), William −0.25 (−6.96, 6.46) — two of six separate
+from zero. An empty book says so by name rather than printing 0.00 ± 0.00. 163 → 168 checks, kythe main d2292e0.

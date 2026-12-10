@@ -3656,3 +3656,38 @@ mutations watched: putts dropped out of the trace (the count check fails), dots 
 fails).
 
 13/13 test files green, slot gate PASS on both proofs, build b2e818f, 936,621 bytes, 28 modules, kythe main 98b3395.
+
+PASS 56, second half — what the notebook is worth over a round, in strokes
+
+The practice panel has said what the notebook bought on one shot since PASS 54, in feet. The founder's second table
+stake is improvement with practice, so the page now says it in strokes as well: the same nine holes on the same draws,
+played with the member's notebook and with the notebook emptied, paired playthrough by playthrough, and the difference
+printed with the 95% band on the difference.
+
+Learning is off in both halves, deliberately. This is what the book the member already has is worth; a round that also
+learned would differ by the learning as well as by the book, and the number would be about two things.
+
+Measured on the page, after three nines played for real (about 45 shots a member):
+
+    member               with the book    emptied    worth (95% band)
+    Apollo                  −1.50 over     +1.25      2.75 (1.81, 3.69)
+    Sybil                   +3.25          +8.50      5.25 (0.04, 10.46)
+    Mary Shelley            +0.75          +4.00      3.25 (−0.18, 6.68)
+    DangerTongue            +3.25          +5.75      2.50 (−4.68, 9.68)
+    Heather                 +3.00          +4.50      1.50 (−2.62, 5.62)
+    William Shakespeare     +2.00          +1.75     −0.25 (−6.96, 6.46)
+
+Two of six separate from zero at six paired playthroughs; four have a positive mean and a band that cannot yet rule out
+nothing. That is the honest size of it: practice is worth one to five strokes a nine-hole round after three rounds of
+it, and four to six playthroughs can only prove it for the members whose hands were furthest from the book's prior. The
+sentence on the panel says which case the member is in rather than printing a mean on its own.
+
+An empty notebook comes out identical in both halves — of course it does — and the panel says that by name instead of
+printing "0.00 ± 0.00" as though it were a measurement. This is the third time this month a zero has needed a sentence
+rather than a number.
+
+Checked, 163 → 168: an empty book is worth nothing and says so; after practice the two cards differ and the worth is
+the subtraction; the sentence carries the band and the word 95%; the same book and draws answer the same twice; no page
+errors. Mutated (the emptied half left holding the full notebook) to watch the worth check fail.
+
+13/13 test files green, slot gate PASS, build 1b43b0b, 939,959 bytes, kythe main d2292e0.
