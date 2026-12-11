@@ -102,7 +102,7 @@
    ]
   },
   "Bo": {
-   "balls": 117,
+   "balls": 153,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -180,6 +180,24 @@
      "when": "2026-12-09T17:55:57Z",
      "with": [
       "Remy"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1797022419441,
+     "competition": true,
+     "control": 0.745,
+     "in_play": 23,
+     "longest": 8,
+     "mean_rally": 3.6,
+     "mode": "rally",
+     "of": 36,
+     "reach": 0.808,
+     "shots": 36,
+     "surface": "clay",
+     "when": "2026-12-11T20:53:44Z",
+     "with": [
+      "Hugo"
      ]
     }
    ]
@@ -268,7 +286,7 @@
    ]
   },
   "Hugo": {
-   "balls": 87,
+   "balls": 123,
    "carried": 20,
    "seeded": {
     "balls": 20,
@@ -326,6 +344,24 @@
      "shots": 34,
      "surface": "clay",
      "when": "2026-12-07T15:22:34Z",
+     "with": [
+      "Bo"
+     ]
+    },
+    {
+     "by": "the schedule",
+     "clock": 1797022419441,
+     "competition": true,
+     "control": 0.695,
+     "in_play": 24,
+     "longest": 8,
+     "mean_rally": 3.6,
+     "mode": "rally",
+     "of": 36,
+     "reach": 0.768,
+     "shots": 36,
+     "surface": "clay",
+     "when": "2026-12-11T20:53:44Z",
      "with": [
       "Bo"
      ]
